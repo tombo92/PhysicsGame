@@ -28,9 +28,13 @@ Two things live in this repo:
   and acceleration, force puzzles and obstacles across eight levels.
   Architecture: [`docs/architecture.md`](docs/architecture.md); level
   format: [`docs/levels.md`](docs/levels.md).
+- **The web build** in [`web/`](web) — the Godot game exported for
+  browsers. The homeserver serves it at `/game/bob`. Rebuild it with
+  `godot/tools/export_web.sh` whenever the game changes; CI fails if it
+  is out of date. The page needs `'wasm-unsafe-eval'` in its CSP, which
+  the homeserver grants to `/game/bob` only (its ADR-013).
 - **The browser intro** ("Meet Bob", below) — the original vanilla-JS
-  preview covering position and velocity, served by the homeserver. It
-  stays live until a Godot web export replaces it.
+  preview covering position and velocity, now at `/game/bob/intro`.
 
 ### Playing and testing the Godot game
 
@@ -44,13 +48,14 @@ godot --headless --path godot -s tests/run_tests.gd   # tests, also run in CI
 
 This repo is consumed as a git submodule by the
 [homeserver](https://github.com/tombo92/Homeserver) gateway, which mounts
-it at `modules/physics/` and autodiscovers `router.py`. The game is then
-served at `/game/bob`.
+it at `modules/physics/` and autodiscovers `router.py`. The Godot game
+is then served at `/game/bob` and the intro at `/game/bob/intro`.
 
 ```
 modules/physics/
-  router.py          FastAPI router (page + static + health)
-  templates/bob.html
+  router.py          FastAPI router (pages, assets, health)
+  web/               Godot web export (/game/bob, /game/bob/play/<file>)
+  templates/bob.html the intro page
   static/bob.css
   static/bob.js      physics, rendering and the intro script
   VERSION

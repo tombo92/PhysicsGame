@@ -4,9 +4,9 @@ The game lives in [`godot/`](../godot), a Godot 4.8 project. The reference
 design is [`docs/design/master-spec.md`](design/master-spec.md); section
 numbers below (§) refer to it.
 
-The browser intro at the repo root (`router.py`, `templates/`, `static/`) is
-the older vanilla-JS "Meet Bob" preview that the homeserver serves at
-`/game/bob`. It stays live until a Godot web export replaces it.
+The homeserver mounts this repo and `router.py` serves the committed web
+export in `web/` at `/game/bob`. The older vanilla-JS "Meet Bob" intro
+(`templates/`, `static/`) moved to `/game/bob/intro`.
 
 ## Layers
 
@@ -115,6 +115,10 @@ Colour is meant to arrive with the optics domain.
   Android and iOS. Every preset includes `*.json`, which Godot would
   otherwise leave out of the export. Export templates and signing are not
   in the repo.
+- Web build: `godot/tools/export_web.sh` writes `web/` (PWA off, `bob.wasm`
+  gzipped). The export is deterministic and CI fails if `web/` is stale.
+  The page needs `'wasm-unsafe-eval'` in its CSP; the homeserver grants it
+  to `/game/bob` only (Homeserver ADR-013).
 
 ## Running
 

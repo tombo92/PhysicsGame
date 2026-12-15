@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - "godot/**"
+      - "web/**"
       - ".github/workflows/godot.yml"
 
 env:
@@ -39,3 +40,69 @@ jobs:
 
       - name: Run tests
         run: ~/godot/godot --headless --path godot -s tests/run_tests.gd
+
+  web-build:
+    # The homeserver serves the committed web/ build; it never runs Godot.
+    # The export is deterministic, so a mismatch means someone changed the
+    # game without running godot/tools/export_web.sh.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -sSfL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+
+      - name: Cache web export templates
+        id: templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-web-templates
+
+      - name: Download web export templates
+        if: steps.templates.outputs.cache-hit != 'true'
+        run: |
+          # The .tpz holds every platform (~1.3 GB); keep only the web ones.
+          curl -sSfL -o /tmp/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q /tmp/templates.tpz 'templates/web_nothreads_*' 'templates/version.txt' -d /tmp/tpl
+          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dest"
+          mv /tmp/tpl/templates/* "$dest/"
+
+      - name: Export and compare with the committed build
+        run: |
+          cp -r web /tmp/committed
+          godot/tools/export_web.sh ~/godot/godot
+          status=0
+          for f in web/* /tmp/committed/*; do
+            name=$(basename "$f")
+            [ -e "web/$name" ] && [ -e "/tmp/committed/$name" ] || { echo "::error::web/$name added or removed"; status=1; continue; }
+          done
+          for f in web/*; do
+            name=$(basename "$f")
+            [ -e "/tmp/committed/$name" ] || continue
+            if [ "$name" = bob.wasm.gz ]; then
+              cmp -s <(gunzip -c "$f") <(gunzip -c "/tmp/committed/$name") || { echo "::error::web/$name is out of date"; status=1; }
+            else
+              cmp -s "$f" "/tmp/committed/$name" || { echo "::error::web/$name is out of date"; status=1; }
+            fi
+          done
+          if [ "$status" != 0 ]; then
+            echo "::error::Run godot/tools/export_web.sh and commit web/."
+          fi
+          exit "$status"
