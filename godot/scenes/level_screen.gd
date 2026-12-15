@@ -192,7 +192,7 @@ func _build_ui() -> void:
 	_fuel_bar.add_theme_stylebox_override("fill", _bar_style(Palette.ACCELERATION))
 	_fuel_box.add_child(_fuel_bar)
 	top.add_child(_fuel_box)
-	top.add_child(_button("Reset ⟲", _restart))
+	top.add_child(_button("Reset", _restart))
 
 	# World.
 	_view = WorldView.new()
