@@ -1,0 +1,135 @@
+{
+  "id": "mech_08",
+  "domain": "mechanics",
+  "title": "The Updraft",
+  "dimensions": 2,
+  "objectives": [
+    "reach the high ledge"
+  ],
+  "concepts": [
+    "force",
+    "gravity"
+  ],
+  "math_unlock": [
+    "algebra"
+  ],
+  "physics_unlock": [
+    "net_force"
+  ],
+  "modules": [
+    "mechanics"
+  ],
+  "story": {
+    "intro": [
+      "The flag is up high. Bob's push juice is not.",
+      "There is a draft of something blowing upwards over there. Bob wonders whose side it is on."
+    ],
+    "hint": "Inside the updraft, gravity and the draft fight. Let them, and only push sideways.",
+    "win": "Two forces pulling in opposite directions, and the stronger one won by a bit. Bob only felt the difference. Bob calls that 'net force' and feels very grown-up.",
+    "fail_time": "Bob has run out of patience and possibly juice. Again!"
+  },
+  "rules": {
+    "push_force": 5,
+    "fuel": 2.0,
+    "time_limit": 40
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      28,
+      16
+    ],
+    "gravity": [
+      0,
+      -3
+    ],
+    "bob": {
+      "position": [
+        2,
+        0.2
+      ]
+    },
+    "force_zones": [
+      {
+        "rect": [
+          10,
+          0,
+          4,
+          16
+        ],
+        "field": [
+          0,
+          4.5
+        ],
+        "label": "updraft"
+      }
+    ],
+    "walls": [
+      {
+        "rect": [
+          17,
+          11,
+          11,
+          0.8
+        ],
+        "restitution": 0.2
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          15,
+          0,
+          13,
+          0.6
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        22,
+        11.8,
+        4,
+        3
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.4
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 4.55
+    },
+    {
+      "push": [
+        -1,
+        0
+      ],
+      "duration": 0.4
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 1.5
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.8
+    }
+  ]
+}

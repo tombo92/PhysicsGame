@@ -20,13 +20,27 @@ as a visible change in the same x–t graph the player already understands.
 
 ## Status
 
-Early preview. The playable intro ("Meet Bob") covers position and
-velocity. Everything after that is still being built.
+Two things live in this repo:
 
-Roadmap: position ✓ · velocity ✓ · acceleration · mass & force · friction ·
-energy · 2D motion · collisions
+- **The Godot game** in [`godot/`](godot) — the real game, built to the
+  [master design spec](docs/design/master-spec.md) for Web, iOS, Android
+  and desktop. The MVP has Bob as a point mass, 1D and 2D motion, velocity
+  and acceleration, force puzzles and obstacles across eight levels.
+  Architecture: [`docs/architecture.md`](docs/architecture.md); level
+  format: [`docs/levels.md`](docs/levels.md).
+- **The browser intro** ("Meet Bob", below) — the original vanilla-JS
+  preview covering position and velocity, served by the homeserver. It
+  stays live until a Godot web export replaces it.
 
-## Running it
+### Playing and testing the Godot game
+
+```sh
+godot --path godot                                    # play (Godot 4.8)
+godot --headless --path godot --import                # once after adding classes
+godot --headless --path godot -s tests/run_tests.gd   # tests, also run in CI
+```
+
+## Running the browser intro
 
 This repo is consumed as a git submodule by the
 [homeserver](https://github.com/tombo92/Homeserver) gateway, which mounts
