@@ -5,6 +5,9 @@
 #
 # The export is deterministic, so CI re-runs this and fails if the
 # committed build in web/ is out of date (see .github/workflows/godot.yml).
+# That needs every scene to carry a fixed uid and node unique_ids (the
+# editor writes them when it saves a scene); without them Godot invents
+# random ones on a fresh import and the .pck differs between machines.
 # bob.wasm is stored gzipped: it is the engine, ~32 MB raw, ~9.5 MB
 # compressed, and only changes when the Godot version does.
 set -euo pipefail
