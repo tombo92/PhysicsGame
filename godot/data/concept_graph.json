@@ -1,0 +1,47 @@
+{
+  "physics": {
+    "edges": [
+      ["position", "velocity"],
+      ["velocity", "acceleration"],
+      ["acceleration", "force"],
+      ["force", "inertia"],
+      ["force", "gravity"],
+      ["gravity", "trajectory"],
+      ["force", "energy"],
+      ["energy", "fields"],
+      ["fields", "waves"],
+      ["waves", "optics"],
+      ["waves", "quantum"]
+    ]
+  },
+  "math": {
+    "edges": [
+      ["intuition", "direction"],
+      ["direction", "arithmetic"],
+      ["arithmetic", "algebra"],
+      ["algebra", "functions"],
+      ["functions", "calculus"],
+      ["calculus", "differential_equations"],
+      ["differential_equations", "linear_algebra"],
+      ["linear_algebra", "probability"]
+    ]
+  },
+  "evolution": [
+    { "id": "point_bob", "name": "Point Bob", "requires": [],
+      "blurb": "A point. No size, no shape, no plans." },
+    { "id": "moving_bob", "name": "Moving Bob", "requires": ["velocity"],
+      "blurb": "Has discovered that going somewhere is an option." },
+    { "id": "force_aware_bob", "name": "Force-aware Bob", "requires": ["acceleration", "force"],
+      "blurb": "Knows that pushes change speed, not position. Smug about it." },
+    { "id": "energy_aware_bob", "name": "Energy-aware Bob", "requires": ["energy"],
+      "blurb": "Keeps a budget. Does not share it." },
+    { "id": "field_interacting_bob", "name": "Field-interacting Bob", "requires": ["fields"],
+      "blurb": "Feels the world pulling at him from everywhere at once." },
+    { "id": "wave_bob", "name": "Wave Bob", "requires": ["waves"],
+      "blurb": "Occasionally wobbles. On purpose." },
+    { "id": "quantum_bob", "name": "Quantum Bob", "requires": ["quantum"],
+      "blurb": "Is probably here. Possibly also over there." },
+    { "id": "theoretical_bob", "name": "Theoretical Bob", "requires": ["symmetry"],
+      "blurb": "Has stopped moving and started rewriting the rules." }
+  ]
+}

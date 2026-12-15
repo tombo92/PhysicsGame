@@ -1,0 +1,123 @@
+class_name LevelSession
+extends RefCounted
+## A level being played: kernel + Bob + objectives, with no rendering and no
+## input devices. The level screen feeds it a push vector each frame; the
+## tests feed it a recorded solution. Both get identical physics.
+
+enum State { PLAYING, WON, LOST }
+
+const DT := SimKernel.FIXED_DT
+const MAX_FRAME_DELTA := 0.25
+
+var level: LevelData
+var kernel: SimKernel
+var bob: Particle
+var state := State.PLAYING
+## "hazard" or "time" when state is LOST.
+var fail_reason := ""
+var fuel_left := INF
+var elapsed := 0.0
+## Whether Bob has been pushed at all this attempt (used for hints).
+var has_pushed := false
+
+var _push := Vector2.ZERO
+var _accumulator := 0.0
+
+
+func _init(p_level: LevelData) -> void:
+	level = p_level
+	reset()
+
+
+func reset() -> void:
+	kernel = SimKernel.new(level.build_world())
+	kernel.rules = DomainRegistry.build_stack(level.modules)
+	bob = kernel.add_particle(Particle.new("bob", level.bob_start, level.bob_velocity, level.bob_mass))
+	state = State.PLAYING
+	fail_reason = ""
+	fuel_left = level.fuel if level.has_limited_fuel() else INF
+	elapsed = 0.0
+	has_pushed = false
+	_push = Vector2.ZERO
+	_accumulator = 0.0
+
+
+## Desired push, length <= 1. In 1D levels the vertical part is dropped.
+func set_push(v: Vector2) -> void:
+	_push = v.limit_length(1.0)
+	if level.dimensions == 1:
+		_push.y = 0.0
+
+
+func current_push() -> Vector2:
+	return _push if fuel_left > 0.0 else Vector2.ZERO
+
+
+func fuel_fraction() -> float:
+	if not level.has_limited_fuel() or level.fuel <= 0.0:
+		return 1.0
+	return clampf(fuel_left / level.fuel, 0.0, 1.0)
+
+
+## Advance by a real frame delta; runs as many fixed steps as fit.
+## Returns the number of steps taken.
+func advance(delta: float) -> int:
+	_accumulator += minf(delta, MAX_FRAME_DELTA)
+	var steps := 0
+	while _accumulator >= DT and state == State.PLAYING:
+		_step()
+		_accumulator -= DT
+		steps += 1
+	return steps
+
+
+## Replay a solution ({push, duration} segments), then coast for up to
+## `coast_seconds` until the level ends. Returns the final state.
+func run_solution(segments: Array, coast_seconds := 60.0) -> State:
+	for seg in segments:
+		var p: Array = seg.get("push", [0, 0])
+		set_push(Vector2(float(p[0]), float(p[1])))
+		var n := int(round(float(seg.get("duration", 0.0)) / DT))
+		for i in n:
+			if state != State.PLAYING:
+				return state
+			_step()
+	set_push(Vector2.ZERO)
+	var n_coast := int(coast_seconds / DT)
+	for i in n_coast:
+		if state != State.PLAYING:
+			break
+		_step()
+	return state
+
+
+func _step() -> void:
+	var push := current_push()
+	bob.thrust = push * level.push_force
+	if push != Vector2.ZERO:
+		has_pushed = true
+		if level.has_limited_fuel():
+			fuel_left = maxf(0.0, fuel_left - push.length() * DT)
+	kernel.step(DT)
+	elapsed += DT
+	_evaluate()
+
+
+func _evaluate() -> void:
+	var w := kernel.world
+	if w.in_hazard(bob.position):
+		_lose("hazard")
+		return
+	if w.goal.has_point(bob.position):
+		if w.goal_max_speed < 0.0 or bob.velocity.length() <= w.goal_max_speed:
+			state = State.WON
+			bob.thrust = Vector2.ZERO
+			return
+	if level.time_limit > 0.0 and elapsed > level.time_limit:
+		_lose("time")
+
+
+func _lose(reason: String) -> void:
+	state = State.LOST
+	fail_reason = reason
+	bob.thrust = Vector2.ZERO

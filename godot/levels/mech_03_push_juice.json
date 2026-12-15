@@ -1,0 +1,29 @@
+{
+  "id": "mech_03",
+  "domain": "mechanics",
+  "title": "Push Juice Is Limited",
+  "dimensions": 1,
+  "objectives": ["reach the flag before the time runs out"],
+  "concepts": ["inertia"],
+  "math_unlock": ["arithmetic"],
+  "physics_unlock": ["inertia"],
+  "modules": ["mechanics"],
+  "story": {
+    "intro": [
+      "Bad news: Bob only has a tiny bit of push juice left. The flag is very far away.",
+      "Good news: there is no friction here. Bob suspects that matters."
+    ],
+    "hint": "Spend the juice at the start, all in one direction. Then wait.",
+    "win": "Half a second of effort, fifty metres of travel. Bob is starting to think effort is overrated.",
+    "fail_time": "Bob ran out of time. Push juice spent early keeps paying off for longer."
+  },
+  "rules": { "push_force": 4, "fuel": 0.6, "time_limit": 30 },
+  "world": {
+    "bounds": [0, -1, 60, 2],
+    "bob": { "position": [3, 0] },
+    "goal": { "rect": [52, -1, 4, 2] }
+  },
+  "solution": [
+    { "push": [1, 0], "duration": 0.6 }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "levels": [
+    "mech_01_bob_exists.json",
+    "mech_02_brakes.json",
+    "mech_03_push_juice.json",
+    "mech_04_tilted_space.json",
+    "mech_05_discovers_up.json",
+    "mech_06_gravity_bully.json",
+    "mech_07_spikes.json",
+    "mech_08_updraft.json"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "mech_01",
+  "domain": "mechanics",
+  "title": "Bob Exists",
+  "dimensions": 1,
+  "objectives": ["get Bob to the flag"],
+  "concepts": ["position", "velocity"],
+  "math_unlock": ["intuition"],
+  "physics_unlock": ["position", "velocity"],
+  "modules": ["mechanics"],
+  "story": {
+    "intro": [
+      "This is Bob. Bob is a point. Bob has no size, no shape and, frankly, no plans.",
+      "Bob lives on a line. Bob would like to visit the flag. Bob cannot walk."
+    ],
+    "hint": "One push is enough. Then let go and watch.",
+    "win": "Bob kept going after the pushing stopped. Nobody asked him to. Bob makes a note: things that move like to keep moving."
+  },
+  "rules": { "push_force": 4, "fuel": -1 },
+  "world": {
+    "bounds": [0, -1, 30, 2],
+    "bob": { "position": [3, 0] },
+    "goal": { "rect": [24, -1, 3, 2] }
+  },
+  "solution": [
+    { "push": [1, 0], "duration": 1.0 }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "id": "mech_06",
+  "domain": "mechanics",
+  "title": "Gravity Is Bullying Bob",
+  "dimensions": 2,
+  "objectives": [
+    "hop over the wall to the flag"
+  ],
+  "concepts": [
+    "gravity",
+    "trajectory"
+  ],
+  "math_unlock": [
+    "functions"
+  ],
+  "physics_unlock": [
+    "gravity",
+    "trajectory"
+  ],
+  "modules": [
+    "mechanics"
+  ],
+  "story": {
+    "intro": [
+      "Bob suspects gravity is bullying him. It keeps pulling him down. Always down. Never a day off.",
+      "Bob's push juice is limited, so he can't just hover over the wall."
+    ],
+    "hint": "Push up and sideways together, early, and let Bob fly in an arc.",
+    "win": "Bob flew in a curve without trying to. Sideways stayed steady, up got bullied. The curve has a name, Bob hears: a parabola.",
+    "fail_time": "Bob is sitting on the floor, sulking. Let's try that again."
+  },
+  "rules": {
+    "push_force": 7,
+    "fuel": 1.8,
+    "time_limit": 25
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      26,
+      12
+    ],
+    "gravity": [
+      0,
+      -3
+    ],
+    "bob": {
+      "position": [
+        3,
+        0.2
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          11,
+          0,
+          1,
+          5
+        ],
+        "restitution": 0.3
+      }
+    ],
+    "goal": {
+      "rect": [
+        17,
+        0,
+        6,
+        4
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        0.5,
+        0.866
+      ],
+      "duration": 1.4
+    }
+  ]
+}

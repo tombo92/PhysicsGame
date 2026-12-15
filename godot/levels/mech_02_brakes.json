@@ -1,0 +1,31 @@
+{
+  "id": "mech_02",
+  "domain": "mechanics",
+  "title": "Brakes Are Just Backwards Pushes",
+  "dimensions": 1,
+  "objectives": ["stop Bob inside the green zone"],
+  "concepts": ["velocity", "acceleration"],
+  "math_unlock": ["direction"],
+  "physics_unlock": ["acceleration"],
+  "modules": ["mechanics"],
+  "story": {
+    "intro": [
+      "Bob has learned to go. Bob has not learned to stop. Nobody told Bob there were no brakes.",
+      "The green zone only counts if Bob is nearly standing still in it."
+    ],
+    "hint": "To stop, push the other way. The orange arrow shows which way Bob's speed is changing.",
+    "win": "Pushing backwards made Bob slower without making him go backwards. Mostly. Bob calls this 'acceleration' because it sounds important.",
+    "fail_time": "Bob drifted about for too long. Have another go."
+  },
+  "rules": { "push_force": 4, "fuel": -1, "time_limit": 40 },
+  "world": {
+    "bounds": [0, -1, 30, 2],
+    "bob": { "position": [3, 0] },
+    "goal": { "rect": [20, -1, 3, 2], "max_speed": 0.6 }
+  },
+  "solution": [
+    { "push": [1, 0], "duration": 0.75 },
+    { "push": [0, 0], "duration": 5.3 },
+    { "push": [-1, 0], "duration": 0.75 }
+  ]
+}

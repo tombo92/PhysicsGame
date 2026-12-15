@@ -1,0 +1,31 @@
+{
+  "id": "mech_04",
+  "domain": "mechanics",
+  "title": "Space Is Tilted",
+  "dimensions": 1,
+  "objectives": ["stop Bob in the green zone"],
+  "concepts": ["force"],
+  "math_unlock": ["arithmetic"],
+  "physics_unlock": ["force"],
+  "modules": ["mechanics"],
+  "story": {
+    "intro": [
+      "Bob seems to slide backwards here even when nobody touches him… weird.",
+      "Something is pushing Bob towards the left. Politely, but all the time."
+    ],
+    "hint": "Get Bob going fast, then let the tilt slow him down for you. It is a free brake.",
+    "win": "The tilt pushed Bob the whole time, so his speed changed the whole time. Bob concludes: a push is a push, whoever does it. Bob names it 'force'."
+  },
+  "rules": { "push_force": 4, "fuel": -1 },
+  "world": {
+    "bounds": [0, -1, 40, 2],
+    "bob": { "position": [3, 0] },
+    "force_zones": [
+      { "rect": [0, -1, 40, 2], "field": [-1.5, 0], "label": "tilt" }
+    ],
+    "goal": { "rect": [31, -1, 4, 2], "max_speed": 0.8 }
+  },
+  "solution": [
+    { "push": [1, 0], "duration": 3.0 }
+  ]
+}

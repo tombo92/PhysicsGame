@@ -1,0 +1,41 @@
+name: Godot tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot.yml"
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -sSfL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+
+      - name: Import project (builds the class cache)
+        run: ~/godot/godot --headless --path godot --import
+
+      - name: Run tests
+        run: ~/godot/godot --headless --path godot -s tests/run_tests.gd

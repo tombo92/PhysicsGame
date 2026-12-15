@@ -1,0 +1,35 @@
+{
+  "id": "mech_05",
+  "domain": "mechanics",
+  "title": "Bob Discovers Up",
+  "dimensions": 2,
+  "objectives": ["get Bob over the wall to the flag"],
+  "concepts": ["vectors"],
+  "math_unlock": ["direction"],
+  "physics_unlock": ["vectors"],
+  "modules": ["mechanics"],
+  "story": {
+    "intro": [
+      "Bob has discovered a second direction. He calls it 'up'. He is very excited about it.",
+      "There is a wall in the way. Bob cannot go through walls. Yet."
+    ],
+    "hint": "Up-ness and sideways-ness add up separately. Push up, then sideways, then let go.",
+    "win": "Going up didn't change how fast Bob was going sideways. Two directions, minding their own business. Bob approves."
+  },
+  "rules": { "push_force": 4, "fuel": -1 },
+  "world": {
+    "bounds": [0, 0, 24, 14],
+    "bob": { "position": [3, 3] },
+    "walls": [
+      { "rect": [11, 0, 1.5, 9], "restitution": 0.4 }
+    ],
+    "goal": { "rect": [18, 1, 5, 5] }
+  },
+  "solution": [
+    { "push": [0, 1], "duration": 1.0 },
+    { "push": [1, 0], "duration": 0.8 },
+    { "push": [0, -1], "duration": 1.0 },
+    { "push": [0, 0], "duration": 1.5 },
+    { "push": [0, -1], "duration": 1.0 }
+  ]
+}
