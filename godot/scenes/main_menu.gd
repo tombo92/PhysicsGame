@@ -87,6 +87,14 @@ func _ready() -> void:
 		GameProgress.reset_progress()
 		level_chosen.emit(-1))
 	col.add_child(reset)
+	if OS.has_feature("web"):
+		# On the homeserver the game is one of several in the arcade.
+		var arcade := Button.new()
+		arcade.text = "‹ Back to the arcade"
+		arcade.flat = true
+		arcade.add_theme_font_size_override("font_size", 14)
+		arcade.pressed.connect(func(): JavaScriptBridge.eval("window.location.href = '/game'"))
+		col.add_child(arcade)
 	col.add_child(_spacer(24))
 
 
