@@ -86,7 +86,7 @@ _PLAY_MIME = {
 # bob.wasm exists only compressed; everything else also as plain file.
 _ENCODINGS = (("br", ".br"), ("gzip", ".gz"))
 
-# Two engines can run the same bob.pck (see Homeserver ADR-016):
+# Two engines can run the same bob.pck (see Homeserver ADR-017):
 #   "2d" (default, web/)    slim, for the 1D/2D game: loads in ~3 MB
 #   "3d"  (web/3d/)         with 3D rendering and physics, for 3D chapters;
 #                           the game opens it with  /game/bob?engine=3d
