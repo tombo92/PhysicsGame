@@ -67,7 +67,8 @@ static func vignette_texture() -> Texture2D:
 
 
 static func draw_glow(ci: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
-	ci.draw_texture_rect(glow_texture(), Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, color)
+	ci.draw_texture_rect(glow_texture(), Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false,
+			color)
 
 
 static func box(bg: Color, radius := 18, border := Color(0, 0, 0, 0), border_w := 0, margin := 16.0) -> StyleBoxFlat:

@@ -68,10 +68,12 @@ func _draw() -> void:
 	var ic := Vector2(size.x - 34.0, h * 0.5)
 	if done:
 		draw_circle(ic, 15.0, Color(Palette.GOAL, 0.2))
-		draw_polyline(PackedVector2Array([ic + Vector2(-7, 0), ic + Vector2(-2, 6), ic + Vector2(8, -6)]), Palette.GOAL, 3.5, true)
+		draw_polyline(PackedVector2Array([ic + Vector2(-7, 0), ic + Vector2(-2, 6), ic + Vector2(8, -6)]), Palette.GOAL,
+				3.5, true)
 	elif not disabled:
 		var bob := sin(Time.get_ticks_msec() / 220.0) * 2.0
-		draw_colored_polygon(PackedVector2Array([ic + Vector2(-6 + bob, -10), ic + Vector2(9 + bob, 0), ic + Vector2(-6 + bob, 10)]), Palette.ACCENT)
+		draw_colored_polygon(PackedVector2Array([ic + Vector2(-6 + bob, -10), ic + Vector2(9 + bob, 0),
+				ic + Vector2(-6 + bob, 10)]), Palette.ACCENT)
 
 
 func _process(_delta: float) -> void:
