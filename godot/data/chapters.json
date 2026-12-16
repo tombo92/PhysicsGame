@@ -5,14 +5,37 @@
       "domain": "mechanics",
       "kicker": "Chapter 1 · Mechanics",
       "title": "Life on a Line",
-      "levels": ["mech_01", "mech_02", "mech_03", "mech_04"],
+      "levels": [
+        "mech_01",
+        "mech_02",
+        "mech_03",
+        "mech_04"
+      ],
       "intro": [
-        { "scene": "void", "text": "In the beginning there was nothing. Not even a coordinate system." },
-        { "scene": "spark", "text": "Then, for no reason at all, there was a point." },
-        { "scene": "wake", "text": "The point opened its eyes and decided to call itself Bob." },
-        { "scene": "line", "text": "Bob lives on a line. Left, right, and that's it. Bob has heard rumours of other directions. He does not believe them." },
-        { "scene": "nudge", "text": "Push Bob and he moves. Stop pushing and he… keeps moving. Nobody warned Bob about this." },
-        { "scene": "flag", "text": "Far down the line there is a flag. Bob has never wanted anything more." }
+        {
+          "scene": "void",
+          "text": "In the beginning there was nothing. Not even a coordinate system."
+        },
+        {
+          "scene": "spark",
+          "text": "Then, for no reason at all, there was a point."
+        },
+        {
+          "scene": "wake",
+          "text": "The point opened its eyes and decided to call itself Bob."
+        },
+        {
+          "scene": "line",
+          "text": "Bob lives on a line. Left, right, and that's it. Bob has heard rumours of other directions. He does not believe them."
+        },
+        {
+          "scene": "nudge",
+          "text": "Push Bob and he moves. Stop pushing and he… keeps moving. Nobody warned Bob about this."
+        },
+        {
+          "scene": "flag",
+          "text": "Far down the line there is a flag. Bob has never wanted anything more."
+        }
       ]
     },
     {
@@ -20,13 +43,101 @@
       "domain": "mechanics",
       "kicker": "Chapter 2 · Mechanics",
       "title": "Up Is a Thing",
-      "levels": ["mech_05", "mech_06", "mech_07", "mech_08"],
+      "levels": [
+        "mech_05",
+        "mech_06",
+        "mech_07",
+        "mech_08"
+      ],
       "intro": [
-        { "scene": "bored", "text": "Bob has mastered the line. Left. Right. Left again. Bob is, frankly, bored." },
-        { "scene": "up", "text": "Then he notices it: a second direction. Bob names it 'up' and immediately wants to go there." },
-        { "scene": "fall", "text": "Up comes with a catch. It's called down. Gravity pulls on Bob all the time and never takes a day off." },
-        { "scene": "spikes", "text": "Also, there are spikes now. Nobody asked for spikes." },
-        { "scene": "arc", "text": "Push sideways, fall with style, stop on the flag. Bob is ready. Mostly." }
+        {
+          "scene": "bored",
+          "text": "Bob has mastered the line. Left. Right. Left again. Bob is, frankly, bored."
+        },
+        {
+          "scene": "up",
+          "text": "Then he notices it: a second direction. Bob names it 'up' and immediately wants to go there."
+        },
+        {
+          "scene": "fall",
+          "text": "Up comes with a catch. It's called down. Gravity pulls on Bob all the time and never takes a day off."
+        },
+        {
+          "scene": "spikes",
+          "text": "Also, there are spikes now. Nobody asked for spikes."
+        },
+        {
+          "scene": "arc",
+          "text": "Push sideways, fall with style, stop on the flag. Bob is ready. Mostly."
+        }
+      ]
+    },
+    {
+      "id": "ch3_energy",
+      "domain": "mechanics",
+      "kicker": "Chapter 3 · Mechanics",
+      "title": "Bob Keeps a Budget",
+      "levels": [
+        "mech_09",
+        "mech_10",
+        "mech_11",
+        "mech_12"
+      ],
+      "intro": [
+        {
+          "scene": "sandwich",
+          "text": "Bob finds a sandwich floating in the void. Bob has never eaten anything. Bob eats it."
+        },
+        {
+          "scene": "heavy",
+          "text": "It was a neutron-star sandwich. Now the same push barely moves him. Bob feels… substantial."
+        },
+        {
+          "scene": "cannon",
+          "text": "Meanwhile someone has built a cannon. Bob is, of course, the cannonball."
+        },
+        {
+          "scene": "bounce",
+          "text": "Then Bob finds a pad so springy that he bounces back exactly as high as he fell. Not higher. Never higher."
+        },
+        {
+          "scene": "budget",
+          "text": "Height becomes speed, speed becomes height. Bob realises it's all one budget, and he wants more of it."
+        }
+      ]
+    },
+    {
+      "id": "ch4_fields",
+      "domain": "mechanics",
+      "kicker": "Chapter 4 · Fields",
+      "title": "Pulled From Everywhere",
+      "levels": [
+        "field_01",
+        "field_02",
+        "field_03",
+        "field_04"
+      ],
+      "intro": [
+        {
+          "scene": "flow",
+          "text": "Bob drifts into a strange place. The space here flows like a river, a different way at every point."
+        },
+        {
+          "scene": "well",
+          "text": "Out in the dark sits something small and very heavy. It pulls on Bob from far away, without touching him. Rude."
+        },
+        {
+          "scene": "orbit",
+          "text": "Fall towards it fast enough sideways and you keep missing. Bob tries it. Bob is now a moon."
+        },
+        {
+          "scene": "tug",
+          "text": "Two heavy things pull at once, and their arrows simply add up. Somewhere in between, they cancel."
+        },
+        {
+          "scene": "feel",
+          "text": "Bob can feel the whole field now, every arrow at once. He has never felt so pulled."
+        }
       ]
     }
   ]

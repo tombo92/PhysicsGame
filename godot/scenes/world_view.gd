@@ -20,6 +20,11 @@ const BONK_DV := 1.5
 const MAX_PARTICLES := 260
 
 signal bonked(strength: float)
+## Bob bounced off a springy pad (a wall with restitution >= BOUNCY).
+signal boinged(strength: float)
+
+## Walls at least this springy are drawn (and sound) as bounce pads.
+const BOUNCY := 0.9
 
 var session: LevelSession
 var show_vectors := true
@@ -181,12 +186,19 @@ func _track_bob(delta: float) -> void:
 			var strength := clampf(dv.length() / 8.0, 0.2, 1.0)
 			_squash = 0.35 * strength
 			_squash_dir = Vector2(dv.x, -dv.y).normalized()
-			shake(4.0 * strength)
 			var p := to_screen(bob.position)
+			var pad := _touching_pad(bob.position)
+			if pad:
+				_rings.append({"p": p, "r": 60.0, "t": 0.0, "life": 0.45, "color": Palette.GOAL})
+			else:
+				shake(4.0 * strength)
 			for i in int(6 + 10 * strength):
 				var a := Vector2(-_squash_dir.y, _squash_dir.x) * randf_range(-1, 1) + _squash_dir * randf_range(0.2, 0.8)
 				_spawn(p, a * randf_range(60, 200), randf_range(0.2, 0.5), randf_range(1.5, 3.0), Palette.BOB_GLOW)
-			bonked.emit(strength)
+			if pad:
+				boinged.emit(strength)
+			else:
+				bonked.emit(strength)
 		# Push exhaust: little puffs blown out opposite the push.
 		var push := session.current_push()
 		if push != Vector2.ZERO:
@@ -215,6 +227,13 @@ func _track_bob(delta: float) -> void:
 		_spawn(start, Vector2(randf_range(-8, 8), randf_range(-50, -25)), randf_range(0.8, 1.6), randf_range(1.0, 2.2), Palette.GOAL)
 
 
+func _touching_pad(p: Vector2) -> bool:
+	for wall in session.kernel.world.walls:
+		if wall.restitution >= BOUNCY and (wall.rect as Rect2).grow(session.bob.radius + 0.25).has_point(p):
+			return true
+	return false
+
+
 func _spawn(p: Vector2, v: Vector2, life: float, sz: float, color: Color) -> void:
 	if _parts.size() >= MAX_PARTICLES:
 		_parts.pop_front()
@@ -241,7 +260,9 @@ func _step_particles(delta: float) -> void:
 
 
 func _bob_radius() -> float:
-	return clampf(session.bob.radius * _scale, 11.0, 18.0)
+	# A heavier Bob looks a little rounder; his radius in the physics stays the same.
+	var heft := 1.0 + 0.18 * log(maxf(session.bob.mass, 1.0)) / log(2.0)
+	return clampf(session.bob.radius * _scale, 11.0, 18.0) * heft
 
 
 # ── Drawing ─────────────────────────────────────────────────────────────
@@ -260,8 +281,13 @@ func _draw() -> void:
 	_draw_goal(w.goal, w.goal_max_speed)
 	for h in w.hazards:
 		_draw_hazard(h, w.bounds)
+	for well in w.wells:
+		_draw_well(well)
 	for wall in w.walls:
-		_wall_box.draw(get_canvas_item(), rect_to_screen(wall.rect))
+		if wall.restitution >= BOUNCY:
+			_draw_pad(rect_to_screen(wall.rect))
+		else:
+			_wall_box.draw(get_canvas_item(), rect_to_screen(wall.rect))
 	_draw_trail()
 	if _bob_visible:
 		_draw_bob()
@@ -429,6 +455,51 @@ func _draw_field_zone(r: Rect2, field: Vector2, label: String) -> void:
 			draw_polyline(PackedVector2Array([p - dir * 7 + normal * 6, p, p - dir * 7 - normal * 6]), c, 2.5, true)
 	if label != "":
 		_label(sr.position + Vector2(8, 20), label, Color(Palette.FIELD, 0.9))
+
+
+## A radial field: arrows on rings pointing in, shrinking with distance,
+## and the heavy thing itself, dark with a glowing rim.
+func _draw_well(well: Dictionary) -> void:
+	var c := to_screen(well.center)
+	var core := float(well.core) * _scale
+	var strength := float(well.strength)
+	for ring in [2.0, 3.5, 5.5, 8.0]:
+		var r_m: float = ring
+		var g := strength / (r_m * r_m)
+		var a := clampf(g / 4.0, 0.12, 0.55)
+		var n := int(clampf(r_m * 3.0, 8.0, 22.0))
+		for i in n:
+			var dir := Vector2.from_angle(TAU * (i + 0.5 * (int(r_m) % 2)) / n + _anim * 0.05)
+			var p := c + dir * r_m * _scale
+			var len := clampf(g * 0.35, 0.15, 0.6) * _scale
+			var tip := p - dir * len
+			draw_line(p, tip, Color(Palette.FIELD, a * 0.7), 2.0, true)
+			var nrm := Vector2(-dir.y, dir.x)
+			draw_polyline(PackedVector2Array([tip + dir * 6 + nrm * 5, tip, tip + dir * 6 - nrm * 5]), Color(Palette.FIELD, a), 2.0, true)
+	# Ripples falling inwards.
+	for i in 3:
+		var k := fposmod(_anim * 0.35 + i / 3.0, 1.0)
+		draw_arc(c, core + (1.0 - k) * 3.0 * _scale, 0, TAU, 48, Color(Palette.FIELD, 0.25 * k), 2.0, true)
+	UiKit.draw_glow(self, c, core * 2.6, Color(Palette.FIELD, 0.3))
+	draw_circle(c, core, Color("05060b"))
+	var rim := Palette.HAZARD if well.get("deadly", false) else Palette.FIELD
+	draw_arc(c, core, 0, TAU, 48, Color(rim, 0.85 + 0.15 * sin(_anim * 4.0)), 3.0, true)
+	if str(well.get("label", "")) != "":
+		_label(c + Vector2(core + 8, -core - 6), str(well.label), Color(Palette.FIELD, 0.9))
+
+
+## A springy pad: a dark base with a bright, slightly breathing top edge
+## and a little zig-zag spring.
+func _draw_pad(r: Rect2) -> void:
+	draw_rect(r, Palette.WALL)
+	var top := r.position.y
+	var pts := PackedVector2Array()
+	var n := int(maxf(r.size.x / 14.0, 3.0))
+	for i in n + 1:
+		pts.append(Vector2(r.position.x + r.size.x * i / n, top + r.size.y * (0.35 if i % 2 == 0 else 0.85)))
+	draw_polyline(pts, Color(Palette.GOAL, 0.45), 2.0, true)
+	draw_line(Vector2(r.position.x, top), Vector2(r.end.x, top), Palette.GOAL, 4.0 + sin(_anim * 5.0), true)
+	UiKit.draw_glow(self, Vector2(r.get_center().x, top), r.size.x * 0.6, Color(Palette.GOAL, 0.12))
 
 
 func _draw_gravity_hint(b: Rect2, g: Vector2, goal: Rect2) -> void:

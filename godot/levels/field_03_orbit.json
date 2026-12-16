@@ -1,0 +1,86 @@
+{
+  "id": "field_03",
+  "domain": "mechanics",
+  "title": "Falling Sideways",
+  "dimensions": 2,
+  "objectives": [
+    "reach the flag on the far side"
+  ],
+  "concepts": [
+    "fields",
+    "gravity",
+    "trajectory"
+  ],
+  "math_unlock": [
+    "circles"
+  ],
+  "physics_unlock": [
+    "orbit"
+  ],
+  "modules": [
+    "mechanics"
+  ],
+  "story": {
+    "intro": [
+      "A tiny moon. Bob is on one side, the flag on the other.",
+      "Going straight is out: the moon is in the way and it bites. Bob wonders what happens if he simply falls, but sideways."
+    ],
+    "hint": "Push sideways until Bob falls around the moon instead of into it, then let go and wait.",
+    "win": "Bob kept falling towards the moon and kept missing it. That's an orbit. Bob is officially in space, and he is thrilled.",
+    "fail_hazard": "The moon got Bob. Again!",
+    "fail_time": "Bob is still going round. Ambitious, but no. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 1.5,
+    "time_limit": 30
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      28,
+      16
+    ],
+    "bounds_restitution": 0.4,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        14,
+        3
+      ]
+    },
+    "wells": [
+      {
+        "center": [
+          14,
+          8
+        ],
+        "strength": 40,
+        "core": 1.4,
+        "deadly": true,
+        "label": "tiny moon"
+      }
+    ],
+    "goal": {
+      "rect": [
+        12.75,
+        11.75,
+        2.5,
+        2.5
+      ]
+    }
+  },
+  "solution": [
+    {
+      "duration": 1.0,
+      "push": [
+        0.92,
+        0.38
+      ]
+    }
+  ]
+}

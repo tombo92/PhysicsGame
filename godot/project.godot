@@ -20,6 +20,7 @@ BobInput="*res://autoload/bob_input.gd"
 GameProgress="*res://autoload/game_progress.gd"
 Settings="*res://autoload/settings.gd"
 Sfx="*res://autoload/sfx.gd"
+Music="*res://autoload/music.gd"
 
 [display]
 

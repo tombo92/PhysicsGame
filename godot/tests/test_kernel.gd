@@ -113,3 +113,28 @@ func test_runs_are_deterministic() -> void:
 		a.step()
 		b.step()
 	check(pa.position == pb.position and pa.velocity == pb.velocity, "bit-identical replay")
+
+
+func test_well_pulls_with_inverse_square() -> void:
+	var w := WorldGeometry.new()
+	w.wells.append({"center": Vector2.ZERO, "strength": 8.0, "core": 1.0})
+	near_vec(w.field_at(Vector2(2, 0)), Vector2(-2, 0), 1e-6, "8 / 2² towards the centre")
+	near_vec(w.field_at(Vector2(0, -4)), Vector2(0, 0.5), 1e-6, "8 / 4² towards the centre")
+	near_vec(w.field_at(Vector2(0.5, 0)), Vector2(-8, 0), 1e-6, "capped inside the core")
+
+
+func test_circular_orbit_keeps_its_radius() -> void:
+	var w := WorldGeometry.new()
+	w.wells.append({"center": Vector2.ZERO, "strength": 16.0, "core": 0.5})
+	var k := _kernel(w)
+	# v² / r = GM / r²  →  v = sqrt(16 / 4) = 2 at r = 4
+	var p := k.add_particle(Particle.new("bob", Vector2(4, 0), Vector2(0, 2)))
+	_run(k, 6.0)
+	near(p.position.length(), 4.0, 0.1, "radius stays put while Bob falls around")
+
+
+func test_deadly_well_core_is_a_hazard() -> void:
+	var w := WorldGeometry.new()
+	w.wells.append({"center": Vector2(5, 5), "strength": 8.0, "core": 1.0, "deadly": true})
+	check(w.in_hazard(Vector2(5.5, 5)), "inside the core")
+	check(not w.in_hazard(Vector2(6.5, 5)), "outside the core")

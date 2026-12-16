@@ -3,6 +3,9 @@ extends Node
 ## KB of samples, no audio files in the download) so the web build stays
 ## small. Browsers only start audio after the first tap; until then play()
 ## is silently ignored by the engine.
+##
+## Besides one-shots there is one continuous sound, the push hiss: it loops
+## all the time a level is open and set_push() rides its volume and pitch.
 
 const RATE := 22050
 const VOICES := 6
@@ -10,6 +13,8 @@ const VOICES := 6
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
+var _push_player: AudioStreamPlayer
+var _push_level := 0.0
 
 
 func _ready() -> void:
@@ -44,6 +49,36 @@ func _ready() -> void:
 		for f in [1567.98, 2093.0, 2637.0]:
 			s += sin(TAU * f * t + f) * 0.12
 		return s * exp(-t * 6.0) * (0.6 + 0.4 * sin(TAU * 18.0 * t)))
+	# Bounce pad: a springy "boing" that bends up and wobbles.
+	_streams["boing"] = _make(0.45, func(t: float) -> float:
+		var f := 180.0 + 260.0 * (1.0 - exp(-t * 14.0)) + 25.0 * sin(TAU * 11.0 * t) * exp(-t * 6.0)
+		return _tone_phase(f, t) * exp(-t * 6.5) * 0.45)
+	# Back / close: a softer, lower tap than "tap".
+	_streams["back"] = _make(0.06, func(t: float) -> float:
+		return sin(TAU * lerpf(700.0, 480.0, t / 0.06) * t) * exp(-t * 60.0) * 0.45)
+	# Toggle on: two quick rising notes.
+	_streams["toggle"] = _make(0.16, func(t: float) -> float:
+		var f := 880.0 if t < 0.07 else 1175.0
+		var u := fmod(t, 0.07)
+		return sin(TAU * f * t) * exp(-u * 40.0) * 0.3)
+	# Last seconds of the time limit: a woody tick.
+	_streams["tick"] = _make(0.05, func(t: float) -> float:
+		return (sin(TAU * 1900.0 * t) * 0.6 + randf_range(-0.4, 0.4)) * exp(-t * 110.0) * 0.4)
+	# Out of juice: a sputter that runs down.
+	_streams["sputter"] = _make(0.45, func(t: float) -> float:
+		var gate := 1.0 if fmod(t, lerpf(0.04, 0.11, t / 0.45)) < 0.02 else 0.15
+		return randf_range(-1.0, 1.0) * gate * exp(-t * 5.0) * 0.35 + sin(TAU * lerpf(160.0, 70.0, t / 0.45) * t) * 0.15 * exp(-t * 4.0))
+	# Story page turn / level start: a soft airy rise.
+	_streams["rise"] = _make(0.35, func(t: float) -> float:
+		return randf_range(-1.0, 1.0) * sin(PI * t / 0.35) * 0.12 + sin(TAU * lerpf(300.0, 600.0, t / 0.35) * t) * sin(PI * t / 0.35) * 0.1)
+	# The push hiss: soft filtered noise with a low hum, a seamless 0.5 s loop.
+	var hiss := _make(0.5, func(t: float) -> float:
+		return _brown() * 0.5 + sin(TAU * 110.0 * t) * 0.08 + sin(TAU * 220.0 * t) * 0.04, false)
+	_make_seamless(hiss, int(RATE * 0.05))
+	_push_player = AudioStreamPlayer.new()
+	_push_player.stream = hiss
+	_push_player.volume_db = -80.0
+	add_child(_push_player)
 	randomize()
 
 
@@ -57,6 +92,27 @@ func play(name: String, pitch := 1.0) -> void:
 	p.play()
 
 
+## How hard Bob is pushing right now (0..1); the hiss follows it. Call with
+## 0 when leaving a level.
+func set_push(amount: float) -> void:
+	var want := amount if Settings.sound_on else 0.0
+	_push_level = lerpf(_push_level, want, 0.35)
+	if _push_level < 0.02:
+		if _push_player.playing:
+			_push_player.stop()
+		return
+	if not _push_player.playing:
+		_push_player.play()
+	_push_player.volume_db = linear_to_db(_push_level * 0.55)
+	_push_player.pitch_scale = 0.85 + 0.3 * _push_level
+
+
+func stop_push() -> void:
+	_push_level = 0.0
+	if _push_player != null and _push_player.playing:
+		_push_player.stop()
+
+
 ## A short buzz on phones that support it (Android browsers and apps;
 ## iOS Safari has no vibration API and ignores it).
 func haptic(ms: int) -> void:
@@ -64,19 +120,61 @@ func haptic(ms: int) -> void:
 		Input.vibrate_handheld(ms)
 
 
+var _brown_state := 0.0
+
+
+## Brown-ish noise: a random walk, softer and rounder than white noise.
+func _brown() -> float:
+	_brown_state = clampf(_brown_state * 0.98 + randf_range(-0.2, 0.2), -1.0, 1.0)
+	return _brown_state
+
+
+## A tone whose frequency changes over time needs its phase integrated;
+## this keeps a running phase per sound being made.
+var _phase := 0.0
+var _phase_t := 0.0
+
+
+func _tone_phase(f: float, t: float) -> float:
+	if t < _phase_t:
+		_phase = 0.0
+	_phase += TAU * f * (t - _phase_t) if t > _phase_t else 0.0
+	_phase_t = t
+	return sin(_phase) + 0.2 * sin(2.0 * _phase)
+
+
+## Crossfade the last `overlap` samples into the first ones and loop the
+## rest, so a noisy loop has no click at the seam.
+static func _make_seamless(s: AudioStreamWAV, overlap: int) -> void:
+	var data := s.data
+	var n := data.size() / 2
+	for i in overlap:
+		var k := float(i) / overlap
+		var head := data.decode_s16(i * 2)
+		var tail := data.decode_s16((n - overlap + i) * 2)
+		data.encode_s16(i * 2, int(head * k + tail * (1.0 - k)))
+	data.resize((n - overlap) * 2)
+	s.data = data
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_begin = 0
+	s.loop_end = n - overlap
+
+
 static func _tone(f: float, t: float) -> float:
 	# A soft, slightly hollow tone: a sine with a little third harmonic.
 	return sin(TAU * f * t) + 0.25 * sin(TAU * 3.0 * f * t)
 
 
-func _make(seconds: float, wave: Callable) -> AudioStreamWAV:
+func _make(seconds: float, wave: Callable, fade_out := true) -> AudioStreamWAV:
 	var n := int(seconds * RATE)
+	_phase = 0.0
+	_phase_t = 0.0
 	var data := PackedByteArray()
 	data.resize(n * 2)
 	seed(1234)  # deterministic noise
 	for i in n:
 		var t := float(i) / RATE
-		var fade := minf(1.0, float(n - i) / (RATE * 0.01))
+		var fade := minf(1.0, float(n - i) / (RATE * 0.01)) if fade_out else 1.0
 		var v := clampf(float(wave.call(t)) * fade, -1.0, 1.0)
 		data.encode_s16(i * 2, int(v * 32767.0))
 	var s := AudioStreamWAV.new()

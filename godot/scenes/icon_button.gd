@@ -14,7 +14,7 @@ static func make(p_icon: String, on_press: Callable, tooltip := "") -> IconButto
 	b.custom_minimum_size = Vector2(UiKit.TOUCH, UiKit.TOUCH)
 	b.focus_mode = Control.FOCUS_ALL
 	b.pressed.connect(on_press)
-	UiKit.juice(b)
+	UiKit.juice(b, "back" if p_icon == "back" else "tap")
 	return b
 
 
@@ -72,6 +72,17 @@ func _draw() -> void:
 				var d := s * 0.38
 				draw_line(x - Vector2(d, d), x + Vector2(d, d), col, w * 0.7, true)
 				draw_line(x + Vector2(-d, d), x + Vector2(d, -d), col, w * 0.7, true)
+		"music_on", "music_off":
+			# A pair of beamed eighth notes.
+			var h1 := c + Vector2(-s * 0.55, s * 0.6)
+			var h2 := c + Vector2(s * 0.65, s * 0.35)
+			for h in [h1, h2]:
+				draw_circle(h, s * 0.3, col)
+			draw_line(h1 + Vector2(s * 0.27, 0), h1 + Vector2(s * 0.27, -s * 1.35), col, w * 0.6, true)
+			draw_line(h2 + Vector2(s * 0.27, 0), h2 + Vector2(s * 0.27, -s * 1.35), col, w * 0.6, true)
+			draw_line(h1 + Vector2(s * 0.27, -s * 1.35), h2 + Vector2(s * 0.27, -s * 1.35), col, w * 0.9, true)
+			if icon_name == "music_off":
+				draw_line(c + Vector2(-s, -s), c + Vector2(s, s), Palette.HAZARD, w * 0.7, true)
 		"fullscreen":
 			for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 				var k: Vector2 = c + corner * s

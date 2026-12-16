@@ -1,0 +1,110 @@
+{
+  "id": "mech_11",
+  "domain": "mechanics",
+  "title": "Bouncy Business",
+  "dimensions": 2,
+  "objectives": [
+    "get from one cliff to the other"
+  ],
+  "concepts": [
+    "energy",
+    "gravity"
+  ],
+  "math_unlock": [
+    "equations"
+  ],
+  "physics_unlock": [
+    "energy"
+  ],
+  "modules": [
+    "mechanics"
+  ],
+  "story": {
+    "intro": [
+      "Two cliffs, a pit of spikes, and in the middle a very springy pad.",
+      "Bob can't push hard enough to fly. Bob can, however, fall with enthusiasm."
+    ],
+    "hint": "Drop onto the pad. A perfect bounce gives back all the height Bob fell, so aim to fly over to the other cliff on the way up.",
+    "win": "Height turned into speed, speed turned back into height. Nothing got lost. Bob realises he has an energy budget, and he intends to keep it.",
+    "fail_hazard": "Bob missed the pad. The spikes did not miss Bob. Again!"
+  },
+  "rules": {
+    "push_force": 1.5,
+    "fuel": 3.0,
+    "time_limit": 30
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      30,
+      16
+    ],
+    "gravity": [
+      0,
+      -4
+    ],
+    "bob": {
+      "position": [
+        2,
+        8.3
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          6,
+          8
+        ],
+        "restitution": 0.05
+      },
+      {
+        "rect": [
+          9.5,
+          0.6,
+          5,
+          0.6
+        ],
+        "restitution": 1.0
+      },
+      {
+        "rect": [
+          17.5,
+          0,
+          12.5,
+          7
+        ],
+        "restitution": 0.05
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          6,
+          0,
+          11.5,
+          0.6
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        21,
+        7,
+        3,
+        3
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 2.1
+    }
+  ]
+}

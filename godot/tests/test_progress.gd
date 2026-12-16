@@ -33,12 +33,23 @@ func test_stages_cannot_be_skipped() -> void:
 	check(g.stage_for(PackedStringArray(["quantum"])).get("id") == "point_bob", "quantum alone does not skip ahead")
 
 
-func test_mvp_campaign_reaches_force_aware_bob() -> void:
+func test_campaign_evolves_bob_chapter_by_chapter() -> void:
 	var g := ConceptGraph.load_default()
 	var p := ProgressModel.new()
+	var by_id := {}
 	for l in LevelCatalog.load_all():
-		p.complete(l, g)
-	check(g.stage_for(p.physics_known).get("id") == "force_aware_bob", "the MVP ends with Force-aware Bob")
+		by_id[l.id] = l
+	var expected := {
+		"ch2_up": "force_aware_bob",
+		"ch3_energy": "energy_aware_bob",
+		"ch4_fields": "field_interacting_bob",
+	}
+	for ch in ChapterCatalog.load_default().chapters:
+		for id in ch.get("levels", []):
+			p.complete(by_id[id], g)
+		if expected.has(ch.id):
+			var stage: String = g.stage_for(p.physics_known).get("id", "")
+			check(stage == expected[ch.id], "after %s Bob is %s, got %s" % [ch.id, expected[ch.id], stage])
 
 
 func test_round_trip() -> void:

@@ -50,6 +50,10 @@ var _fail_timer := 0.0
 var _result_timer := -1.0
 var _resolved := false
 var _clock := 0.0
+var _had_fuel := true
+var _last_tick := -1
+## The time limit ticks for its last few seconds.
+const TICK_SECONDS := 5
 
 
 func setup(p_level: LevelData, p_has_next: bool, p_index := 0) -> void:
@@ -67,6 +71,9 @@ func _ready() -> void:
 	_view.bonked.connect(func(strength: float):
 		Sfx.play("bonk", lerpf(1.2, 0.8, strength))
 		Sfx.haptic(int(8 + 14 * strength)))
+	_view.boinged.connect(func(strength: float):
+		Sfx.play("boing", lerpf(0.9, 1.15, strength))
+		Sfx.haptic(int(10 + 10 * strength)))
 	_lines = level.intro_lines()
 	_lines.append("Goal: %s. Push with %s." % [", ".join(level.objectives), BobInput.push_hint()])
 	_show_line(0)
@@ -79,6 +86,7 @@ func _process(delta: float) -> void:
 	if session.state == LevelSession.State.PLAYING:
 		session.set_push(BobInput.get_push())
 		session.advance(delta)
+		_play_running_sounds()
 		if session.state == LevelSession.State.WON:
 			_on_won()
 		elif session.state == LevelSession.State.LOST:
@@ -115,10 +123,32 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _exit_tree() -> void:
 	BobInput.release_pointer()
+	Sfx.stop_push()
+
+
+## Sounds that follow the level as it runs: the push hiss, the juice
+## running dry, and a tick for the last seconds on the clock.
+func _play_running_sounds() -> void:
+	if session.state != LevelSession.State.PLAYING:
+		Sfx.stop_push()
+		return
+	Sfx.set_push(session.current_push().length())
+	var has_fuel := session.fuel_left > 0.0
+	if _had_fuel and not has_fuel:
+		Sfx.play("sputter")
+		Sfx.haptic(30)
+	_had_fuel = has_fuel
+	if level.time_limit > 0.0:
+		var left := int(ceilf(level.time_limit - session.elapsed))
+		if left <= TICK_SECONDS and left > 0 and left != _last_tick:
+			Sfx.play("tick", 1.0 + 0.08 * (TICK_SECONDS - left))
+		_last_tick = left
 
 
 func _restart() -> void:
 	session.reset()
+	_had_fuel = true
+	_last_tick = -1
 	_view.clear_trail()
 	_overlay.visible = false
 	_resolved = false
@@ -131,8 +161,10 @@ func _on_won() -> void:
 	_resolved = true
 	BobInput.release_pointer()
 	_view.celebrate()
+	Sfx.stop_push()
 	Sfx.play("win")
 	Sfx.haptic(40)
+	Music.duck(1.4)
 	var result: Dictionary = GameProgress.complete(level)
 	var body := PackedStringArray([level.line("win", "Bob made it. Bob is as surprised as you are.")])
 	if not result.new_physics.is_empty():
@@ -157,6 +189,7 @@ func _show_result() -> void:
 	tw.tween_property(_card, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if _overlay_title.text == "Bob evolved!":
 		Sfx.play("sparkle")
+		Music.duck(1.0)
 	UiKit.focus_if_keyboard(_overlay_next if has_next else _overlay_menu)
 
 
@@ -164,6 +197,7 @@ func _on_lost() -> void:
 	_fails += 1
 	_fail_timer = FAIL_RESET_DELAY
 	BobInput.release_pointer()
+	Sfx.stop_push()
 	if session.fail_reason == "hazard":
 		_view.pop()
 		Sfx.play("fail")

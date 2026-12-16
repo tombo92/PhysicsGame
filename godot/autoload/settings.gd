@@ -1,5 +1,6 @@
 extends Node
-## Player preferences that are not game progress: sound on/off and which
+## Player preferences that are not game progress: sound on/off (sound
+## effects, music and vibration), music on/off, and which
 ## story intros have already been watched. Saved next to the progress file.
 
 const SAVE_PATH := "user://settings.json"
@@ -7,6 +8,8 @@ const SAVE_PATH := "user://settings.json"
 signal changed
 
 var sound_on := true
+## Music needs sound_on as well; this only silences the music.
+var music_on := true
 var seen_intros := PackedStringArray()
 
 
@@ -16,6 +19,12 @@ func _ready() -> void:
 
 func set_sound(on: bool) -> void:
 	sound_on = on
+	save_settings()
+	changed.emit()
+
+
+func set_music(on: bool) -> void:
+	music_on = on
 	save_settings()
 	changed.emit()
 
@@ -42,6 +51,7 @@ func load_settings() -> void:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	sound_on = bool(parsed.get("sound_on", true))
+	music_on = bool(parsed.get("music_on", true))
 	seen_intros = PackedStringArray(parsed.get("seen_intros", []))
 
 
@@ -50,4 +60,4 @@ func save_settings() -> void:
 	if f == null:
 		push_warning("Settings: could not write %s" % SAVE_PATH)
 		return
-	f.store_string(JSON.stringify({"sound_on": sound_on, "seen_intros": Array(seen_intros)}, "  "))
+	f.store_string(JSON.stringify({"sound_on": sound_on, "music_on": music_on, "seen_intros": Array(seen_intros)}, "  "))

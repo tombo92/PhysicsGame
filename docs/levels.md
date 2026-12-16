@@ -39,6 +39,10 @@ corner.
     "walls":       [{ "rect": [11, 0, 1, 5], "restitution": 0.3 }],
     "hazards":     [{ "rect": [10, 13, 8, 1] }],
     "force_zones": [{ "rect": [10, 0, 4, 16], "field": [0, 4.5], "label": "updraft" }],
+    // Radial pull towards a point, strength / r² (N/kg), capped inside `core`.
+    // deadly: touching the core counts as a hazard. Walls with
+    // restitution >= 0.9 are drawn (and sound) as springy bounce pads.
+    "wells":       [{ "center": [14, 8], "strength": 40, "core": 1.4, "deadly": true, "label": "tiny moon" }],
     "goal": { "rect": [20, -1, 3, 2], "max_speed": 0.6 }   // max_speed optional: "stop here"
   },
 
@@ -57,8 +61,12 @@ corner.
    its id to a chapter's `levels` in `data/chapters.json` (a new topic
    gets a new chapter with an animated intro; see
    [architecture.md](architecture.md#story-chapters-2-6)).
-2. Find a solution: by hand with `tools/try_solution.gd`, or let
-   `tools/autopilot.gd` fly through waypoints and print one.
+2. Find a solution: by hand with `tools/try_solution.gd`, let
+   `tools/autopilot.gd` fly through waypoints and print one, or let
+   `tools/search_solution.gd` try random short push plans (best when Bob
+   mostly coasts: launches, bounces, orbits). Then check how forgiving
+   the level is by replaying a few near-miss variants of the solution:
+   a window of a few tenths of a second is about right for a phone.
 3. Run the tests. They check the level is valid, winnable with its
    solution, and not won by doing nothing.
 4. Keep the spec's key constraint (§13): the level should only introduce a
