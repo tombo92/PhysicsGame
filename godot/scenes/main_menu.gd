@@ -57,7 +57,7 @@ func _maybe_rebuild() -> void:
 		left.add_theme_constant_override("separation", 14)
 		row.add_child(left)
 		_build_hero(left)
-		var right := _scroll_column(row, 560.0)
+		var right := _scroll_column(row, 560.0, 0.6)
 		right.get_parent().get_parent().size_flags_stretch_ratio = 1.2
 		right.add_child(_spacer(84))
 		_build_levels(right)
@@ -70,7 +70,10 @@ func _maybe_rebuild() -> void:
 	_build_corner_buttons(margin)
 
 
-func _scroll_column(parent: Control, max_width: float) -> VBoxContainer:
+## `share` is the part of the menu's width this column gets. The width is
+## derived from the menu, not the scroll container: a disabled horizontal
+## scroll makes the container grow to its content, which would feed back.
+func _scroll_column(parent: Control, max_width: float, share := 1.0) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -88,11 +91,11 @@ func _scroll_column(parent: Control, max_width: float) -> VBoxContainer:
 	col.add_theme_constant_override("separation", 14)
 	center.add_child(col)
 	var fit := func():
-		col.custom_minimum_size.x = minf(max_width, maxf(280.0, scroll.size.x - 36.0))
+		col.custom_minimum_size.x = minf(max_width, maxf(280.0, size.x * share - 48.0))
 		for g in col.get_children():
 			if g is GridContainer:
 				g.columns = 1 if col.custom_minimum_size.x < 560.0 else 2
-	scroll.resized.connect(fit)
+	resized.connect(fit)
 	fit.call()
 	return col
 
