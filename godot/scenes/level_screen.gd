@@ -12,6 +12,18 @@ signal finished(next: bool)
 const FAIL_RESET_DELAY := 1.3
 const HINT_AFTER_FAILS := 2
 const RESULT_DELAY := 0.7
+## Juice warnings: the tank turns red below LOW, ticks at LOW and LOWER.
+const JUICE_LOW := 0.25
+const JUICE_LOWER := 0.10
+## Pushing on an empty tank answers with a dull bonk, at most this often.
+const EMPTY_NUDGE_EVERY := 0.5
+## Empty tank, Bob not moving and nothing pulling him for this long:
+## offer a one-tap retry.
+const STRANDED_AFTER := 1.2
+const STRANDED_SPEED := 0.05
+## Empty for this long and still not won (bouncing or circling forever):
+## offer the retry as well.
+const EMPTY_OFFER_AFTER := 6.0
 
 var level: LevelData
 var has_next := false
@@ -22,6 +34,10 @@ var _view: WorldView
 var _title: Label
 var _fuel_box: Control
 var _fuel_bar: ProgressBar
+var _fuel_fill: StyleBoxFlat
+var _fuel_label: Label
+var _brief_lines: Control
+var _brief_split: BoxContainer
 var _v_chip: Label
 var _a_chip: Label
 var _speech: Label
@@ -52,6 +68,22 @@ var _resolved := false
 var _clock := 0.0
 var _had_fuel := true
 var _last_tick := -1
+## The level waits behind its briefing card until the player taps "Let's go",
+## and again whenever they reopen it with the "?" button.
+var paused := false
+var briefing_open := false
+var _brief_tween: Tween
+var _briefing: Control
+var _brief_card: PanelContainer
+var _brief_go: Button
+var _help_button: Control
+var _juice_warned := 0  # 0 none, 1 low, 2 lower
+var _was_pushing := false
+var _empty_nudge := 0.0
+var _still_for := 0.0
+var _empty_for := 0.0
+var _stranded: Button
+var _fuel_shake := 0.0
 ## The time limit ticks for its last few seconds.
 const TICK_SECONDS := 5
 
@@ -74,19 +106,24 @@ func _ready() -> void:
 	_view.boinged.connect(func(strength: float):
 		Sfx.play("boing", lerpf(0.9, 1.15, strength))
 		Sfx.haptic(int(10 + 10 * strength)))
-	_lines = level.intro_lines()
-	_lines.append("Goal: %s. Push with %s." % [", ".join(level.objectives), BobInput.push_hint()])
+	# The story lines live on the briefing card; the bubble keeps the goal
+	# in view during play and later carries the fail lines and hints.
+	_lines = PackedStringArray([goal_line()])
 	_show_line(0)
 	resized.connect(_relayout)
 	_relayout()
+	open_briefing(true)
 
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if session.state == LevelSession.State.PLAYING:
+	if paused:
+		Sfx.stop_push()
+	elif session.state == LevelSession.State.PLAYING:
 		session.set_push(BobInput.get_push())
 		session.advance(delta)
 		_play_running_sounds()
+		_watch_juice(delta)
 		if session.state == LevelSession.State.WON:
 			_on_won()
 		elif session.state == LevelSession.State.LOST:
@@ -102,14 +139,30 @@ func _process(delta: float) -> void:
 	_update_hud()
 	_hint.queue_redraw()
 	_speech_more.queue_redraw()
+	if _briefing.visible:
+		for c in _briefing.get_meta("faces"):
+			c.queue_redraw()
+		# The top bar stays usable above the card: back, ? and restart.
+		_briefing.offset_top = _top.get_global_rect().end.y + 6.0 - global_position.y
 
 
 func _gui_input(event: InputEvent) -> void:
+	if paused:
+		return
 	if BobInput.handle_pointer(event):
 		accept_event()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if briefing_open:
+		if event.is_action_pressed("confirm") or event.is_action_pressed("ui_accept"):
+			close_briefing()
+		elif event.is_action_pressed("back_to_menu"):
+			finished.emit(false)
+		else:
+			return
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("reset_level"):
 		_restart()
 	elif event.is_action_pressed("back_to_menu"):
@@ -135,8 +188,7 @@ func _play_running_sounds() -> void:
 	Sfx.set_push(session.current_push().length())
 	var has_fuel := session.fuel_left > 0.0
 	if _had_fuel and not has_fuel:
-		Sfx.play("sputter")
-		Sfx.haptic(30)
+		_on_out_of_juice()
 	_had_fuel = has_fuel
 	if level.time_limit > 0.0:
 		var left := int(ceilf(level.time_limit - session.elapsed))
@@ -145,10 +197,123 @@ func _play_running_sounds() -> void:
 		_last_tick = left
 
 
+func goal_line() -> String:
+	return "Goal: %s." % ", ".join(level.objectives)
+
+
+# ── Briefing card ──────────────────────────────────────────────────────
+
+## Show the briefing and hold the level until the player taps "Let's go".
+## `first`: entering the level (short version if it is already solved);
+## otherwise the player reopened it with the "?" button.
+func open_briefing(first := false) -> void:
+	paused = true
+	briefing_open = true
+	BobInput.release_pointer()
+	Sfx.stop_push()
+	var short := first and GameProgress.model.is_completed(level.id)
+	_brief_lines.visible = not short
+	if _brief_tween != null:
+		_brief_tween.kill()
+	_briefing.visible = true
+	_briefing.mouse_filter = Control.MOUSE_FILTER_STOP
+	_briefing.modulate.a = 0.0
+	_brief_card.scale = Vector2(0.92, 0.92)
+	_brief_card.pivot_offset = _brief_card.size * 0.5
+	var tw := create_tween().set_parallel(true)
+	_brief_tween = tw
+	tw.tween_property(_briefing, "modulate:a", 1.0, 0.2)
+	tw.tween_property(_brief_card, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	UiKit.focus_if_keyboard(_brief_go)
+
+
+func close_briefing() -> void:
+	if not briefing_open:
+		return
+	briefing_open = false
+	paused = false
+	Sfx.play("rise")
+	if _brief_tween != null:
+		_brief_tween.kill()
+	# Playable at once: the fade is only cosmetic and lets touches through.
+	_briefing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_brief_go.release_focus()
+	_brief_tween = create_tween()
+	_brief_tween.tween_property(_briefing, "modulate:a", 0.0, 0.15)
+	_brief_tween.tween_callback(func(): _briefing.visible = false)
+
+
+# ── Juice ──────────────────────────────────────────────────────────────
+
+## Warnings while the tank drains, a nudge for pushing an empty tank, and
+## the retry offer once Bob is stuck for good.
+func _watch_juice(delta: float) -> void:
+	if not level.has_limited_fuel():
+		return
+	var f := session.fuel_fraction()
+	if f > 0.0:
+		var stage := 2 if f <= JUICE_LOWER else (1 if f <= JUICE_LOW else 0)
+		if stage > _juice_warned:
+			Sfx.play("tick", 0.8 if stage == 1 else 0.65)
+			Sfx.haptic(12)
+		_juice_warned = maxi(_juice_warned, stage)
+	_view.juice_low = f <= JUICE_LOW
+	# Trying to push with an empty tank: answer every attempt at once.
+	var wants := BobInput.get_push() != Vector2.ZERO
+	_empty_nudge -= delta
+	if f <= 0.0 and wants and (not _was_pushing or _empty_nudge <= 0.0):
+		# Every new press flashes at once; sound and buzz at most twice a second.
+		_view.flash_empty()
+		_fuel_shake = 0.3
+		if _empty_nudge <= 0.0:
+			Sfx.play("bonk", 0.6)
+			Sfx.haptic(15)
+			_empty_nudge = EMPTY_NUDGE_EVERY
+	_was_pushing = wants
+	# Stranded: no juice, not moving, nothing pulling.
+	var bob := session.bob
+	if f <= 0.0 and bob.velocity.length() < STRANDED_SPEED and bob.acceleration.length() < STRANDED_SPEED:
+		_still_for += delta
+	else:
+		_still_for = 0.0
+	_empty_for = _empty_for + delta if f <= 0.0 else 0.0
+	if not _stranded.visible and (_still_for >= STRANDED_AFTER or _empty_for >= EMPTY_OFFER_AFTER):
+		_show_stranded(_still_for >= STRANDED_AFTER)
+
+
+func _on_out_of_juice() -> void:
+	Sfx.play("sputter")
+	Sfx.haptic(30)
+	_fuel_shake = 0.3
+	_view.out_of_juice = true
+	_view.sputter()
+	_empty_nudge = EMPTY_NUDGE_EVERY
+
+
+func is_stranded() -> bool:
+	return _stranded.visible
+
+
+func _show_stranded(stuck := true) -> void:
+	_stranded.visible = true
+	_stranded.modulate.a = 0.0
+	create_tween().tween_property(_stranded, "modulate:a", 1.0, 0.25)
+	Sfx.play("blip", 0.8)
+	_speech.text = "Bob is out of juice and going nowhere. Tap Retry." if stuck \
+		else "Bob is out of juice. If this is going nowhere, tap Retry."
+	_speech_more.visible = false
+	_pop_bubble()
+
+
 func _restart() -> void:
 	session.reset()
 	_had_fuel = true
 	_last_tick = -1
+	_juice_warned = 0
+	_still_for = 0.0
+	_empty_for = 0.0
+	_stranded.visible = false
+	_view.out_of_juice = false
 	_view.clear_trail()
 	_overlay.visible = false
 	_resolved = false
@@ -242,9 +407,18 @@ func _update_hud() -> void:
 	else:
 		_v_chip.text = "|v| %.1f m/s" % v.length()
 		_a_chip.text = "|a| %.1f m/s²" % a.length()
-	# The juice bar blinks when it is nearly empty.
-	var low := session.fuel_fraction() < 0.2
-	_fuel_bar.modulate.a = 0.5 + 0.5 * absf(sin(_clock * 8.0)) if low and session.fuel_fraction() > 0.0 else 1.0
+	# The juice bar turns red and pulses when it runs low, and wobbles when
+	# it hits empty or the player pushes an empty tank.
+	var f := session.fuel_fraction()
+	var low := f <= JUICE_LOW
+	_fuel_fill.bg_color = Palette.HAZARD if low else Palette.ACCELERATION
+	_fuel_fill.shadow_color = Color(_fuel_fill.bg_color, 0.45)
+	_fuel_bar.modulate.a = 0.55 + 0.45 * absf(sin(_clock * TAU * 2.0)) if low and f > 0.0 else 1.0
+	_fuel_label.text = "empty" if f <= 0.0 else "juice"
+	_fuel_label.add_theme_color_override("font_color", Palette.HAZARD if low else Palette.TEXT_DIM)
+	_fuel_shake = maxf(0.0, _fuel_shake - get_process_delta_time())
+	_fuel_box.pivot_offset = _fuel_box.size * 0.5
+	_fuel_box.rotation = sin(_fuel_shake * 60.0) * 0.05 * (_fuel_shake / 0.3)
 
 
 func _relayout() -> void:
@@ -266,6 +440,9 @@ func _relayout() -> void:
 	# On short screens the result card goes compact: no mascot, one row of buttons.
 	var short := size.y < 640.0
 	_card.custom_minimum_size.x = minf(640.0 if short else 560.0, size.x - 32.0)
+	var split := short and not portrait
+	_brief_split.vertical = not split
+	_brief_card.custom_minimum_size.x = minf(820.0 if split else 560.0, size.x - 40.0)
 	_overlay_body.custom_minimum_size.x = _card.custom_minimum_size.x - 48.0
 	_overlay_star.visible = not short
 	_overlay_body.add_theme_font_size_override("font_size", UiKit.SIZE_SMALL if short else UiKit.SIZE_BODY)
@@ -324,6 +501,8 @@ func _build_ui() -> void:
 	_title = UiKit.label(level.title, UiKit.SIZE_BODY + 2, Palette.TEXT, 600)
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	names.add_child(_title)
+	_help_button = IconButton.make("help", func(): open_briefing(), "What was the goal?")
+	top.add_child(_help_button)
 	_restart_button = IconButton.make("restart", _restart, "Restart")
 	top.add_child(_restart_button)
 
@@ -344,19 +523,21 @@ func _build_ui() -> void:
 	_fuel_box.add_theme_constant_override("separation", 8)
 	_fuel_box.visible = level.has_limited_fuel()
 	stats.add_child(_fuel_box)
-	var fuel_label := UiKit.label("juice", UiKit.SIZE_SMALL, Palette.TEXT_DIM, 600)
-	fuel_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_fuel_box.add_child(fuel_label)
+	_fuel_label = UiKit.label("juice", UiKit.SIZE_SMALL, Palette.TEXT_DIM, 600)
+	_fuel_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_fuel_label.custom_minimum_size.x = 52
+	_fuel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_fuel_box.add_child(_fuel_label)
 	_fuel_bar = ProgressBar.new()
 	_fuel_bar.custom_minimum_size = Vector2(120, 16)
 	_fuel_bar.show_percentage = false
 	_fuel_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_fuel_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fuel_bar.add_theme_stylebox_override("background", UiKit.box(Color(1, 1, 1, 0.07), 8, Color(1, 1, 1, 0.12), 1, 0))
-	var fill := UiKit.box(Palette.ACCELERATION, 8, Color(0, 0, 0, 0), 0, 0)
-	fill.shadow_color = Color(Palette.ACCELERATION, 0.45)
-	fill.shadow_size = 8
-	_fuel_bar.add_theme_stylebox_override("fill", fill)
+	_fuel_fill = UiKit.box(Palette.ACCELERATION, 8, Color(0, 0, 0, 0), 0, 0)
+	_fuel_fill.shadow_color = Color(Palette.ACCELERATION, 0.45)
+	_fuel_fill.shadow_size = 8
+	_fuel_bar.add_theme_stylebox_override("fill", _fuel_fill)
 	_fuel_box.add_child(_fuel_bar)
 
 	# World.
@@ -368,6 +549,14 @@ func _build_ui() -> void:
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hint.draw.connect(_draw_drag_hint)
 	_view.add_child(_hint)
+	# Offered when Bob is out of juice and stuck for good.
+	_stranded = UiKit.button("Out of juice · Retry", _restart, true)
+	_stranded.custom_minimum_size = Vector2(0, 64)
+	_stranded.visible = false
+	_stranded.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
+	_stranded.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_stranded.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_view.add_child(_stranded)
 
 	_rotate_tip = UiKit.label("Tip: turn your phone sideways for a bigger view.", UiKit.SIZE_SMALL, Palette.TEXT_FAINT)
 	_rotate_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -425,6 +614,7 @@ func _build_ui() -> void:
 	row.add_child(_speech_more)
 
 	_build_result_card()
+	_build_briefing()
 
 
 func _chip(parent: Control, color: Color) -> Label:
@@ -494,6 +684,125 @@ func _build_result_card() -> void:
 	_overlay_menu = UiKit.button("Menu", func(): finished.emit(false))
 	_overlay_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(_overlay_menu)
+
+
+## The card in front of every level: who, what for, with what. Read, then
+## dismissed with one big button. Tapping the dimmed level does nothing,
+## so it cannot be skipped by accident.
+func _build_briefing() -> void:
+	_briefing = Control.new()
+	_briefing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_briefing.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_briefing)
+	var dim := ColorRect.new()
+	dim.color = Color(Palette.BACKGROUND_BOTTOM, 0.45)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_briefing.add_child(dim)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.apply_safe_margins(margin, 12)
+	_briefing.add_child(margin)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(center)
+	_brief_card = PanelContainer.new()
+	var cb := UiKit.box(Palette.PANEL, 28, Color(Palette.ACCENT, 0.45), 2, 22)
+	cb.shadow_color = Color(0, 0, 0, 0.5)
+	cb.shadow_size = 30
+	_brief_card.add_theme_stylebox_override("panel", cb)
+	center.add_child(_brief_card)
+	# Portrait: one column. Short landscape: story left, goal and button right.
+	_brief_split = BoxContainer.new()
+	_brief_split.vertical = true
+	_brief_split.add_theme_constant_override("separation", 18)
+	_brief_card.add_child(_brief_split)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_brief_split.add_child(col)
+
+	var kicker := UiKit.label("LEVEL %d · %dD" % [number, level.dimensions], UiKit.SIZE_SMALL - 2, Palette.ACCENT, 600)
+	col.add_child(kicker)
+	var title := UiKit.label(level.title, UiKit.SIZE_TITLE - 4, Palette.TEXT, 700)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(title)
+
+	# Bob's two lines of story, next to his face.
+	var story := HBoxContainer.new()
+	story.add_theme_constant_override("separation", 12)
+	_brief_lines = story
+	col.add_child(story)
+	var face := Control.new()
+	face.custom_minimum_size = Vector2(44, 44)
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	face.draw.connect(func():
+		var mood := "blink" if fmod(_clock, 3.3) < 0.12 else "normal"
+		UiKit.draw_bob(face, face.size * 0.5, 18.0, Vector2(1, 0.2), Vector2.ZERO, mood, 0.6))
+	story.add_child(face)
+	var lines := level.intro_lines()
+	var text := UiKit.label("\n".join(lines.slice(0, 2)), UiKit.SIZE_BODY - 2, Palette.TEXT_DIM)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	story.add_child(text)
+
+	col = VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	_brief_split.add_child(col)
+
+	# The goal: the one line that must be read.
+	var goal := PanelContainer.new()
+	var gb := UiKit.box(Color(Palette.GOAL, 0.08), 16, Color(Palette.GOAL, 0.5), 2, 12)
+	goal.add_theme_stylebox_override("panel", gb)
+	col.add_child(goal)
+	var goal_row := HBoxContainer.new()
+	goal_row.add_theme_constant_override("separation", 10)
+	goal.add_child(goal_row)
+	var flag := Control.new()
+	flag.custom_minimum_size = Vector2(26, 34)
+	flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	flag.draw.connect(func(): UiKit.draw_flag(flag, Vector2(6, flag.size.y - 2.0), 30.0, Palette.GOAL, _clock))
+	goal_row.add_child(flag)
+	var goal_text := UiKit.label(goal_line(), UiKit.SIZE_BODY, Palette.TEXT, 600)
+	goal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	goal_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	goal_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	goal_row.add_child(goal_text)
+
+	# The rules that bite: limited juice, a clock, gravity.
+	var chips := HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 8)
+	chips.add_theme_constant_override("v_separation", 8)
+	col.add_child(chips)
+	_brief_chip(chips, "Push: " + BobInput.push_hint(), Palette.TEXT_DIM)
+	if level.has_limited_fuel():
+		_brief_chip(chips, "Juice: %s s of pushing" % _num(level.fuel), Palette.ACCELERATION)
+	if level.time_limit > 0.0:
+		_brief_chip(chips, "Clock: %s s" % _num(level.time_limit), Palette.HAZARD)
+	if session.kernel.world.gravity != Vector2.ZERO:
+		_brief_chip(chips, "Gravity: on", Palette.FIELD)
+
+	_brief_go = UiKit.button("Let's go", close_briefing, true)
+	_brief_go.custom_minimum_size.y = 68
+	col.add_child(_brief_go)
+	_briefing.set_meta("faces", [face, flag])
+
+
+func _brief_chip(parent: Control, text: String, color: Color) -> void:
+	var p := PanelContainer.new()
+	var b := UiKit.box(Color(color, 0.10), 12, Color(color, 0.35), 1, 6)
+	b.content_margin_left = 12
+	b.content_margin_right = 12
+	p.add_theme_stylebox_override("panel", b)
+	parent.add_child(p)
+	p.add_child(UiKit.label(text, UiKit.SIZE_SMALL, color, 600))
+
+
+static func _num(x: float) -> String:
+	return str(int(x)) if is_equal_approx(x, roundf(x)) else "%.1f" % x
 
 
 ## Until the player first pushes, a ghost finger shows the drag gesture.

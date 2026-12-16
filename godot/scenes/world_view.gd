@@ -30,6 +30,18 @@ var session: LevelSession
 var show_vectors := true
 ## Bob's face; the level screen sets it for wins and losses.
 var mood := "normal"
+## Bob's tank is empty: the stick greys out and says so.
+var out_of_juice := false
+## The tank is below the warning level: the tank rings turn red and pulse.
+var juice_low := false
+
+## Bounce pads ring like a damped spring after a hit (see pad_dip).
+const PAD_HZ := 7.0
+const PAD_DECAY := 0.12
+const PAD_IDLE_PX := 1.5
+const PAD_IDLE_HZ := 1.2
+## Spikes glow brighter when Bob comes this close (metres).
+const SPIKE_NEAR := 2.0
 
 var _scale := 40.0
 var _origin := Vector2.ZERO
@@ -53,6 +65,13 @@ var _zone_box: StyleBoxFlat
 # Particles: position, velocity (px/s), life left, life total, size, colour.
 var _parts: Array[Dictionary] = []
 var _rings: Array[Dictionary] = []
+## Per bounce pad (wall index): time since the last hit, where it was hit
+## (0..1 along the pad) and how hard (pixels of dip).
+var _pad_hits := {}
+## The ring around Bob that shows the tank, faded in while pushing.
+var _tank_alpha := 0.0
+var _empty_flash := 0.0
+var _juice_toast := 0.0
 
 
 func _ready() -> void:
@@ -98,6 +117,7 @@ func clear_trail() -> void:
 	_trail_clock = 0.0
 	_bob_visible = true
 	mood = "normal"
+	_juice_toast = 0.0
 	if session != null:
 		_last_velocity = session.bob.velocity
 
@@ -118,6 +138,23 @@ func celebrate() -> void:
 		var sp := randf_range(80.0, 420.0)
 		var col: Color = [Palette.GOAL, Palette.BOB_GLOW, Palette.VELOCITY, Color.WHITE][i % 4]
 		_spawn(p, Vector2(cos(a), sin(a)) * sp + Vector2(0, -120), randf_range(0.6, 1.3), randf_range(2.0, 5.0), col)
+
+
+## The tank just ran dry: a few grey puffs, a sleepy face, a toast.
+func sputter() -> void:
+	var p := to_screen(session.bob.position)
+	for i in 6:
+		var a := randf() * TAU
+		_spawn(p, Vector2(cos(a), sin(a)) * randf_range(20, 60) + Vector2(0, -30), randf_range(0.5, 0.8), randf_range(3.0, 5.0), Palette.TEXT_FAINT)
+	_juice_toast = 1.5
+	flash_empty()
+
+
+## The player pushed an empty tank: the stick and tank ring flash.
+func flash_empty() -> void:
+	_empty_flash = 0.35
+	if _juice_toast <= 0.0:
+		_juice_toast = 1.0
 
 
 func pop() -> void:
@@ -171,6 +208,14 @@ func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 40.0)
 	_shake_offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
 	_squash = move_toward(_squash, 0.0, delta * 2.5)
+	_empty_flash = maxf(0.0, _empty_flash - delta)
+	_juice_toast = maxf(0.0, _juice_toast - delta)
+	for k in _pad_hits:
+		_pad_hits[k].t += delta
+	if session != null:
+		var show_tank := session.level.has_limited_fuel() and session.state == LevelSession.State.PLAYING \
+			and (BobInput.get_push() != Vector2.ZERO or juice_low or _empty_flash > 0.0)
+		_tank_alpha = move_toward(_tank_alpha, 1.0 if show_tank else 0.0, delta * (8.0 if show_tank else 2.5))
 	if session != null:
 		_track_bob(delta)
 	_step_particles(delta)
@@ -188,14 +233,20 @@ func _track_bob(delta: float) -> void:
 			_squash_dir = Vector2(dv.x, -dv.y).normalized()
 			var p := to_screen(bob.position)
 			var pad := _touching_pad(bob.position)
-			if pad:
-				_rings.append({"p": p, "r": 60.0, "t": 0.0, "life": 0.45, "color": Palette.GOAL})
+			if pad >= 0:
+				var wr: Rect2 = session.kernel.world.walls[pad].rect
+				_pad_hits[pad] = {"t": 0.0, "u": clampf((bob.position.x - wr.position.x) / wr.size.x, 0.0, 1.0),
+					"a": minf(6.0 + 8.0 * strength, 14.0)}
+				for k in 4:
+					_spawn(p + Vector2(randf_range(-20, 20), _bob_radius() * 0.8), Vector2(randf_range(-40, 40), randf_range(-160, -90)),
+						randf_range(0.3, 0.6), randf_range(1.5, 2.5), Palette.GOAL)
+				_rings.append({"p": p, "r": 40.0, "t": 0.0, "life": 0.3, "color": Palette.GOAL})
 			else:
 				shake(4.0 * strength)
 			for i in int(6 + 10 * strength):
 				var a := Vector2(-_squash_dir.y, _squash_dir.x) * randf_range(-1, 1) + _squash_dir * randf_range(0.2, 0.8)
 				_spawn(p, a * randf_range(60, 200), randf_range(0.2, 0.5), randf_range(1.5, 3.0), Palette.BOB_GLOW)
-			if pad:
+			if pad >= 0:
 				boinged.emit(strength)
 			else:
 				bonked.emit(strength)
@@ -228,11 +279,29 @@ func _track_bob(delta: float) -> void:
 				Palette.GOAL)
 
 
-func _touching_pad(p: Vector2) -> bool:
-	for wall in session.kernel.world.walls:
-		if wall.restitution >= BOUNCY and (wall.rect as Rect2).grow(session.bob.radius + 0.25).has_point(p):
-			return true
-	return false
+## Index of the bounce pad Bob is touching, or -1.
+func _touching_pad(p: Vector2) -> int:
+	var walls := session.kernel.world.walls
+	for i in walls.size():
+		if walls[i].restitution >= BOUNCY and (walls[i].rect as Rect2).grow(session.bob.radius + 0.25).has_point(p):
+			return i
+	return -1
+
+
+## How far (px, down) the top of bounce pad `index` sits at `u` (0..1
+## along it): a damped 7 Hz ring around the last hit, plus a slow idle
+## ripple. The hit fades out in ~0.45 s, as long as the boing sound.
+func pad_dip(index: int, u: float) -> float:
+	var idle := PAD_IDLE_PX * sin(TAU * PAD_IDLE_HZ * _anim - u * 5.0)
+	if not _pad_hits.has(index):
+		return idle
+	var h: Dictionary = _pad_hits[index]
+	var t: float = h.t
+	if t > 0.8:
+		return idle
+	var d := absf(u - float(h.u)) / 0.4
+	var bell := 0.5 + 0.5 * cos(PI * minf(d, 1.0))
+	return idle + float(h.a) * exp(-t / PAD_DECAY) * cos(TAU * PAD_HZ * t) * bell
 
 
 func _spawn(p: Vector2, v: Vector2, life: float, sz: float, color: Color) -> void:
@@ -284,9 +353,10 @@ func _draw() -> void:
 		_draw_hazard(h, w.bounds)
 	for well in w.wells:
 		_draw_well(well)
-	for wall in w.walls:
+	for i in w.walls.size():
+		var wall = w.walls[i]
 		if wall.restitution >= BOUNCY:
-			_draw_pad(rect_to_screen(wall.rect))
+			_draw_pad(i, rect_to_screen(wall.rect))
 		else:
 			_wall_box.draw(get_canvas_item(), rect_to_screen(wall.rect))
 	_draw_trail()
@@ -366,8 +436,13 @@ func _draw_goal(r: Rect2, max_speed: float) -> void:
 
 func _draw_hazard(r: Rect2, bounds: Rect2) -> void:
 	var sr := rect_to_screen(r)
-	var flicker := 0.85 + 0.15 * sin(_anim * 7.0 + sr.position.x)
-	UiKit.draw_glow(self, sr.get_center(), maxf(sr.size.x, sr.size.y) * 0.8, Color(Palette.HAZARD, 0.10 * flicker))
+	# A calm red glow that warms up as Bob gets close.
+	var near := 0.0
+	if _bob_visible and session != null:
+		var bp := session.bob.position
+		var gap := Vector2(maxf(maxf(r.position.x - bp.x, bp.x - r.end.x), 0.0), maxf(maxf(r.position.y - bp.y, bp.y - r.end.y), 0.0)).length()
+		near = clampf(1.0 - gap / SPIKE_NEAR, 0.0, 1.0)
+	UiKit.draw_glow(self, sr.get_center(), maxf(sr.size.x, sr.size.y) * 0.8, Color(Palette.HAZARD, 0.10 + 0.12 * near))
 	# Spikes point away from the wall they grow on, so a strip on the floor
 	# points up, one on the ceiling points down, and so on.
 	var eps := 0.01
@@ -398,7 +473,7 @@ func _draw_hazard(r: Rect2, bounds: Rect2) -> void:
 			dirs = [Vector2.RIGHT]
 	var depth := minf(minf(sr.size.x, sr.size.y) * (1.0 if thin else 0.3), 0.8 * _scale)
 	for d in dirs:
-		_spike_row(sr, d, depth, flicker)
+		_spike_row(sr, d, depth)
 
 
 ## True when side `d` of `r` lies on the world's edge (no spikes there).
@@ -415,17 +490,33 @@ static func _side_on_edge(r: Rect2, d: Vector2, bounds: Rect2, eps: float) -> bo
 	return false
 
 
-func _spike_row(sr: Rect2, d: Vector2, depth: float, flicker: float) -> void:
+## One row of teeth along a side of `sr`, pointing along `d`. Each tooth
+## is two triangles, the left flank lit by the moon and the right in
+## shadow, on a dark base strip, with a bright tip. A glint runs along the
+## row every few seconds instead of a flicker, so they look sharp, not busy.
+func _spike_row(sr: Rect2, d: Vector2, depth: float) -> void:
 	var along_x := d.y != 0.0
 	var length := sr.size.x if along_x else sr.size.y
-	var n := maxi(2, int(length / 13.0))
+	# Teeth about as wide as they are tall (11-16 px), never stubby.
+	var n := maxi(2, int(round(length / clampf(depth * 1.1, 11.0, 16.0))))
 	var w := length / n
-	var base_col := Color(Palette.HAZARD_DARK, 0.95)
-	var tip_col := Color(Palette.HAZARD.lightened(0.15), flicker)
+	var lit := Color(Palette.HAZARD, 0.9)
+	var shade := Palette.HAZARD_DARK.lightened(0.2)
+	var base_col := Palette.HAZARD_DARK
+	# Base strip: the teeth grow out of something.
+	var strip := 2.0
+	var base_rect: Rect2
+	if along_x:
+		var y := sr.end.y - strip if d == Vector2.UP else sr.position.y
+		base_rect = Rect2(sr.position.x, y, sr.size.x, strip)
+	else:
+		var x := sr.position.x if d == Vector2.RIGHT else sr.end.x - strip
+		base_rect = Rect2(x, sr.position.y, strip, sr.size.y)
 	for i in n:
 		var a: Vector2
 		var b: Vector2
 		var tip: Vector2
+		var mid: Vector2
 		# The tip sits on the edge the spikes face; the base is depth inside.
 		if along_x:
 			var x0 := sr.position.x + i * w
@@ -441,7 +532,15 @@ func _spike_row(sr: Rect2, d: Vector2, depth: float, flicker: float) -> void:
 			a = Vector2(base_x, y0)
 			b = Vector2(base_x, y0 + w)
 			tip = Vector2(tip_x, y0 + w * 0.5)
-		draw_polygon(PackedVector2Array([a, tip, b]), PackedColorArray([base_col, tip_col, base_col]))
+		mid = (a + b) * 0.5
+		# Light from the upper left: the flank nearer to it is lit.
+		var a_lit := (a.x + a.y) < (b.x + b.y)
+		draw_colored_polygon(PackedVector2Array([a, tip, mid]), lit if a_lit else shade)
+		draw_colored_polygon(PackedVector2Array([mid, tip, b]), shade if a_lit else lit)
+		var glint := sin(_anim * 2.0 - i * 0.45)
+		var tip_col := Palette.HAZARD.lightened(0.3 + (0.4 if glint > 0.92 else 0.0))
+		draw_circle(tip - d * 1.5, 1.5 if glint <= 0.92 else 2.2, tip_col)
+	draw_rect(base_rect, base_col)
 
 
 func _draw_field_zone(r: Rect2, field: Vector2, label: String) -> void:
@@ -504,18 +603,53 @@ func _draw_well(well: Dictionary) -> void:
 		_label(c + Vector2(core + 8, -core - 6), str(well.label), Color(Palette.FIELD, 0.9))
 
 
-## A springy pad: a dark base with a bright, slightly breathing top edge
-## and a little zig-zag spring.
-func _draw_pad(r: Rect2) -> void:
+## A springy pad: a dark base, a zig-zag spring and a glowing membrane on
+## top. The membrane ripples gently at rest; a hit makes it dip under Bob
+## and ring out like a damped spring (pad_dip), the spring squashes with
+## it and the glow flares.
+func _draw_pad(index: int, r: Rect2) -> void:
 	draw_rect(r, Palette.WALL)
-	var top := r.position.y
-	var pts := PackedVector2Array()
-	var n := int(maxf(r.size.x / 14.0, 3.0))
+	var n := 16
+	var top := PackedVector2Array()
+	var deepest := 0.0
+	# Bob sinking into the membrane presses it down under him before the
+	# bounce, so he never draws through it.
+	var press := 0.0
+	var press_u := 0.5
+	if _bob_visible and session.state != LevelSession.State.LOST:
+		var bp := to_screen(session.bob.position)
+		press_u = (bp.x - r.position.x) / r.size.x
+		if press_u > -0.1 and press_u < 1.1:
+			press = clampf(bp.y + _bob_radius() * 0.85 - r.position.y, 0.0, 16.0)
 	for i in n + 1:
-		pts.append(Vector2(r.position.x + r.size.x * i / n, top + r.size.y * (0.35 if i % 2 == 0 else 0.85)))
-	draw_polyline(pts, Color(Palette.GOAL, 0.45), 2.0, true)
-	draw_line(Vector2(r.position.x, top), Vector2(r.end.x, top), Palette.GOAL, 4.0 + sin(_anim * 5.0), true)
-	UiKit.draw_glow(self, Vector2(r.get_center().x, top), r.size.x * 0.6, Color(Palette.GOAL, 0.12))
+		var u := float(i) / n
+		var dip := pad_dip(index, u)
+		if press > 0.0:
+			var d := absf(u - press_u) / 0.35
+			dip = maxf(dip, press * (0.5 + 0.5 * cos(PI * minf(d, 1.0))))
+		deepest = maxf(deepest, dip)
+		top.append(Vector2(r.position.x + r.size.x * u, r.position.y + dip))
+	var flare := 0.0
+	if _pad_hits.has(index):
+		flare = clampf(1.0 - float(_pad_hits[index].t) / 0.3, 0.0, 1.0)
+	UiKit.draw_glow(self, Vector2(r.get_center().x, r.position.y), r.size.x * (0.6 + 0.2 * flare), Color(Palette.GOAL, 0.12 + 0.23 * flare))
+	# The spring: squashed by the membrane above it.
+	var squash := clampf(1.0 - 0.6 * deepest / 14.0, 0.4, 1.2)
+	var coils := int(maxf(r.size.x / 14.0, 3.0))
+	var base_y := r.end.y - 2.0
+	var spring := PackedVector2Array()
+	for i in coils + 1:
+		var u := float(i) / coils
+		var y_top := top[int(round(u * n))].y
+		var h := (base_y - y_top) * squash
+		spring.append(Vector2(r.position.x + r.size.x * u, base_y - h * (0.25 if i % 2 == 0 else 0.8)))
+	draw_polyline(spring, Color(Palette.GOAL, 0.45 + 0.3 * flare), 2.0, true)
+	# Membrane: a soft under-glow line, then the bright edge.
+	draw_polyline(top, Color(Palette.GOAL, 0.25), 8.0, true)
+	draw_polyline(top, Palette.GOAL.lerp(Color.WHITE, 0.35 * flare), 3.5, true)
+	# End posts hold the membrane.
+	for x in [r.position.x, r.end.x]:
+		draw_circle(Vector2(x, r.position.y), 3.5, Palette.WALL_EDGE)
 
 
 func _draw_gravity_hint(b: Rect2, g: Vector2, goal: Rect2) -> void:
@@ -560,7 +694,10 @@ func _draw_bob() -> void:
 		face = "blink"
 	if face == "normal" and session.state == LevelSession.State.PLAYING and vel.length() > 9.0:
 		face = "wow"
+	if out_of_juice and face == "normal" and _juice_toast > 0.0:
+		face = "sleep"
 	UiKit.draw_bob(self, p, r, look, stretch, face)
+	_draw_tank(p, r)
 	if show_vectors and session.state != LevelSession.State.LOST:
 		if bob.velocity.length() > 0.05:
 			var tip := to_screen(bob.position + bob.velocity * V_SCALE)
@@ -574,16 +711,67 @@ func _draw_bob() -> void:
 				_tag(tip_a + (tip_a - p).normalized() * 14.0, "a", Palette.ACCELERATION)
 
 
+## Colour of the tank: orange, red and pulsing when low, grey when empty.
+func _tank_color() -> Color:
+	if out_of_juice:
+		return Palette.TEXT_FAINT
+	if juice_low:
+		return Color(Palette.HAZARD, 0.55 + 0.45 * absf(sin(_anim * TAU * 2.0)))
+	return Palette.ACCELERATION
+
+
+## A thin arc around Bob shows what is left in the tank while he pushes
+## (and always once it runs low), so the eyes never have to leave him.
+func _draw_tank(p: Vector2, r: float) -> void:
+	if _tank_alpha <= 0.01 or not session.level.has_limited_fuel():
+		return
+	var f := session.fuel_fraction()
+	var ring := r + 7.0
+	draw_arc(p, ring, 0, TAU, 40, Color(1, 1, 1, 0.10 * _tank_alpha), 3.0, true)
+	if f > 0.0:
+		var col := _tank_color()
+		col.a *= _tank_alpha
+		draw_arc(p, ring, -PI * 0.5, -PI * 0.5 + TAU * f, maxi(6, int(40 * f)), col, 3.0, true)
+	if _juice_toast > 0.0:
+		var k := clampf(_juice_toast / 0.3, 0.0, 1.0)
+		var txt := "out of juice!"
+		var font := UiKit.font(700)
+		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		var at := p + Vector2(-tw * 0.5, -ring - 14.0 - (1.5 - _juice_toast) * 6.0)
+		draw_string_outline(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color(Palette.WORLD, 0.9 * k))
+		draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(Palette.HAZARD.lightened(0.2), k))
+
+
+## The floating joystick. With a limited tank its ring is the tank: the
+## lit part shrinks as juice runs out. Empty: the knob shrinks and greys,
+## the arrow turns into a faint dashed line and the stick says "empty".
 func _draw_stick() -> void:
 	if not BobInput.pointer_active:
 		return
 	var a := BobInput.pointer_anchor - global_position
 	var c := BobInput.pointer_current - global_position
 	var radius := BobInput.stick_radius()
-	draw_circle(a, radius, Color(1, 1, 1, 0.05))
-	draw_arc(a, radius, 0, TAU, 64, Color(1, 1, 1, 0.22), 2.5, true)
+	var tank := session != null and session.level.has_limited_fuel()
+	var empty := tank and session.fuel_left <= 0.0
 	var reach := (c - a).limit_length(radius)
 	var k := reach.length() / radius
+	draw_circle(a, radius, Color(1, 1, 1, 0.05))
+	draw_arc(a, radius, 0, TAU, 64, Color(1, 1, 1, 0.22 if not tank else 0.10), 2.5, true)
+	if tank and not empty:
+		var col := _tank_color()
+		draw_arc(a, radius, -PI * 0.5, -PI * 0.5 + TAU * session.fuel_fraction(), 64, col, 5.0, true)
+	if empty:
+		var flash := _empty_flash / 0.35
+		if reach.length() > 4.0:
+			draw_dashed_line(a, a + reach, Color(Palette.TEXT_FAINT, 0.3 + 0.5 * flash), 3.0, 8.0, true, true)
+		draw_arc(a, radius, 0, TAU, 64, Color(Palette.HAZARD, 0.5 * flash), 4.0, true)
+		draw_circle(a + reach, 11.0, Color(Palette.TEXT_FAINT, 0.8))
+		var f := UiKit.font(700)
+		var w := f.get_string_size("empty", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var label_a := clampf(_juice_toast / 0.3, 0.0, 1.0) * (0.6 + 0.4 * flash)
+		if label_a > 0.01:
+			draw_string(f, a + Vector2(-w * 0.5, radius + 22.0), "empty", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Palette.HAZARD.lightened(0.2), label_a))
+		return
 	if reach.length() > 4.0:
 		UiKit.draw_arrow(self, a, a + reach, Color(Palette.ACCELERATION, 0.4 + 0.5 * k), 5.0)
 	UiKit.draw_glow(self, a + reach, 44.0, Color(Palette.ACCELERATION, 0.25 * k))

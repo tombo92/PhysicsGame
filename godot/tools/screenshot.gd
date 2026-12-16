@@ -4,13 +4,22 @@ extends SceneTree
 ##   godot --path godot -s tools/screenshot.gd -- <level index|menu> <seconds of solution> <out.png>
 ##   godot --path godot -s tools/screenshot.gd -- intro<chapter index> <beat> <out.png>
 ## Pick a phone-like window with --resolution, e.g. --resolution 844x390.
+## Level shots skip the briefing card unless a flag asks for a state:
+##   brief    keep the briefing card open (what the player sees first)
+##   empty    drain Bob's tank and hold a push on the stick (out of juice)
+##   stick    hold a push on the stick (shows the tank ring)
+##   stranded drain the tank and show the retry offer
 
 func _init() -> void:
 	process_frame.connect(_go, CONNECT_ONE_SHOT)
 
 
 func _go() -> void:
-	var args := OS.get_cmdline_user_args()
+	var all := OS.get_cmdline_user_args()
+	var flags := []
+	var args := []
+	for a in all:
+		(flags if a in ["brief", "empty", "stick", "stranded"] else args).append(a)
 	var main: Control = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -27,6 +36,8 @@ func _go() -> void:
 		main.play(i, false)
 		await process_frame
 		var screen = main._screen
+		if not "brief" in flags:
+			screen.close_briefing()
 		var s: LevelSession = screen.session
 		s.reset()  # replay from a clean start, whatever the first frame did
 		var budget := float(args[1])
@@ -46,6 +57,21 @@ func _go() -> void:
 		if budget >= 99.0:
 			s.run_solution([], 40.0)  # coast to the end: shows the result card
 		set_pause(false)
+		if "empty" in flags or "stranded" in flags:
+			s.fuel_left = 0.0
+			screen._on_out_of_juice()
+			screen._view.juice_low = true
+		if "empty" in flags or "stick" in flags:
+			var c: Vector2 = screen._view.global_position + screen._view.size * Vector2(0.72, 0.6)
+			var input := root.get_node("BobInput")  # autoloads are not globals in -s scripts
+			input.pointer_active = true
+			input.pointer_anchor = c
+			input.pointer_current = c + Vector2(60, -30)
+			screen._view._tank_alpha = 1.0
+			if "empty" in flags:
+				screen._view.flash_empty()
+		if "stranded" in flags:
+			screen._show_stranded()
 		screen.set_process(false)
 		screen._update_hud()
 		if s.state == LevelSession.State.WON:
@@ -53,6 +79,11 @@ func _go() -> void:
 			screen._show_result()
 		if args.size() > 3:
 			screen._show_line(int(args[3]))
+		if "brief" in flags:
+			for f in 20:
+				await process_frame
+			screen._briefing.modulate.a = 1.0
+			screen._brief_card.scale = Vector2.ONE
 	for f in 30:
 		await process_frame
 	await RenderingServer.frame_post_draw

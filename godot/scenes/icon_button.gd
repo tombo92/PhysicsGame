@@ -94,6 +94,12 @@ func _draw() -> void:
 				var k: Vector2 = c + corner * s
 				draw_polyline(PackedVector2Array([k - Vector2(corner.x * s * 0.6, 0), k, k - Vector2(0,
 						corner.y * s * 0.6)]), col, w * 0.8, true)
+		"help":
+			# A question mark: hook plus dot.
+			draw_arc(c + Vector2(0, -s * 0.35), s * 0.55, PI * 1.05, PI * 2.35, 16, col, w * 0.8, true)
+			var hook := c + Vector2(0, -s * 0.35) + Vector2.from_angle(PI * 2.35) * s * 0.55
+			draw_line(hook, c + Vector2(0, s * 0.35), col, w * 0.8, true)
+			draw_circle(c + Vector2(0, s * 0.9), w * 0.55, col)
 		"book":
 			draw_rect(Rect2(c - Vector2(s, s * 0.8), Vector2(s * 0.92, s * 1.6)), col, false, w * 0.6)
 			draw_rect(Rect2(c - Vector2(-s * 0.08, s * 0.8), Vector2(s * 0.92, s * 1.6)), col, false, w * 0.6)
