@@ -60,6 +60,7 @@ CI runs all of these; each one exists because a bug once got past us.
 | CSP | `python3 tests/web/check_csp.py` | `JavaScriptBridge.eval`, `eval()`, foreign hosts: anything the live page's CSP blocks |
 | Web build | `godot/tools/export_web.sh` | a stale `web/` (CI re-exports and compares) |
 | Browser | `python3 tests/web/smoke.py` | the real build under the homeserver's CSP on an upright and a sideways phone: engine starts, no CSP violation or console error, music only after a tap |
+| Levels in the browser | `python3 tests/web/play_levels.py --chapter ch6_waves` (or level ids) | a level that breaks only in the slim web engine (e.g. a deprecated call like `Image.create`): seeds the save, plays the chapter intro and the level's solution plan, reports console errors, screenshots in /tmp/bob-levels. Run it for every new or changed level. |
 
 After a deploy, run the browser check against the live site:
 `python3 tests/web/smoke.py --url https://tombra.ddns.net`. It also fails

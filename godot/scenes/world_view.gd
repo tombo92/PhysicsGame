@@ -737,7 +737,7 @@ func _pond_entry(i: int, pond: Dictionary) -> Dictionary:
 			d1.append(p.distance_to(pond.sources[0]))
 			d2.append(p.distance_to(pond.sources[1]))
 			deadly.append(1 if WorldGeometry.pond_intensity(pond, p) > float(pond.deadly_above) else 0)
-	var img := Image.create(cols, rows, false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(cols, rows, false, Image.FORMAT_RGBA8)
 	var entry := {"cols": cols, "rows": rows, "d1": d1, "d2": d2, "deadly": deadly,
 		"img": img, "tex": ImageTexture.create_from_image(img)}
 	_pond_cache[i] = entry
