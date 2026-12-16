@@ -46,7 +46,32 @@ Two things live in this repo:
 godot --path godot                                    # play (Godot 4.8)
 godot --headless --path godot --import                # once after adding classes
 godot --headless --path godot -s tests/run_tests.gd   # tests, also run in CI
+godot --headless --path godot -s tests/run_tests.gd -- test_layout   # one suite
 ```
+
+### Checks before a pull request
+
+CI runs all of these; each one exists because a bug once got past us.
+
+| Check | Command | Catches |
+|---|---|---|
+| Godot tests | see above | logic, levels winnable and forgiving, data typos (`test_content.gd`), screens that do not fit a phone (`test_layout.gd`) |
+| Lint | `cd godot && gdlint $(git ls-files '*.gd')` | style, unused variables (config: `godot/.gdlintrc`, `pip install gdtoolkit`) |
+| CSP | `python3 tests/web/check_csp.py` | `JavaScriptBridge.eval`, `eval()`, foreign hosts: anything the live page's CSP blocks |
+| Web build | `godot/tools/export_web.sh` | a stale `web/` (CI re-exports and compares) |
+| Browser | `python3 tests/web/smoke.py` | the real build under the homeserver's CSP on an upright and a sideways phone: engine starts, no CSP violation or console error, music only after a tap |
+
+After a deploy, run the browser check against the live site:
+`python3 tests/web/smoke.py --url https://tombra.ddns.net`. It also fails
+when the live CSP header differs from `tests/web/homeserver_csp.txt`.
+Setup: `pip install -r tests/web/requirements.txt && python -m playwright install chromium`.
+
+### Parallel branches and web/
+
+`web/` is generated and marked binary (`.gitattributes`), so two branches
+that both change the game always conflict there. Do not pick a side:
+resolve the other conflicts, then run `godot/tools/resolve_web_conflict.sh`,
+which re-exports and stages `web/`. The branch merged second rebuilds.
 
 ## Running the browser intro
 

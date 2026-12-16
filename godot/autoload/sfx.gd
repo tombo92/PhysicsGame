@@ -67,10 +67,12 @@ func _ready() -> void:
 	# Out of juice: a sputter that runs down.
 	_streams["sputter"] = _make(0.45, func(t: float) -> float:
 		var gate := 1.0 if fmod(t, lerpf(0.04, 0.11, t / 0.45)) < 0.02 else 0.15
-		return randf_range(-1.0, 1.0) * gate * exp(-t * 5.0) * 0.35 + sin(TAU * lerpf(160.0, 70.0, t / 0.45) * t) * 0.15 * exp(-t * 4.0))
+		var hum := sin(TAU * lerpf(160.0, 70.0, t / 0.45) * t) * 0.15 * exp(-t * 4.0)
+		return randf_range(-1.0, 1.0) * gate * exp(-t * 5.0) * 0.35 + hum)
 	# Story page turn / level start: a soft airy rise.
 	_streams["rise"] = _make(0.35, func(t: float) -> float:
-		return randf_range(-1.0, 1.0) * sin(PI * t / 0.35) * 0.12 + sin(TAU * lerpf(300.0, 600.0, t / 0.35) * t) * sin(PI * t / 0.35) * 0.1)
+		var env := sin(PI * t / 0.35)
+		return randf_range(-1.0, 1.0) * env * 0.12 + sin(TAU * lerpf(300.0, 600.0, t / 0.35) * t) * env * 0.1)
 	# The push hiss: soft filtered noise with a low hum, a seamless 0.5 s loop.
 	var hiss := _make(0.5, func(t: float) -> float:
 		return _brown() * 0.5 + sin(TAU * 110.0 * t) * 0.08 + sin(TAU * 220.0 * t) * 0.04, false)

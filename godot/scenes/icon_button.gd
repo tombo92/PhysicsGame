@@ -48,20 +48,26 @@ func _draw() -> void:
 	var w := maxf(2.5, s * 0.32)
 	match icon_name:
 		"back":
-			draw_polyline(PackedVector2Array([c + Vector2(s * 0.35, -s), c + Vector2(-s * 0.55, 0), c + Vector2(s * 0.35, s)]), col, w, true)
+			draw_polyline(PackedVector2Array([c + Vector2(s * 0.35, -s), c + Vector2(-s * 0.55, 0),
+					c + Vector2(s * 0.35, s)]), col, w, true)
 		"next":
-			draw_polyline(PackedVector2Array([c + Vector2(-s * 0.35, -s), c + Vector2(s * 0.55, 0), c + Vector2(-s * 0.35, s)]), col, w, true)
+			draw_polyline(PackedVector2Array([c + Vector2(-s * 0.35, -s), c + Vector2(s * 0.55, 0),
+					c + Vector2(-s * 0.35, s)]), col, w, true)
 		"restart":
 			draw_arc(c, s, -PI * 0.35, PI * 1.35, 24, col, w, true)
 			var tip := c + Vector2(cos(-PI * 0.35), sin(-PI * 0.35)) * s
-			draw_colored_polygon(PackedVector2Array([tip + Vector2(-s * 0.55, -s * 0.2), tip + Vector2(s * 0.35, -s * 0.45), tip + Vector2(s * 0.05, s * 0.5)]), col)
+			draw_colored_polygon(PackedVector2Array([tip + Vector2(-s * 0.55, -s * 0.2), tip + Vector2(s * 0.35,
+					-s * 0.45), tip + Vector2(s * 0.05, s * 0.5)]), col)
 		"play":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.6, -s), c + Vector2(s, 0), c + Vector2(-s * 0.6, s)]), col)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.6, -s), c + Vector2(s, 0), c + Vector2(-s * 0.6,
+					s)]), col)
 		"skip":
 			for dx in [-s * 0.7, s * 0.15]:
-				draw_colored_polygon(PackedVector2Array([c + Vector2(dx - s * 0.3, -s * 0.75), c + Vector2(dx + s * 0.55, 0), c + Vector2(dx - s * 0.3, s * 0.75)]), col)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(dx - s * 0.3, -s * 0.75),
+						c + Vector2(dx + s * 0.55, 0), c + Vector2(dx - s * 0.3, s * 0.75)]), col)
 		"sound_on", "sound_off":
-			var body := PackedVector2Array([c + Vector2(-s, -s * 0.4), c + Vector2(-s * 0.45, -s * 0.4), c + Vector2(s * 0.1, -s),
+			var body := PackedVector2Array([c + Vector2(-s, -s * 0.4), c + Vector2(-s * 0.45, -s * 0.4),
+					c + Vector2(s * 0.1, -s),
 				c + Vector2(s * 0.1, s), c + Vector2(-s * 0.45, s * 0.4), c + Vector2(-s, s * 0.4)])
 			draw_colored_polygon(body, col)
 			if icon_name == "sound_on":
@@ -86,7 +92,8 @@ func _draw() -> void:
 		"fullscreen":
 			for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 				var k: Vector2 = c + corner * s
-				draw_polyline(PackedVector2Array([k - Vector2(corner.x * s * 0.6, 0), k, k - Vector2(0, corner.y * s * 0.6)]), col, w * 0.8, true)
+				draw_polyline(PackedVector2Array([k - Vector2(corner.x * s * 0.6, 0), k, k - Vector2(0,
+						corner.y * s * 0.6)]), col, w * 0.8, true)
 		"book":
 			draw_rect(Rect2(c - Vector2(s, s * 0.8), Vector2(s * 0.92, s * 1.6)), col, false, w * 0.6)
 			draw_rect(Rect2(c - Vector2(-s * 0.08, s * 0.8), Vector2(s * 0.92, s * 1.6)), col, false, w * 0.6)

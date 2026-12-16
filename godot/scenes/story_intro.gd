@@ -195,8 +195,10 @@ func _draw_title() -> void:
 	var kicker := str(chapter.get("kicker", "")).to_upper()
 	var kf := UiKit.font(600)
 	var kw := kf.get_string_size(kicker, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SIZE_SMALL).x
-	_title_layer.draw_string(kf, Vector2((size.x - kw) * 0.5, y - fs - 6), kicker, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SIZE_SMALL, Color(Palette.ACCENT, a))
-	_title_layer.draw_string(f, Vector2((size.x - w) * 0.5, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(Palette.TEXT, a))
+	_title_layer.draw_string(kf, Vector2((size.x - kw) * 0.5, y - fs - 6), kicker, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			UiKit.SIZE_SMALL, Color(Palette.ACCENT, a))
+	_title_layer.draw_string(f, Vector2((size.x - w) * 0.5, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+			Color(Palette.TEXT, a))
 
 
 func _draw_dots() -> void:
@@ -350,7 +352,8 @@ func _scene_bored(c: Vector2, u: float, t: float) -> void:
 	_bob(c + Vector2(x, 0), u, dir, "sleep" if fmod(t, 2.2) > 1.2 else "normal")
 	for i in 3:
 		var k := fposmod(t * 0.45 + i / 3.0, 1.0)
-		_text(c + Vector2(x + u * (0.6 + k * 0.8), -u * (0.9 + k * 1.8)), "z", int(u * (0.35 + k * 0.3)), Color(Palette.TEXT_DIM, 1.0 - k))
+		_text(c + Vector2(x + u * (0.6 + k * 0.8), -u * (0.9 + k * 1.8)), "z", int(u * (0.35 + k * 0.3)),
+				Color(Palette.TEXT_DIM, 1.0 - k))
 
 
 func _scene_up(c: Vector2, u: float, t: float) -> void:
@@ -373,7 +376,8 @@ func _scene_up(c: Vector2, u: float, t: float) -> void:
 func _scene_fall(c: Vector2, u: float, t: float) -> void:
 	var floor_y := c.y + u * 2.0
 	var half := _stage.size.x * 0.4
-	_stage.draw_line(Vector2(c.x - half, floor_y + u * 0.55), Vector2(c.x + half, floor_y + u * 0.55), Palette.WALL_TOP, 4.0)
+	_stage.draw_line(Vector2(c.x - half, floor_y + u * 0.55), Vector2(c.x + half, floor_y + u * 0.55), Palette.WALL_TOP,
+			4.0)
 	_stage.draw_rect(Rect2(Vector2(c.x - half, floor_y + u * 0.57), Vector2(half * 2.0, u * 0.6)), Palette.WALL)
 	# A bouncing fall, restitution 0.55, looping every 3 s.
 	var tt := fmod(t, 3.0)
@@ -424,7 +428,8 @@ func _scene_spikes(c: Vector2, u: float, t: float) -> void:
 		var k := fposmod(t - 0.8, 1.2) / 1.2
 		var d := p + Vector2(u * 0.55, -u * 0.35 + k * u * 0.8)
 		_stage.draw_circle(d, u * 0.1, Color(Palette.VELOCITY, 1.0 - k))
-		_stage.draw_colored_polygon(PackedVector2Array([d + Vector2(-u * 0.1, 0), d + Vector2(0, -u * 0.2), d + Vector2(u * 0.1, 0)]), Color(Palette.VELOCITY, 1.0 - k))
+		_stage.draw_colored_polygon(PackedVector2Array([d + Vector2(-u * 0.1, 0), d + Vector2(0, -u * 0.2),
+				d + Vector2(u * 0.1, 0)]), Color(Palette.VELOCITY, 1.0 - k))
 
 
 func _scene_arc(c: Vector2, u: float, t: float) -> void:
@@ -550,14 +555,13 @@ func _scene_bounce(c: Vector2, u: float, t: float) -> void:
 func _scene_budget(c: Vector2, u: float, t: float) -> void:
 	# A swing between height and speed: one bar, two colours, constant length.
 	var floor_y := c.y + u * 2.0
-	var half := _stage.size.x * 0.36
 	var ph := 0.5 + 0.5 * sin(t * 2.0)  # 1 = at the top, 0 = at the bottom
 	var x := c.x - u * 2.2 + cos(t * 2.0) * u * 1.6
 	var p := Vector2(x, floor_y - u * 0.6 - ph * u * 2.8)
 	var path := PackedVector2Array()
 	for i in 41:
 		var a := -PI * 0.5 + PI * i / 40.0
-		path.append(Vector2(c.x - u * 2.2 + sin(a) * u * 1.6, floor_y - u * 0.6 - (0.5 - 0.5 * cos(a * 2.0)) * 0.0 - u * 2.8 * (sin(a) * sin(a))))
+		path.append(Vector2(c.x - u * 2.2 + sin(a) * u * 1.6, floor_y - u * 0.6 - u * 2.8 * (sin(a) * sin(a))))
 	_stage.draw_polyline(path, Color(Palette.TRAIL, 0.25), 3.0, true)
 	_bob(p, u * 0.8, Vector2.RIGHT, "happy")
 	var bar := Rect2(Vector2(c.x + u * 0.8, floor_y - u * 3.4), Vector2(u * 0.9, u * 3.2))
@@ -579,7 +583,8 @@ func _field_arrow(p: Vector2, v: Vector2, u: float, alpha: float) -> void:
 	var n := Vector2(-d.y, d.x)
 	var len := u * 0.35 * clampf(v.length(), 0.3, 1.4)
 	_stage.draw_line(p - d * len, p + d * len, Color(Palette.FIELD, 0.5 * alpha), 2.0, true)
-	_stage.draw_polyline(PackedVector2Array([p + d * len - d * 6 + n * 5, p + d * len, p + d * len - d * 6 - n * 5]), Color(Palette.FIELD, 0.7 * alpha), 2.0, true)
+	_stage.draw_polyline(PackedVector2Array([p + d * len - d * 6 + n * 5, p + d * len, p + d * len - d * 6 - n * 5]),
+			Color(Palette.FIELD, 0.7 * alpha), 2.0, true)
 
 
 func _scene_flow(c: Vector2, u: float, t: float) -> void:
@@ -634,7 +639,8 @@ func _scene_orbit(c: Vector2, u: float, t: float) -> void:
 		pts.append(c + Vector2.from_angle(ang - 1.2 + 1.2 * i / 15.0) * r)
 	_stage.draw_polyline(pts, Color(Palette.TRAIL, 0.5), 3.0, true)
 	UiKit.draw_arrow(_stage, p + tangent * u * 0.6, p + tangent * u * 1.6, Palette.VELOCITY, 4.0)
-	UiKit.draw_arrow(_stage, p - (p - c).normalized() * u * 0.6, p - (p - c).normalized() * u * 1.4, Palette.ACCELERATION, 4.0)
+	UiKit.draw_arrow(_stage, p - (p - c).normalized() * u * 0.6, p - (p - c).normalized() * u * 1.4,
+			Palette.ACCELERATION, 4.0)
 	_bob(p, u * 0.8, tangent, "happy")
 
 

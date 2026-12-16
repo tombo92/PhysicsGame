@@ -42,6 +42,7 @@ func _init() -> void:
 			segs[-1].duration += SEGMENT
 		else:
 			segs.append({"push": [push.x, push.y], "duration": SEGMENT})
-	print("state=%s reason=%s t=%.2f fuel_used=%.2f pos=%s" % [LevelSession.State.keys()[s.state], s.fail_reason, s.elapsed, used, s.bob.position])
+	print("state=%s reason=%s t=%.2f fuel_used=%.2f pos=%s" % [LevelSession.State.keys()[s.state], s.fail_reason,
+			s.elapsed, used, s.bob.position])
 	print(JSON.stringify(segs))
 	quit()
