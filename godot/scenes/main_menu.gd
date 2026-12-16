@@ -67,10 +67,11 @@ func _tick_egg(delta: float) -> void:
 	if _egg_rolled:
 		return
 	_idle += delta
-	if not EasterEggs.used and _clock < 0.5 and EasterEggs.pi_day() and _blurb != null:
+	var today := EasterEggs.date_line()
+	if not EasterEggs.used and _clock < 0.5 and today != "" and _blurb != null:
 		EasterEggs.used = true
 		_egg_rolled = true
-		_say(EasterEggs.LINES.pi)
+		_say(today)
 		return
 	if _idle < _egg_wait:
 		return
