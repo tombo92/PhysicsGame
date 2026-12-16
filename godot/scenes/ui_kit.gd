@@ -18,6 +18,8 @@ const TOUCH := 60.0
 ## What every Bob wears today: "", "hat", "easter", "valentine",
 ## "halloween" (see EasterEggs).
 static var costume := ""
+## Seconds for costume animation; < 0 means the real clock (tools pin it).
+static var anim_clock := -1.0
 static var _fonts := {}
 static var _glow: Texture2D
 static var _vignette: Texture2D
@@ -289,7 +291,9 @@ static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
 		else:
 			ci.draw_circle(m, r * 0.09, Palette.BOB_EYE)
 	if costume != "":
-		EasterEggs.draw_costume(ci, p, r, costume)
+		var frame := Transform2D(rot, Vector2.ZERO) * Transform2D(0.0, Vector2(sx, sy), 0.0, Vector2.ZERO) \
+				* Transform2D(-rot, Vector2.ZERO)
+		Costumes.draw(ci, p, r, costume, frame, stretch)
 
 
 static func draw_arrow(ci: CanvasItem, from: Vector2, to: Vector2, color: Color, width: float) -> void:
@@ -304,18 +308,32 @@ static func draw_arrow(ci: CanvasItem, from: Vector2, to: Vector2, color: Color,
 
 
 static func draw_flag(ci: CanvasItem, foot: Vector2, height: float, color: Color, t: float) -> void:
+	# A pole with a knob and a waving pennant, lit from the top left: the
+	# lower half of the cloth is a shade darker, so it reads as cloth.
 	var top := foot + Vector2(0, -height)
-	ci.draw_line(foot, top, color, 2.5, true)
-	var pts := PackedVector2Array()
 	var w := height * 0.62
-	var h := height * 0.38
+	var h := height * 0.42
+	var amp := height * 0.06
+	var wave := func(u: float) -> float: return sin(TAU * t / 1.6 - u * 3.0) * u * amp
+	var upper := PackedVector2Array()
+	var lower := PackedVector2Array()
 	for i in 7:
 		var u := float(i) / 6.0
-		pts.append(top + Vector2(u * w, sin(t * 5.0 - u * 3.0) * u * 3.0))
+		upper.append(top + Vector2(u * w, wave.call(u)))
 	for i in range(6, -1, -1):
 		var u := float(i) / 6.0
-		pts.append(top + Vector2(u * w * 0.92, h + sin(t * 5.0 - u * 3.0) * u * 3.0))
-	ci.draw_colored_polygon(pts, color)
+		var tail := 0.5 * (1.0 - u * 0.25)  # the cloth narrows a little towards the tip
+		upper.append(top + Vector2(u * w * 0.96, h * tail + wave.call(u)))
+	for i in 7:
+		var u := float(i) / 6.0
+		lower.append(top + Vector2(u * w * 0.96, h * 0.5 * (1.0 - u * 0.25) + wave.call(u)))
+	for i in range(6, -1, -1):
+		var u := float(i) / 6.0
+		lower.append(top + Vector2(u * w * 0.92, h * (1.0 - u * 0.12) + wave.call(u)))
+	ci.draw_colored_polygon(lower, color.darkened(0.3))
+	ci.draw_colored_polygon(upper, color)
+	ci.draw_line(foot, top + Vector2(0, -height * 0.04), color.lightened(0.15), maxf(2.0, height * 0.07), true)
+	ci.draw_circle(top + Vector2(0, -height * 0.06), maxf(1.5, height * 0.06), color.lightened(0.35))
 
 
 ## A coil spring from `a` to `b`, `width` px across, drawn as a zigzag.

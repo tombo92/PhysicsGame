@@ -78,3 +78,26 @@ func test_forms_and_eggs_draw() -> void:
 		menu._egg = ""
 		main.queue_free()
 	UiKit.costume = EasterEggs.costume()
+
+
+func test_costumes_draw_at_every_detail_level() -> void:
+	# Each costume has three detail levels (silhouette, medium, full) and
+	# follows Bob's squash; draw them all, stretched and mid-animation.
+	var c := Control.new()
+	c.size = Vector2(400, 400)
+	var sizes := [8.0, 11.0, Costumes.SILHOUETTE_R, 16.0, Costumes.FULL_R, 48.0]
+	c.draw.connect(func():
+		for kind in ["hat", "easter", "valentine", "halloween"]:
+			UiKit.costume = kind
+			for r in sizes:
+				for st in [Vector2.ZERO, Vector2(0.4, 0), Vector2(0, -0.3)]:
+					UiKit.draw_bob(c, Vector2(200, 200), r, Vector2.ZERO, st))
+	tree.root.add_child(c)
+	for clock in [0.0, 0.37, 1.9, 7.3]:
+		UiKit.anim_clock = clock
+		c.queue_redraw()
+		await tree.process_frame
+	UiKit.anim_clock = -1.0
+	UiKit.costume = EasterEggs.costume()
+	c.queue_free()
+	check(Costumes.SILHOUETTE_R < Costumes.FULL_R, "detail levels are ordered")
