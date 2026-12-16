@@ -151,9 +151,11 @@ func _load(id: String) -> void:
 
 
 ## The track's URL, relative to the page's base (the homeserver serves
-## the export's files from there).
+## the export's files from there). Read through get_interface, not the
+## bridge's eval: that needs 'unsafe-eval', which the homeserver's
+## CSP rightly does not grant.
 static func web_url(id: String) -> String:
-	var base := str(JavaScriptBridge.eval("document.baseURI", true))
+	var base := str(JavaScriptBridge.get_interface("document").baseURI)
 	return base.get_base_dir() + "/" + file_name(id)
 
 

@@ -65,3 +65,12 @@ func test_push_hiss_loops_without_a_click() -> void:
 	var first := hiss.data.decode_s16(0)
 	var last := hiss.data.decode_s16((n - 1) * 2)
 	check(absi(first - last) < 6000, "seam jump %d" % absi(first - last))
+
+
+func test_no_javascript_eval() -> void:
+	# The live page's CSP has no 'unsafe-eval': JavaScriptBridge.eval throws
+	# there (it broke music loading once). Use get_interface() instead.
+	for dir in ["res://autoload/", "res://scenes/", "res://game/", "res://sim/"]:
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				check("JavaScriptBridge.eval" not in FileAccess.get_file_as_string(dir + f), "%s%s uses no eval" % [dir, f])

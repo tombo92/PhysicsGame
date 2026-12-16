@@ -288,7 +288,7 @@ func _build_footer(col: VBoxContainer) -> void:
 	col.add_child(links)
 	if OS.has_feature("web"):
 		# On the homeserver the game is one of several in the arcade.
-		var arcade := UiKit.button("Back to the arcade", func(): JavaScriptBridge.eval("window.location.href = '/game'"))
+		var arcade := UiKit.button("Back to the arcade", func(): JavaScriptBridge.get_interface("location").assign("/game"))
 		arcade.theme_type_variation = "TextLink"
 		links.add_child(arcade)
 	var reset := UiKit.button("Reset progress", func():
