@@ -21,7 +21,7 @@ var _busy := false
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiKit.make_theme()
-	UiKit.santa_hat = EasterEggs.santa_season()
+	UiKit.costume = EasterEggs.costume()
 	levels = LevelCatalog.load_all()
 	chapters = ChapterCatalog.load_default()
 	get_window().size_changed.connect(_fit_window)
