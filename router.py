@@ -19,7 +19,8 @@ Directory structure:
 
 Routes:
   /game/bob                 the Godot game (falls back to the intro if the
-                            web export is missing)
+                            web export is missing); ?engine=3d runs it on
+                            the 3D engine build (web/3d/)
   /game/bob/intro           the original "Meet Bob" intro
   /game/bob/static/<file>   intro assets
   /game/bob/play/<file>     Godot web export assets (revalidated)
@@ -82,51 +83,77 @@ _PLAY_MIME = {
 # bob.wasm exists only compressed; everything else also as plain file.
 _ENCODINGS = (("br", ".br"), ("gzip", ".gz"))
 
-# Files that change together get one content tag. The page asks for them
-# under /game/bob/play/v/<tag>/<file>, which may be cached for a year:
-# a new build means a new tag and so a new URL. The engine (wasm, its JS
-# and audio worklets) only changes with the Godot version; the pack
-# changes with every game update, so it has its own tag.
-_ENGINE_FILES = ("bob.js", "bob.wasm", "bob.audio.worklet.js",
-                 "bob.audio.position.worklet.js")
+# Two engines can run the same bob.pck (see Homeserver ADR-016):
+#   "2d" (default, web/)    slim, for the 1D/2D game: loads in ~3 MB
+#   "3d"  (web/3d/)         with 3D rendering and physics, for 3D chapters;
+#                           the game opens it with  /game/bob?engine=3d
+# Only bob.js and bob.wasm differ; the audio worklets and the pack are
+# shared. A page runs one engine for its whole life, so a 3D chapter starts
+# by navigating to the 3D URL (progress is in IndexedDB and carries over).
+_ENGINE_DIRS = {"2d": _WEB_DIR, "3d": _WEB_DIR / "3d"}
+_VARIANT_FILES = ("bob.js", "bob.wasm")  # taken from the engine's own dir
+_SHARED_ENGINE_FILES = ("bob.audio.worklet.js", "bob.audio.position.worklet.js")
 _PACK_FILES = ("bob.pck",)
 _IMMUTABLE = "public, max-age=31536000, immutable"
 
+# Files that change together get one content tag. The page asks for them
+# under /game/bob/play/v/<tag>/<file>, which may be cached for a year:
+# a new build means a new tag and so a new URL. The engine only changes
+# with the Godot version or engine/*.py; the pack changes with every game
+# update, so it has its own tag.
 _tag_cache: dict[tuple, str] = {}
 
 
-def _variants(filename: str) -> list[Path]:
+def _variants(filename: str, directory: Path = _WEB_DIR) -> list[Path]:
     """Every stored copy of an export file: plain, .br and .gz."""
-    return [p for p in (_WEB_DIR / filename,
-                        *(_WEB_DIR / (filename + ext) for _, ext in _ENCODINGS))
+    return [p for p in (directory / filename,
+                        *(directory / (filename + ext) for _, ext in _ENCODINGS))
             if p.is_file()]
 
 
-def _group_tag(files: tuple[str, ...]) -> str:
-    """Short content hash over every stored copy of ``files``."""
-    paths = [p for f in files for p in _variants(f)]
-    key = tuple((p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in paths)
+def _engine_dir(variant: str, filename: str) -> Path:
+    return _ENGINE_DIRS[variant] if filename in _VARIANT_FILES else _WEB_DIR
+
+
+def _has_engine(variant: str) -> bool:
+    return bool(_variants("bob.wasm", _ENGINE_DIRS[variant])
+                and _variants("bob.js", _ENGINE_DIRS[variant]))
+
+
+def _hash_paths(paths: list[Path]) -> str:
+    key = tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in paths)
     if key not in _tag_cache:
         h = hashlib.sha256()
         for p in paths:
             h.update(p.name.encode() + b"\0" + p.read_bytes())
-        _tag_cache.clear()
         _tag_cache[key] = h.hexdigest()[:16]
     return _tag_cache[key]
 
 
-def _tag_for(filename: str) -> str | None:
-    if filename in _ENGINE_FILES:
-        return _group_tag(_ENGINE_FILES)
-    if filename in _PACK_FILES:
-        return _group_tag(_PACK_FILES)
-    return None
+def _engine_tag(variant: str) -> str:
+    return _hash_paths([p for f in (*_VARIANT_FILES, *_SHARED_ENGINE_FILES)
+                        for p in _variants(f, _engine_dir(variant, f))])
+
+
+def _pack_tag() -> str:
+    return _hash_paths([p for f in _PACK_FILES for p in _variants(f)])
+
+
+def _wasm_size(variant: str) -> int:
+    """Uncompressed size of the engine, for the progress bar.
+
+    A gzip file ends with the original length (4 bytes, little endian).
+    """
+    for p in _variants("bob.wasm", _ENGINE_DIRS[variant]):
+        if p.suffix == ".gz":
+            return int.from_bytes(p.read_bytes()[-4:], "little")
+    return 0
 
 
 _CONFIG_RE = re.compile(r"(const GODOT_CONFIG = )(\{.*?\});")
 
 
-def _versioned_page(html: str) -> str:
+def _versioned_page(html: str, variant: str = "2d") -> str:
     """Point the page at versioned, cacheable URLs and preload them.
 
     Godot loads ``<executable>.wasm``, its worklets and ``mainPack`` from
@@ -142,13 +169,13 @@ def _versioned_page(html: str) -> str:
         config = json.loads(m.group(2))
     except ValueError:
         return html
-    engine = f"v/{_group_tag(_ENGINE_FILES)}/bob"
-    pack = f"v/{_group_tag(_PACK_FILES)}/bob.pck"
+    engine = f"v/{_engine_tag(variant)}/bob"
+    pack = f"v/{_pack_tag()}/bob.pck"
     sizes = config.get("fileSizes", {})
     config["executable"] = engine
     config["mainPack"] = pack
     config["fileSizes"] = {
-        f"{engine}.wasm": sizes.get("bob.wasm", 0),
+        f"{engine}.wasm": _wasm_size(variant) or sizes.get("bob.wasm", 0),
         pack: sizes.get("bob.pck", 0),
     }
     html = html[:m.start(2)] + json.dumps(config, separators=(",", ":")) + html[m.end(2):]
@@ -164,11 +191,16 @@ def _versioned_page(html: str) -> str:
 
 
 @router.get("/bob", response_class=HTMLResponse)
-async def bob_page():
-    """The Godot game, or the intro while no web export is present."""
+async def bob_page(engine: str = "2d"):
+    """The Godot game, or the intro while no web export is present.
+
+    ``?engine=3d`` runs the same game on the 3D engine (3D chapters); it
+    quietly falls back to the 2D engine while no 3D build is present.
+    """
     if not _GAME_HTML.is_file():
         return await bob_intro()
-    html = _versioned_page(_GAME_HTML.read_text(encoding="utf-8"))
+    variant = engine if engine in _ENGINE_DIRS and _has_engine(engine) else "2d"
+    html = _versioned_page(_GAME_HTML.read_text(encoding="utf-8"), variant)
     # Godot's page loads bob.js, bob.wasm and bob.pck by relative URL.
     html = html.replace("<head>", f'<head>\n<base href="{_PLAY_BASE}">', 1)
     return HTMLResponse(content=html, headers={"Cache-Control": "no-cache"})
@@ -181,39 +213,46 @@ async def bob_intro():
     return HTMLResponse(content=html.replace("{{VERSION}}", _version()))
 
 
-def _serve_play(filename: str, request: Request, cache_control: str) -> Response:
+def _serve_play(filename: str, request: Request, cache_control: str,
+                variant: str = "2d") -> Response:
     if "/" in filename or "\\" in filename or filename.startswith("."):
         raise HTTPException(status_code=404)
     media_type = _PLAY_MIME.get(Path(filename).suffix.lower())
     if media_type is None:
         raise HTTPException(status_code=404)
-    variants = [p.resolve() for p in _variants(filename)]
-    if not variants or any(_WEB_DIR.resolve() not in p.parents for p in variants):
+    root = _engine_dir(variant, filename).resolve()
+    variants = [p.resolve() for p in _variants(filename, root)]
+    if not variants or any(root not in p.parents for p in variants):
         raise HTTPException(status_code=404)
 
     accepted = {e.split(";")[0].strip().lower()
                 for e in request.headers.get("accept-encoding", "").split(",")}
     path, encoding = None, None
     for enc, ext in _ENCODINGS:
-        candidate = _WEB_DIR.resolve() / (filename + ext)
+        candidate = root / (filename + ext)
         if enc in accepted and candidate in variants:
             path, encoding = candidate, enc
             break
     if path is None:
-        plain = _WEB_DIR.resolve() / filename
+        plain = root / filename
         path = plain if plain in variants else None
 
     headers = {"Cache-Control": cache_control, "Vary": "Accept-Encoding"}
     if path is None:
         # Only compressed copies and a client that takes none of them:
         # unpack the gzip one (every export writes it).
-        gz = _WEB_DIR.resolve() / (filename + ".gz")
+        gz = root / (filename + ".gz")
         if gz not in variants:
             raise HTTPException(status_code=404)
         return Response(content=gzip.decompress(gz.read_bytes()),
                         media_type=media_type, headers=headers)
 
-    tag = _tag_for(filename) or f"{path.stat().st_size:x}-{path.stat().st_mtime_ns:x}"
+    if filename in _PACK_FILES:
+        tag = _pack_tag()
+    elif filename in _VARIANT_FILES or filename in _SHARED_ENGINE_FILES:
+        tag = _engine_tag(variant)
+    else:
+        tag = f"{path.stat().st_size:x}-{path.stat().st_mtime_ns:x}"
     etag = f'"{tag}-{encoding or "identity"}"'
     headers["ETag"] = etag
     if request.headers.get("if-none-match") == etag:
@@ -229,9 +268,10 @@ async def bob_play_asset(filename: str, request: Request):
 
     Revalidated with a content ETag on every load. The game page itself
     uses the versioned route below; this one stays for old pages and
-    direct links. bob.wasm is stored only as .br and .gz and sent with the
-    matching Content-Encoding (every browser that runs WebAssembly takes
-    both), so the Pi ships a fraction of the raw engine.
+    direct links (always the 2D engine). bob.wasm is stored only as .br
+    and .gz and sent with the matching Content-Encoding (every browser
+    that runs WebAssembly takes both), so the Pi ships a fraction of the
+    raw engine.
     """
     return _serve_play(filename, request, "no-cache")
 
@@ -240,12 +280,20 @@ async def bob_play_asset(filename: str, request: Request):
 async def bob_play_versioned(tag: str, filename: str, request: Request):
     """Serve an export file under its content tag, cacheable for a year.
 
-    A tag that is not the current one (a page loaded just before a deploy)
-    still gets the current file, only without the long cache lifetime.
+    The tag says which engine the file belongs to. A tag that is not
+    current (a page loaded just before a deploy) still gets the current
+    2D file, only without the long cache lifetime.
     """
-    current = _tag_for(filename)
-    immutable = current is not None and tag == current
-    return _serve_play(filename, request, _IMMUTABLE if immutable else "no-cache")
+    variant = next((v for v in _ENGINE_DIRS if _has_engine(v)
+                    and tag == _engine_tag(v)), "2d")
+    if filename in _PACK_FILES:
+        immutable = tag == _pack_tag()
+    elif filename in _VARIANT_FILES or filename in _SHARED_ENGINE_FILES:
+        immutable = tag == _engine_tag(variant)
+    else:
+        immutable = False
+    return _serve_play(filename, request,
+                       _IMMUTABLE if immutable else "no-cache", variant)
 
 
 @router.get("/bob/static/{filename}")

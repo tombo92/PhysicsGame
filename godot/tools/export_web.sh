@@ -29,12 +29,28 @@ cp "$HERE/../engine/web_nothreads_release.zip" "$TPL/web_nothreads_release.zip"
 echo 4.8.stable > "$TPL/version.txt"
 "$GODOT" --headless --path "$HERE" --import >/dev/null 2>&1 || true
 "$GODOT" --headless --path "$HERE" --export-release Web "$OUT/bob.html"
-for f in bob.wasm bob.js bob.pck; do
+# Optional 3D engine for 3D chapters (engine/web_nothreads_3d_release.zip,
+# see build_engine.sh 3d): same export with the 3D template, only bob.js and
+# bob.wasm are kept, in web/3d/. The pack and worklets are shared.
+rm -rf "$OUT/3d"
+if [ -f "$HERE/../engine/web_nothreads_3d_release.zip" ]; then
+	TMP="$(mktemp -d)"
+	cp "$HERE/../engine/web_nothreads_3d_release.zip" "$TPL/web_nothreads_release.zip"
+	"$GODOT" --headless --path "$HERE" --export-release Web "$TMP/bob.html"
+	cmp -s "$TMP/bob.pck" "$OUT/bob.pck" || { echo "3D export produced a different pack" >&2; exit 1; }
+	mkdir -p "$OUT/3d"
+	cp "$TMP/bob.js" "$TMP/bob.wasm" "$OUT/3d/"
+	rm -rf "$TMP"
+	cp "$HERE/../engine/web_nothreads_release.zip" "$TPL/web_nothreads_release.zip"
+fi
+for f in bob.wasm bob.js bob.pck 3d/bob.wasm 3d/bob.js; do
+	[ -f "$OUT/$f" ] || continue
 	brotli -q 11 -n -f -o "$OUT/$f.br" "$OUT/$f"
 	chmod 644 "$OUT/$f.br"
 done
 gzip -9 -n -f "$OUT/bob.wasm"
+[ -f "$OUT/3d/bob.wasm" ] && gzip -9 -n -f "$OUT/3d/bob.wasm"
 # Godot writes these even with the PWA off; the homeserver does not serve them.
 rm -f "$OUT"/bob.manifest.json "$OUT"/bob.service.worker.js "$OUT"/bob.offline.html
 echo "Web build written to $OUT"
-ls -la "$OUT"
+ls -la "$OUT" "$OUT/3d" 2>/dev/null

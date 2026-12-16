@@ -180,6 +180,18 @@ display: the window's short side is always 520–800 logical pixels
   Vorbis are on). **Using such a feature in the game needs it switched on
   in `engine/bob_engine.py` plus a rebuild, or the web build breaks while
   the desktop game works.**
+- 3D chapters: a Godot page runs one engine for its whole life and the slim
+  one has no 3D nodes. The 3D engine is a second template, built by
+  `godot/tools/build_engine.sh 3d` from `engine/bob_engine_3d.py` (3D
+  rendering + physics; ~0.5 MB more brotli). `export_web.sh` then also writes
+  `web/3d/` (same pack, other `bob.js`/`bob.wasm`) and the router serves it at
+  `/game/bob?engine=3d` (falls back to 2D if absent). Game code for a 3D
+  chapter must only load 3D scenes on that engine: check
+  `ClassDB.class_exists("Node3D")`; if false on the web, navigate with
+  `JavaScriptBridge.eval("window.location.href='/game/bob?engine=3d'")` (progress
+  in `user://` lives in IndexedDB and carries over). Needs beyond the 3D
+  profile (glTF, CSG, JPEG...) go into `bob_engine_3d.py` only, never the 2D one.
+  Desktop and mobile exports are unaffected.
 - Loading: the homeserver serves the files per `router.py`: brotli or gzip
   by `Accept-Encoding`, and the page loads engine and pack from
   `play/v/<content hash>/...` with a one-year cache (new build = new hash).

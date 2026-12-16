@@ -77,21 +77,21 @@ jobs:
           cp -r web /tmp/committed
           godot/tools/export_web.sh ~/godot/godot
           status=0
-          for f in web/* /tmp/committed/*; do
-            name=$(basename "$f")
-            [ -e "web/$name" ] && [ -e "/tmp/committed/$name" ] || { echo "::error::web/$name added or removed"; status=1; continue; }
-          done
-          for f in web/*; do
-            name=$(basename "$f")
-            [ -e "/tmp/committed/$name" ] || continue
+          # Every file, including web/3d/ (the optional 3D engine variant).
+          (cd web && find . -type f | sort) > /tmp/now.txt
+          (cd /tmp/committed && find . -type f | sort) > /tmp/was.txt
+          diff -q /tmp/was.txt /tmp/now.txt >/dev/null || { echo "::error::web/ files added or removed"; diff /tmp/was.txt /tmp/now.txt || true; status=1; }
+          while read -r name; do
+            f="web/$name"; old="/tmp/committed/$name"
+            [ -f "$old" ] || continue
             if [[ "$name" == *.gz ]]; then
-              cmp -s <(gunzip -c "$f") <(gunzip -c "/tmp/committed/$name") || { echo "::error::web/$name is out of date"; status=1; }
+              cmp -s <(gunzip -c "$f") <(gunzip -c "$old") || { echo "::error::web/$name is out of date"; status=1; }
             elif [[ "$name" == *.br ]]; then
-              cmp -s <(brotli -dc "$f") <(brotli -dc "/tmp/committed/$name") || { echo "::error::web/$name is out of date"; status=1; }
+              cmp -s <(brotli -dc "$f") <(brotli -dc "$old") || { echo "::error::web/$name is out of date"; status=1; }
             else
-              cmp -s "$f" "/tmp/committed/$name" || { echo "::error::web/$name is out of date"; status=1; }
+              cmp -s "$f" "$old" || { echo "::error::web/$name is out of date"; status=1; }
             fi
-          done
+          done < /tmp/now.txt
           if [ "$status" != 0 ]; then
             echo "::error::Run godot/tools/export_web.sh and commit web/."
           fi
