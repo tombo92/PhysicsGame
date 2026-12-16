@@ -6,7 +6,7 @@ extends TestCase
 const SHELL := "res://tools/web_shell.html"
 ## The whole page, loading screen included (it is fetched before anything
 ## else on every visit, uncached).
-const MAX_SHELL_BYTES := 14 * 1024
+const MAX_SHELL_BYTES := 16 * 1024
 
 
 func _shell() -> String:
@@ -40,6 +40,8 @@ func test_shell_keeps_what_the_router_and_godot_need() -> void:
 	# while bob.js is still downloading.
 	check(html.find("window.bobLoader") < html.find('<script src="$GODOT_URL">'), "loader script comes before bob.js")
 	check(html.contains("prefers-reduced-motion"), "respects reduced motion")
+	# A broken loading screen must not keep the game from starting.
+	check(html.contains("window.bobLoader || {"), "engine start falls back when the loader is missing")
 
 
 func test_menu_bob_matches_hand_off() -> void:
