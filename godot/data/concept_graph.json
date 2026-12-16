@@ -9,6 +9,11 @@
       ["gravity", "trajectory"],
       ["force", "energy"],
       ["energy", "fields"],
+      ["energy", "oscillation"],
+      ["oscillation", "resonance"],
+      ["oscillation", "damping"],
+      ["oscillation", "isochronism"],
+      ["oscillation", "waves"],
       ["fields", "waves"],
       ["waves", "optics"],
       ["waves", "quantum"]

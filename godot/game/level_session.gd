@@ -31,8 +31,11 @@ func _init(p_level: LevelData) -> void:
 
 func reset() -> void:
 	kernel = SimKernel.new(level.build_world())
-	kernel.rules = DomainRegistry.build_stack(level.modules)
+	kernel.rules = DomainRegistry.build_stack(level.modules, {"push_force": level.push_force})
 	bob = kernel.add_particle(Particle.new("bob", level.bob_start, level.bob_velocity, level.bob_mass))
+	var wave := waves()
+	if wave != null:
+		wave.setup(level.world_def, kernel.world, bob)
 	state = State.PLAYING
 	fail_reason = ""
 	fuel_left = level.fuel if level.has_limited_fuel() else INF
@@ -40,6 +43,11 @@ func reset() -> void:
 	has_pushed = false
 	_push = Vector2.ZERO
 	_accumulator = 0.0
+
+
+## The oscillation layer, or null in levels without one.
+func waves() -> WaveModule:
+	return kernel.rules.get_module("wave") as WaveModule
 
 
 ## Desired push, length <= 1. In 1D levels the vertical part is dropped.

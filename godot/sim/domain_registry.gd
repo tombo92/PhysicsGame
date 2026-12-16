@@ -3,7 +3,7 @@ extends RefCounted
 ## Maps domain ids from level JSON onto DomainModule implementations.
 ##
 ## Every domain in the spec has an id here so levels and concept data can
-## already refer to it. Only mechanics is implemented; a level that asks for
+## already refer to it. Mechanics and the wave layer (oscillations) are implemented; a level that asks for
 ## a planned module fails validation with a readable message instead of
 ## silently running with missing physics.
 
@@ -11,7 +11,6 @@ const BASE := "mechanics"
 const PLANNED := {
 	"thermo": "ThermoModule",
 	"fluid": "FluidModule",
-	"wave": "WaveModule",
 	"optics": "OpticsModule",
 	"em": "EMModule",
 	"quantum": "QuantumModule",
@@ -20,18 +19,24 @@ const PLANNED := {
 }
 
 
+## Implemented layers above the base.
+const IMPLEMENTED := ["wave"]
+
+
 static func is_implemented(id: String) -> bool:
-	return id == BASE
+	return id == BASE or IMPLEMENTED.has(id)
 
 
 static func is_known(id: String) -> bool:
-	return id == BASE or PLANNED.has(id)
+	return id == BASE or IMPLEMENTED.has(id) or PLANNED.has(id)
 
 
 static func create(id: String) -> DomainModule:
 	match id:
 		"mechanics":
 			return MechanicsModule.new()
+		"wave":
+			return WaveModule.new()
 	return null
 
 
