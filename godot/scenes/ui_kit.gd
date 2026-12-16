@@ -168,14 +168,14 @@ static func make_theme() -> Theme:
 
 
 ## Squishy press feedback and a click sound, for any button.
-static func juice(b: Button) -> Button:
+static func juice(b: Button, sound := "tap") -> Button:
 	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
 	b.button_down.connect(func():
 		b.create_tween().tween_property(b, "scale", Vector2(0.94, 0.94), 0.06))
 	b.button_up.connect(func():
 		b.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
 			.tween_property(b, "scale", Vector2.ONE, 0.25))
-	b.pressed.connect(func(): Sfx.play("tap"))
+	b.pressed.connect(func(): Sfx.play(sound))
 	return b
 
 
