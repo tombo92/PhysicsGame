@@ -50,6 +50,11 @@ func test_briefing_holds_the_level_until_dismissed() -> void:
 	var t := screen.session.elapsed
 	_run(screen, 0.5)
 	near(screen.session.elapsed, t, 0.0001, "reopened briefing pauses the clock")
+	screen.close_briefing()
+	screen.session.state = LevelSession.State.WON
+	screen._resolved = true
+	screen._help_button.pressed.emit()
+	check(not screen.briefing_open, "no briefing over a won level")
 	await _close(screen)
 	GameProgress.model.completed["mech_11"] = true
 	screen = await _open(10)
@@ -67,7 +72,8 @@ func test_empty_tank_is_unmistakable_and_offers_retry() -> void:
 	_run(screen, 0.4)
 	check(screen._view._tank_alpha > 0.5, "the tank ring shows around Bob while pushing")
 	_run(screen, screen.level.fuel * (1.0 - LevelScreen.JUICE_LOW) - 0.3)
-	check(screen._juice_warned >= 1 and screen._view.juice_low, "low juice warns at %d %%" % int(LevelScreen.JUICE_LOW * 100))
+	check(screen._juice_warned >= 1 and screen._view.juice_low,
+		"low juice warns at %d %%" % int(LevelScreen.JUICE_LOW * 100))
 	_run(screen, 1.0)
 	check(screen.session.fuel_left <= 0.0, "the tank runs dry")
 	check(screen._view.out_of_juice and screen._fuel_label.text == "empty", "empty is shown on Bob, stick and gauge")

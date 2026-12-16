@@ -145,7 +145,8 @@ func sputter() -> void:
 	var p := to_screen(session.bob.position)
 	for i in 6:
 		var a := randf() * TAU
-		_spawn(p, Vector2(cos(a), sin(a)) * randf_range(20, 60) + Vector2(0, -30), randf_range(0.5, 0.8), randf_range(3.0, 5.0), Palette.TEXT_FAINT)
+		var v := Vector2(cos(a), sin(a)) * randf_range(20, 60) + Vector2(0, -30)
+		_spawn(p, v, randf_range(0.5, 0.8), randf_range(3.0, 5.0), Palette.TEXT_FAINT)
 	_juice_toast = 1.5
 	flash_empty()
 
@@ -238,7 +239,8 @@ func _track_bob(delta: float) -> void:
 				_pad_hits[pad] = {"t": 0.0, "u": clampf((bob.position.x - wr.position.x) / wr.size.x, 0.0, 1.0),
 					"a": minf(6.0 + 8.0 * strength, 14.0)}
 				for k in 4:
-					_spawn(p + Vector2(randf_range(-20, 20), _bob_radius() * 0.8), Vector2(randf_range(-40, 40), randf_range(-160, -90)),
+					_spawn(p + Vector2(randf_range(-20, 20), _bob_radius() * 0.8),
+						Vector2(randf_range(-40, 40), randf_range(-160, -90)),
 						randf_range(0.3, 0.6), randf_range(1.5, 2.5), Palette.GOAL)
 				_rings.append({"p": p, "r": 40.0, "t": 0.0, "life": 0.3, "color": Palette.GOAL})
 			else:
@@ -440,7 +442,8 @@ func _draw_hazard(r: Rect2, bounds: Rect2) -> void:
 	var near := 0.0
 	if _bob_visible and session != null:
 		var bp := session.bob.position
-		var gap := Vector2(maxf(maxf(r.position.x - bp.x, bp.x - r.end.x), 0.0), maxf(maxf(r.position.y - bp.y, bp.y - r.end.y), 0.0)).length()
+		var gap := Vector2(maxf(maxf(r.position.x - bp.x, bp.x - r.end.x), 0.0),
+			maxf(maxf(r.position.y - bp.y, bp.y - r.end.y), 0.0)).length()
 		near = clampf(1.0 - gap / SPIKE_NEAR, 0.0, 1.0)
 	UiKit.draw_glow(self, sr.get_center(), maxf(sr.size.x, sr.size.y) * 0.8, Color(Palette.HAZARD, 0.10 + 0.12 * near))
 	# Spikes point away from the wall they grow on, so a strip on the floor
@@ -632,7 +635,8 @@ func _draw_pad(index: int, r: Rect2) -> void:
 	var flare := 0.0
 	if _pad_hits.has(index):
 		flare = clampf(1.0 - float(_pad_hits[index].t) / 0.3, 0.0, 1.0)
-	UiKit.draw_glow(self, Vector2(r.get_center().x, r.position.y), r.size.x * (0.6 + 0.2 * flare), Color(Palette.GOAL, 0.12 + 0.23 * flare))
+	UiKit.draw_glow(self, Vector2(r.get_center().x, r.position.y), r.size.x * (0.6 + 0.2 * flare),
+		Color(Palette.GOAL, 0.12 + 0.23 * flare))
 	# The spring: squashed by the membrane above it.
 	var squash := clampf(1.0 - 0.6 * deepest / 14.0, 0.4, 1.2)
 	var coils := int(maxf(r.size.x / 14.0, 3.0))
@@ -770,7 +774,8 @@ func _draw_stick() -> void:
 		var w := f.get_string_size("empty", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var label_a := clampf(_juice_toast / 0.3, 0.0, 1.0) * (0.6 + 0.4 * flash)
 		if label_a > 0.01:
-			draw_string(f, a + Vector2(-w * 0.5, radius + 22.0), "empty", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Palette.HAZARD.lightened(0.2), label_a))
+			draw_string(f, a + Vector2(-w * 0.5, radius + 22.0), "empty", HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
+				Color(Palette.HAZARD.lightened(0.2), label_a))
 		return
 	if reach.length() > 4.0:
 		UiKit.draw_arrow(self, a, a + reach, Color(Palette.ACCELERATION, 0.4 + 0.5 * k), 5.0)

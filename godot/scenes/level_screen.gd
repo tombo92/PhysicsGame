@@ -207,6 +207,8 @@ func goal_line() -> String:
 ## `first`: entering the level (short version if it is already solved);
 ## otherwise the player reopened it with the "?" button.
 func open_briefing(first := false) -> void:
+	if not first and (_resolved or session.state != LevelSession.State.PLAYING):
+		return  # the result card is on its way; it has its own buttons
 	paused = true
 	briefing_open = true
 	BobInput.release_pointer()
@@ -807,7 +809,7 @@ static func _num(x: float) -> String:
 
 ## Until the player first pushes, a ghost finger shows the drag gesture.
 func _draw_drag_hint() -> void:
-	if session.has_pushed or session.state != LevelSession.State.PLAYING or BobInput.pointer_active \
+	if paused or session.has_pushed or session.state != LevelSession.State.PLAYING or BobInput.pointer_active \
 			or BobInput.last_device != BobInput.Device.POINTER or _clock < 1.2:
 		return
 	var s := _hint.size
