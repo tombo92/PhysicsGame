@@ -646,6 +646,9 @@ func _draw_well(well: Dictionary) -> void:
 		draw_arc(c, core + (1.0 - k) * 3.0 * _scale, 0, TAU, 48, Color(Palette.FIELD, 0.25 * k), 2.0, true)
 	UiKit.draw_glow(self, c, core * 2.6, Color(Palette.FIELD, 0.3))
 	draw_circle(c, core, Color("05060b"))
+	# A sliver of light on its top left makes it a ball, lit like Bob.
+	draw_arc(c, core * 0.78, deg_to_rad(-165.0), deg_to_rad(-100.0), 12, Color(Palette.FIELD, 0.4),
+			maxf(1.5, core * 0.1), true)
 	var rim := Palette.HAZARD if well.get("deadly", false) else Palette.FIELD
 	draw_arc(c, core, 0, TAU, 48, Color(rim, 0.85 + 0.15 * sin(_anim * 4.0)), 3.0, true)
 	if str(well.get("label", "")) != "":
