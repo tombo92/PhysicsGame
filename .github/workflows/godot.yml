@@ -8,12 +8,32 @@ on:
       - "godot/**"
       - "web/**"
       - "engine/**"
+      - "tests/**"
+      - "router.py"
       - ".github/workflows/godot.yml"
 
 env:
   GODOT_VERSION: "4.8"
 
 jobs:
+  lint:
+    # Static checks that need no engine: GDScript style (gdlint, config in
+    # godot/.gdlintrc) and code the live page's CSP would block
+    # (tests/web/check_csp.py, e.g. JavaScriptBridge.eval).
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install gdtoolkit
+        run: pip install -q "$(grep gdtoolkit tests/web/requirements.txt)"
+      - name: gdlint
+        run: cd godot && gdlint $(git ls-files '*.gd')
+      - name: CSP check
+        run: python3 tests/web/check_csp.py
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -96,3 +116,29 @@ jobs:
             echo "::error::Run godot/tools/export_web.sh and commit web/."
           fi
           exit "$status"
+
+  browser-smoke:
+    # The committed web/ build in a real browser, served by router.py with
+    # the homeserver's CSP, on an upright and a sideways phone: engine
+    # starts, no CSP violation or console error, canvas fills the screen,
+    # music only after the first tap. Same script checks the live site
+    # after a deploy: python3 tests/web/smoke.py --url https://tombra.ddns.net
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright and Chromium
+        run: |
+          pip install -q -r tests/web/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Smoke test
+        run: python3 tests/web/smoke.py --shots smoke-shots
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-smoke-screenshots
+          path: smoke-shots/
