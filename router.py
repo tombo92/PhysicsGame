@@ -22,7 +22,9 @@ Routes:
                             web export is missing)
   /game/bob/intro           the original "Meet Bob" intro
   /game/bob/static/<file>   intro assets
-  /game/bob/play/<file>     Godot web export assets
+  /game/bob/play/<file>     Godot web export assets (revalidated)
+  /game/bob/play/v/<tag>/<file>  the same, under a content tag the game
+                            page uses; cached for a year
   /game/bob/api/health      asset check
 
 The game page needs WebAssembly, so the gateway must send it a CSP whose
@@ -33,6 +35,9 @@ policy. See the homeserver's security headers and nginx config.
 from __future__ import annotations
 
 import gzip
+import hashlib
+import json
+import re
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
@@ -73,13 +78,97 @@ _PLAY_MIME = {
     ".png": "image/png",
 }
 
+# Pre-compressed copies written by godot/tools/export_web.sh, best first.
+# bob.wasm exists only compressed; everything else also as plain file.
+_ENCODINGS = (("br", ".br"), ("gzip", ".gz"))
+
+# Files that change together get one content tag. The page asks for them
+# under /game/bob/play/v/<tag>/<file>, which may be cached for a year:
+# a new build means a new tag and so a new URL. The engine (wasm, its JS
+# and audio worklets) only changes with the Godot version; the pack
+# changes with every game update, so it has its own tag.
+_ENGINE_FILES = ("bob.js", "bob.wasm", "bob.audio.worklet.js",
+                 "bob.audio.position.worklet.js")
+_PACK_FILES = ("bob.pck",)
+_IMMUTABLE = "public, max-age=31536000, immutable"
+
+_tag_cache: dict[tuple, str] = {}
+
+
+def _variants(filename: str) -> list[Path]:
+    """Every stored copy of an export file: plain, .br and .gz."""
+    return [p for p in (_WEB_DIR / filename,
+                        *(_WEB_DIR / (filename + ext) for _, ext in _ENCODINGS))
+            if p.is_file()]
+
+
+def _group_tag(files: tuple[str, ...]) -> str:
+    """Short content hash over every stored copy of ``files``."""
+    paths = [p for f in files for p in _variants(f)]
+    key = tuple((p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in paths)
+    if key not in _tag_cache:
+        h = hashlib.sha256()
+        for p in paths:
+            h.update(p.name.encode() + b"\0" + p.read_bytes())
+        _tag_cache.clear()
+        _tag_cache[key] = h.hexdigest()[:16]
+    return _tag_cache[key]
+
+
+def _tag_for(filename: str) -> str | None:
+    if filename in _ENGINE_FILES:
+        return _group_tag(_ENGINE_FILES)
+    if filename in _PACK_FILES:
+        return _group_tag(_PACK_FILES)
+    return None
+
+
+_CONFIG_RE = re.compile(r"(const GODOT_CONFIG = )(\{.*?\});")
+
+
+def _versioned_page(html: str) -> str:
+    """Point the page at versioned, cacheable URLs and preload them.
+
+    Godot loads ``<executable>.wasm``, its worklets and ``mainPack`` from
+    its config and bob.js from a script tag; all are rewritten to
+    ``v/<tag>/...``. ``fileSizes`` is keyed by those paths (it drives the
+    progress bar). If the page looks different from what Godot 4.8
+    writes, it is served unchanged: slower, but it still works.
+    """
+    m = _CONFIG_RE.search(html)
+    if m is None or '<script src="bob.js"></script>' not in html:
+        return html
+    try:
+        config = json.loads(m.group(2))
+    except ValueError:
+        return html
+    engine = f"v/{_group_tag(_ENGINE_FILES)}/bob"
+    pack = f"v/{_group_tag(_PACK_FILES)}/bob.pck"
+    sizes = config.get("fileSizes", {})
+    config["executable"] = engine
+    config["mainPack"] = pack
+    config["fileSizes"] = {
+        f"{engine}.wasm": sizes.get("bob.wasm", 0),
+        pack: sizes.get("bob.pck", 0),
+    }
+    html = html[:m.start(2)] + json.dumps(config, separators=(",", ":")) + html[m.end(2):]
+    html = html.replace('<script src="bob.js"></script>',
+                        f'<script src="{engine}.js"></script>', 1)
+    # Start the two big downloads with the page instead of after bob.js
+    # has loaded and run. as="fetch" + crossorigin matches Godot's own
+    # fetch(), so the browser reuses the preloaded response.
+    preload = (f'<link rel="preload" href="{engine}.wasm" as="fetch" crossorigin>'
+               f'<link rel="preload" href="{pack}" as="fetch" crossorigin>'
+               f'<link rel="preload" href="{engine}.js" as="script">')
+    return html.replace("</head>", preload + "</head>", 1)
+
 
 @router.get("/bob", response_class=HTMLResponse)
 async def bob_page():
     """The Godot game, or the intro while no web export is present."""
     if not _GAME_HTML.is_file():
         return await bob_intro()
-    html = _GAME_HTML.read_text(encoding="utf-8")
+    html = _versioned_page(_GAME_HTML.read_text(encoding="utf-8"))
     # Godot's page loads bob.js, bob.wasm and bob.pck by relative URL.
     html = html.replace("<head>", f'<head>\n<base href="{_PLAY_BASE}">', 1)
     return HTMLResponse(content=html, headers={"Cache-Control": "no-cache"})
@@ -92,40 +181,71 @@ async def bob_intro():
     return HTMLResponse(content=html.replace("{{VERSION}}", _version()))
 
 
-@router.get("/bob/play/{filename}")
-async def bob_play_asset(filename: str, request: Request):
-    """Serve the Godot web export.
-
-    bob.wasm is stored as bob.wasm.gz and sent with Content-Encoding: gzip
-    (every browser that runs WebAssembly accepts it), so the Pi ships about
-    9.5 MB instead of 32 MB. Assets are revalidated with an ETag rather
-    than cached blindly, so a new deploy is picked up on the next visit
-    while an unchanged engine costs a 304.
-    """
+def _serve_play(filename: str, request: Request, cache_control: str) -> Response:
     if "/" in filename or "\\" in filename or filename.startswith("."):
         raise HTTPException(status_code=404)
     media_type = _PLAY_MIME.get(Path(filename).suffix.lower())
     if media_type is None:
         raise HTTPException(status_code=404)
-
-    gzipped = filename.endswith(".wasm")
-    path = (_WEB_DIR / (filename + ".gz" if gzipped else filename)).resolve()
-    if not path.is_file() or _WEB_DIR.resolve() not in path.parents:
+    variants = [p.resolve() for p in _variants(filename)]
+    if not variants or any(_WEB_DIR.resolve() not in p.parents for p in variants):
         raise HTTPException(status_code=404)
 
-    st = path.stat()
-    etag = f'"{st.st_size:x}-{int(st.st_mtime_ns):x}"'
-    headers = {"Cache-Control": "no-cache", "ETag": etag}
+    accepted = {e.split(";")[0].strip().lower()
+                for e in request.headers.get("accept-encoding", "").split(",")}
+    path, encoding = None, None
+    for enc, ext in _ENCODINGS:
+        candidate = _WEB_DIR.resolve() / (filename + ext)
+        if enc in accepted and candidate in variants:
+            path, encoding = candidate, enc
+            break
+    if path is None:
+        plain = _WEB_DIR.resolve() / filename
+        path = plain if plain in variants else None
+
+    headers = {"Cache-Control": cache_control, "Vary": "Accept-Encoding"}
+    if path is None:
+        # Only compressed copies and a client that takes none of them:
+        # unpack the gzip one (every export writes it).
+        gz = _WEB_DIR.resolve() / (filename + ".gz")
+        if gz not in variants:
+            raise HTTPException(status_code=404)
+        return Response(content=gzip.decompress(gz.read_bytes()),
+                        media_type=media_type, headers=headers)
+
+    tag = _tag_for(filename) or f"{path.stat().st_size:x}-{path.stat().st_mtime_ns:x}"
+    etag = f'"{tag}-{encoding or "identity"}"'
+    headers["ETag"] = etag
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=headers)
-
-    if gzipped:
-        headers["Vary"] = "Accept-Encoding"
-        if "gzip" not in request.headers.get("accept-encoding", "").lower():
-            return Response(content=gzip.decompress(path.read_bytes()),
-                            media_type=media_type, headers=headers)
-        headers["Content-Encoding"] = "gzip"
+    if encoding:
+        headers["Content-Encoding"] = encoding
     return FileResponse(path, media_type=media_type, headers=headers)
+
+
+@router.get("/bob/play/{filename}")
+async def bob_play_asset(filename: str, request: Request):
+    """Serve the Godot web export at a stable URL.
+
+    Revalidated with a content ETag on every load. The game page itself
+    uses the versioned route below; this one stays for old pages and
+    direct links. bob.wasm is stored only as .br and .gz and sent with the
+    matching Content-Encoding (every browser that runs WebAssembly takes
+    both), so the Pi ships a fraction of the raw engine.
+    """
+    return _serve_play(filename, request, "no-cache")
+
+
+@router.get("/bob/play/v/{tag}/{filename}")
+async def bob_play_versioned(tag: str, filename: str, request: Request):
+    """Serve an export file under its content tag, cacheable for a year.
+
+    A tag that is not the current one (a page loaded just before a deploy)
+    still gets the current file, only without the long cache lifetime.
+    """
+    current = _tag_for(filename)
+    immutable = current is not None and tag == current
+    return _serve_play(filename, request, _IMMUTABLE if immutable else "no-cache")
 
 
 @router.get("/bob/static/{filename}")
@@ -176,6 +296,7 @@ def _missing_assets() -> list[str]:
                   _STATIC_DIR / "bob.js",
                   _GAME_HTML,
                   _WEB_DIR / "bob.js",
+                  _WEB_DIR / "bob.wasm.br",
                   _WEB_DIR / "bob.wasm.gz",
                   _WEB_DIR / "bob.pck")
         if not p.is_file()

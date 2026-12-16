@@ -168,8 +168,21 @@ display: the window's short side is always 520–800 logical pixels
   Android and iOS. Every preset includes `*.json`, which Godot would
   otherwise leave out of the export. Export templates and signing are not
   in the repo.
-- Web build: `godot/tools/export_web.sh` writes `web/` (PWA off, `bob.wasm`
-  gzipped). The export is deterministic and CI fails if `web/` is stale.
+- Web build: `godot/tools/export_web.sh` writes `web/` (PWA off; `bob.wasm`,
+  `bob.js` and `bob.pck` also as `.br`, the wasm as `.gz`). The export is
+  deterministic and CI fails if `web/` is stale.
+- Slim engine: `web/` is exported with Bob's own web template,
+  `engine/web_nothreads_release.zip` (15 MB wasm instead of 32 MB, 3 MB
+  brotli), built from `engine/bob_engine.py` by `godot/tools/build_engine.sh`
+  (~6 min with a warm cache). It leaves out 3D, physics servers,
+  navigation, XR, the advanced GUI (RichTextLabel, Tree, TextEdit...) and
+  most modules (only GDScript, FreeType, the fallback text server, Ogg and
+  Vorbis are on). **Using such a feature in the game needs it switched on
+  in `engine/bob_engine.py` plus a rebuild, or the web build breaks while
+  the desktop game works.**
+- Loading: the homeserver serves the files per `router.py`: brotli or gzip
+  by `Accept-Encoding`, and the page loads engine and pack from
+  `play/v/<content hash>/...` with a one-year cache (new build = new hash).
   The page needs `'wasm-unsafe-eval'` in its CSP; the homeserver grants it
   to `/game/bob` only (Homeserver ADR-013).
 

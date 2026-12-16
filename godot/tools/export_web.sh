@@ -8,17 +8,31 @@
 # That needs every scene to carry a fixed uid and node unique_ids (the
 # editor writes them when it saves a scene); without them Godot invents
 # random ones on a fresh import and the .pck differs between machines.
-# bob.wasm is stored gzipped: it is the engine, ~32 MB raw, ~9.5 MB
-# compressed, and only changes when the Godot version does.
+#
+# The engine is Bob's own slim build of Godot's web template
+# (engine/, see godot/tools/build_engine.sh), not the stock one.
+# bob.wasm is stored only compressed (.br and .gz, the homeserver picks
+# what the browser accepts); bob.js and bob.pck also get a .br copy.
+# Needs the brotli CLI (apt install brotli).
 set -euo pipefail
 
 GODOT="${1:-${GODOT:-godot}}"
+command -v brotli >/dev/null || { echo "brotli not found (apt install brotli)" >&2; exit 1; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="$HERE/../web"
 
-mkdir -p "$OUT"
+# Godot looks the web template up by name in its template directory:
+# put Bob's slim engine there (engine/web_nothreads_release.zip).
+TPL="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/4.8.stable"
+mkdir -p "$TPL" "$OUT"
+cp "$HERE/../engine/web_nothreads_release.zip" "$TPL/web_nothreads_release.zip"
+echo 4.8.stable > "$TPL/version.txt"
 "$GODOT" --headless --path "$HERE" --import >/dev/null 2>&1 || true
 "$GODOT" --headless --path "$HERE" --export-release Web "$OUT/bob.html"
+for f in bob.wasm bob.js bob.pck; do
+	brotli -q 11 -n -f -o "$OUT/$f.br" "$OUT/$f"
+	chmod 644 "$OUT/$f.br"
+done
 gzip -9 -n -f "$OUT/bob.wasm"
 # Godot writes these even with the PWA off; the homeserver does not serve them.
 rm -f "$OUT"/bob.manifest.json "$OUT"/bob.service.worker.js "$OUT"/bob.offline.html
