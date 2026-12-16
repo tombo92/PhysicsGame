@@ -59,8 +59,10 @@ func _ready() -> void:
 		var unlocked := i == 0 or done or GameProgress.model.is_completed(levels[i - 1].id)
 		var b := Button.new()
 		var tag := "1D" if level.dimensions == 1 else "2D"
-		b.text = "%s %d · %s  %s" % ["✓" if done else ("" if unlocked else "🔒"), i + 1, level.title, tag]
-		b.text = b.text.strip_edges()
+		# Plain text only: the default font has no check-mark or lock glyphs
+		# and the web build cannot fall back to system fonts.
+		b.text = "%d · %s  %s%s" % [i + 1, level.title, tag, "  · done" if done else ""]
+		b.tooltip_text = "" if unlocked else "Finish the level before to unlock this one."
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(274, 56)
 		b.disabled = not unlocked
@@ -87,6 +89,14 @@ func _ready() -> void:
 		GameProgress.reset_progress()
 		level_chosen.emit(-1))
 	col.add_child(reset)
+	if OS.has_feature("web"):
+		# On the homeserver the game is one of several in the arcade.
+		var arcade := Button.new()
+		arcade.text = "‹ Back to the arcade"
+		arcade.flat = true
+		arcade.add_theme_font_size_override("font_size", 14)
+		arcade.pressed.connect(func(): JavaScriptBridge.eval("window.location.href = '/game'"))
+		col.add_child(arcade)
 	col.add_child(_spacer(24))
 
 
