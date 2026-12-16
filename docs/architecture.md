@@ -73,7 +73,7 @@ the sideways part of his push drives the cup, an up push held 0.15 s hops
 him out. Both oscillators are linear, so periods do not depend on
 amplitude and recorded solutions replay exactly. The view reads
 `release_serial`, `clock_serial` and `cup_serial` to play hop and tick
-sounds. Chapter 6 (waves) will add ropes and sources to the same module.
+sounds. Chapter 6 (waves) adds ropes (analytic pulses and standing waves Bob stands on; they only lift him) to the module, and ponds to `WorldGeometry` (a static, time-averaged interference hazard; the view animates the ripples).
 
 ## Levels (§11)
 

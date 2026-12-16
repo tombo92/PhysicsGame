@@ -1,0 +1,116 @@
+{
+  "id": "wave_02",
+  "domain": "wave",
+  "title": "Two Bumps Meet",
+  "dimensions": 2,
+  "objectives": [
+    "reach the flag high above the rope"
+  ],
+  "concepts": [
+    "waves",
+    "superposition"
+  ],
+  "math_unlock": [
+    "adding_functions"
+  ],
+  "physics_unlock": [
+    "superposition"
+  ],
+  "modules": [
+    "mechanics",
+    "wave"
+  ],
+  "story": {
+    "intro": [
+      "Now both ends of the rope get flicked. Two bumps, coming from opposite sides.",
+      "One bump lifts Bob halfway to the flag. Bob is curious what happens when two of them bump into each other."
+    ],
+    "hint": "Watch where the two bumps meet, stand right there, and wait.",
+    "win": "Where the bumps met, their heights simply added up, and then they walked on through each other as if nothing happened. That's superposition. Bob took the elevator.",
+    "fail_hazard": "Bob fell off the rope. It was right there. Again!",
+    "fail_time": "The bumps keep coming, Bob keeps missing the meeting. Again!"
+  },
+  "rules": {
+    "push_force": 2.5,
+    "fuel": 8,
+    "time_limit": 30
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      12
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        9,
+        2.15
+      ]
+    },
+    "ropes": [
+      {
+        "x0": 0.5,
+        "x1": 23.5,
+        "y": 2,
+        "pulses": [
+          {
+            "from": "left",
+            "amplitude": 3,
+            "width": 3.0,
+            "speed": 2.2,
+            "every": 9,
+            "first": 0.5
+          },
+          {
+            "from": "right",
+            "amplitude": 3,
+            "width": 3.0,
+            "speed": 2.2,
+            "every": 9,
+            "first": 2.3
+          }
+        ]
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          0.6
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        13.3,
+        7.2,
+        2.6,
+        2.2
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.42
+    },
+    {
+      "push": [
+        -1,
+        0
+      ],
+      "duration": 1.42
+    }
+  ]
+}

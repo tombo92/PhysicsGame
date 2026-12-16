@@ -63,6 +63,8 @@ var _last_clock := 0
 var _last_cup := 0
 var _clock_flash := 0.0
 var _cup_flash := 0.0
+# Ponds: per pond, an image refreshed every frame from precomputed distances.
+var _pond_cache: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -99,6 +101,7 @@ func _ready() -> void:
 
 func set_session(s: LevelSession) -> void:
 	session = s
+	_pond_cache.clear()
 	clear_trail()
 	_fit()
 
@@ -325,8 +328,11 @@ func _draw() -> void:
 		else:
 			_wall_box.draw(get_canvas_item(), rect_to_screen(wall.rect))
 	var wave := session.waves()
+	for i in w.ponds.size():
+		_draw_pond(i, w.ponds[i])
 	if wave != null:
 		_draw_oscillators(wave)
+		_draw_ropes(wave)
 	_draw_trail()
 	if _bob_visible:
 		_draw_bob()
@@ -694,3 +700,70 @@ func _draw_gate(wave: WaveModule, i: int) -> void:
 	var bar := Rect2(rr.position + Vector2(rr.size.x * 0.25, rr.size.y * (1.0 - k)),
 		Vector2(rr.size.x * 0.5, rr.size.y * k))
 	draw_rect(bar, Color(Palette.FIELD, 0.25 + 0.35 * k))
+
+
+# ── Waves (chapter 6) ───────────────────────────────────────────────────
+
+func _draw_ropes(wave: WaveModule) -> void:
+	for i in wave.ropes.size():
+		var r: Dictionary = wave.ropes[i]
+		var pts := PackedVector2Array()
+		var n := int((r.x1 - r.x0) / 0.15) + 1
+		for k in n + 1:
+			var x: float = lerpf(r.x0, r.x1, float(k) / n)
+			pts.append(to_screen(Vector2(x, wave.rope_height(i, x))))
+		draw_polyline(pts, Color(Palette.TRAIL, 0.18), 9.0, true)
+		draw_polyline(pts, Color(Palette.TEXT_DIM, 0.95), 3.0, true)
+		for x in [r.x0, r.x1]:
+			var foot := to_screen(Vector2(x, r.y))
+			draw_line(foot, foot + Vector2(0, 26), Palette.WALL_TOP, 6.0)
+			draw_circle(foot, 5.0, Palette.WALL_EDGE)
+
+
+func _pond_entry(i: int, pond: Dictionary) -> Dictionary:
+	while _pond_cache.size() <= i:
+		_pond_cache.append({})
+	if not _pond_cache[i].is_empty():
+		return _pond_cache[i]
+	var rect: Rect2 = pond.rect
+	var cols := 72
+	var rows := maxi(8, int(round(cols * rect.size.y / rect.size.x)))
+	var d1 := PackedFloat32Array()
+	var d2 := PackedFloat32Array()
+	var deadly := PackedByteArray()
+	for y in rows:
+		for x in cols:
+			var p := rect.position + Vector2((x + 0.5) / cols * rect.size.x, (1.0 - (y + 0.5) / rows) * rect.size.y)
+			d1.append(p.distance_to(pond.sources[0]))
+			d2.append(p.distance_to(pond.sources[1]))
+			deadly.append(1 if WorldGeometry.pond_intensity(pond, p) > float(pond.deadly_above) else 0)
+	var img := Image.create_empty(cols, rows, false, Image.FORMAT_RGBA8)
+	var entry := {"cols": cols, "rows": rows, "d1": d1, "d2": d2, "deadly": deadly,
+		"img": img, "tex": ImageTexture.create_from_image(img)}
+	_pond_cache[i] = entry
+	return entry
+
+
+func _draw_pond(i: int, pond: Dictionary) -> void:
+	var e := _pond_entry(i, pond)
+	var k := TAU / float(pond.wavelength)
+	var wt := k * float(pond.speed) * session.elapsed
+	var img: Image = e.img
+	var cols: int = e.cols
+	var d1: PackedFloat32Array = e.d1
+	var d2: PackedFloat32Array = e.d2
+	var deadly: PackedByteArray = e.deadly
+	for idx in d1.size():
+		var u := (cos(k * d1[idx] - wt) + cos(k * d2[idx] - wt)) * 0.5
+		var c: Color
+		if deadly[idx] == 1:
+			c = Color(Palette.HAZARD, 0.30 + 0.12 * absf(u))
+		else:
+			c = Color(Palette.FIELD, 0.10 * absf(u))
+		img.set_pixel(idx % cols, idx / cols, c)
+	(e.tex as ImageTexture).update(img)
+	draw_texture_rect(e.tex, rect_to_screen(pond.rect), false)
+	for src in pond.sources:
+		var p := to_screen(src) + Vector2(0, sin(wt) * 3.0)
+		UiKit.draw_glow(self, p, 22.0, Color(Palette.FIELD, 0.35))
+		draw_circle(p, 7.0, Palette.FIELD)

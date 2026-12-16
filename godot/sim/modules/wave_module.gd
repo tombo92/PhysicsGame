@@ -15,6 +15,10 @@ extends DomainModule
 ##           `hop: false` keeps Bob in the cup for the whole level.
 ##   clocks  small pendulums that only keep time (and tick)
 ##   gates   walls that are open for `open_for` s once every `period` s
+##   ropes   (chapter 6) a horizontal rope Bob can stand on. Its height is a
+##           sum of travelling pulses and an optional standing wave, all
+##           analytic, so runs stay deterministic. A rope only moves up
+##           and down: it lifts Bob, it never carries him sideways.
 ##
 ## Both oscillators are linear (a spring, and a pendulum in the small-angle
 ## form theta'' = -(g/L) theta), so their period never depends on how wide
@@ -29,6 +33,7 @@ const RELEASE_HOLD := 0.15
 var cups: Array[Dictionary] = []
 var clocks: Array[Dictionary] = []
 var gates: Array[Dictionary] = []
+var ropes: Array[Dictionary] = []
 ## Index of the cup Bob sits in, or -1.
 var bob_cup := -1
 ## Counters the view and the sound read to notice events between frames.
@@ -40,6 +45,7 @@ var _push_force := 4.0
 var _hold := 0.0
 var _g := 6.0
 var _time := 0.0
+var _bob_prev_y := 0.0
 
 
 func _init() -> void:
@@ -75,6 +81,10 @@ func setup(world_def: Dictionary, world: WorldGeometry, bob: Particle) -> void:
 			"open_at": float(g.get("open_at", 0.0)),
 			"open_for": float(g.get("open_for", 0.5)),
 		})
+	ropes.clear()
+	for r in world_def.get("ropes", []):
+		ropes.append(_make_rope(r))
+	_bob_prev_y = bob.position.y
 	var start := int(world_def.get("bob", {}).get("cup", -1))
 	bob_cup = start if start >= 0 and start < cups.size() else -1
 	_hold = 0.0
@@ -82,6 +92,76 @@ func setup(world_def: Dictionary, world: WorldGeometry, bob: Particle) -> void:
 	if bob_cup >= 0:
 		bob.position = cups[bob_cup].pos
 		bob.velocity = cups[bob_cup].vel
+
+
+func _make_rope(r: Dictionary) -> Dictionary:
+	var pulses: Array[Dictionary] = []
+	for p in r.get("pulses", []):
+		pulses.append({
+			"dir": -1.0 if str(p.get("from", "left")) == "right" else 1.0,
+			"amplitude": float(p.get("amplitude", 1.0)),
+			"width": maxf(0.1, float(p.get("width", 1.5))),
+			"speed": maxf(0.1, float(p.get("speed", 4.0))),
+			"every": maxf(0.5, float(p.get("every", 4.0))),
+			"first": float(p.get("first", 0.0)),
+		})
+	var rope := {
+		"x0": float(r.get("x0", 0.0)),
+		"x1": float(r.get("x1", 10.0)),
+		"y": float(r.get("y", 1.0)),
+		"pulses": pulses,
+		"standing": {},
+	}
+	var st: Dictionary = r.get("standing", {})
+	if not st.is_empty():
+		rope.standing = {
+			"amplitude": float(st.get("amplitude", 1.0)),
+			"k": TAU / maxf(0.2, float(st.get("wavelength", 4.0))),
+			"w": TAU / maxf(0.2, float(st.get("period", 2.0))),
+			"phase": deg_to_rad(float(st.get("phase", 0.0))),
+			"node": float(st.get("node", rope.x0)),
+		}
+	return rope
+
+
+## Height of rope i at x and time t (absolute, metres).
+func rope_height(i: int, x: float, t := -1.0) -> float:
+	var r: Dictionary = ropes[i]
+	var tt := _time if t < 0.0 else t
+	var u := 0.0
+	for p in r.pulses:
+		if tt < p.first:
+			continue
+		var src: float = r.x0 if p.dir > 0.0 else r.x1
+		var span: float = r.x1 - r.x0 + 6.0 * p.width
+		var n_max := floori((tt - p.first) / p.every)
+		var n_min := maxi(0, n_max - ceili(span / (p.speed * p.every)))
+		for n in range(n_min, n_max + 1):
+			var c: float = src + p.dir * p.speed * (tt - p.first - n * p.every)
+			var q: float = (x - c) / p.width
+			if absf(q) < 4.0:
+				u += p.amplitude * exp(-q * q)
+	if not r.standing.is_empty():
+		var st: Dictionary = r.standing
+		u += st.amplitude * sin(st.k * (x - st.node)) * cos(st.w * tt + st.phase)
+	return r.y + u
+
+
+func _support_on_ropes(bob: Particle, dt: float) -> void:
+	for i in ropes.size():
+		var r: Dictionary = ropes[i]
+		if bob.position.x < r.x0 or bob.position.x > r.x1:
+			continue
+		var h := rope_height(i, bob.position.x) + bob.radius
+		var h_prev := rope_height(i, bob.position.x, _time - dt) + bob.radius
+		# Only from above: Bob was on or over the rope a step ago.
+		if bob.position.y <= h and _bob_prev_y >= h_prev - 0.25:
+			bob.position.y = h
+			var vy := (h - h_prev) / dt
+			if bob.velocity.y < vy:
+				bob.velocity.y = vy
+			if bob.acceleration.y < 0.0:
+				bob.acceleration.y = 0.0
 
 
 func _make_cup(c: Dictionary) -> Dictionary:
@@ -183,6 +263,8 @@ func resolve_constraints(kernel: SimKernel, dt: float) -> void:
 		for i in gates.size():
 			if not gate_open(i):
 				MechanicsModule._collide_rect(bob, gates[i].rect, 0.3)
+		_support_on_ropes(bob, dt)
+	_bob_prev_y = bob.position.y
 
 
 func _step_cup(cup: Dictionary, drive: float, dt: float) -> void:
