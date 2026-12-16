@@ -15,6 +15,12 @@ var walls: Array[Dictionary] = []
 var hazards: Array[Rect2] = []
 ## Each entry: {rect: Rect2, field: Vector2 (N/kg), label: String}
 var force_zones: Array[Dictionary] = []
+## Radial fields: something small and heavy that pulls Bob towards it.
+## Each entry: {center: Vector2, strength: float (N/kg at 1 m), core: float (m),
+## deadly: bool (touching the core counts as a hazard), label: String}.
+## The pull falls off with the square of the distance, like real gravity,
+## and is capped inside `core` so it never becomes infinite.
+var wells: Array[Dictionary] = []
 var goal := Rect2()
 ## Bob only counts as arrived if he is this slow inside the goal. < 0 = any speed.
 var goal_max_speed := -1.0
@@ -25,11 +31,25 @@ func field_at(point: Vector2) -> Vector2:
 	for zone in force_zones:
 		if (zone.rect as Rect2).has_point(point):
 			total += zone.field
+	for well in wells:
+		total += well_field(well, point)
 	return total
+
+
+static func well_field(well: Dictionary, point: Vector2) -> Vector2:
+	var to: Vector2 = well.center - point
+	var r := to.length()
+	if r < 1e-6:
+		return Vector2.ZERO
+	var rr := maxf(r, float(well.core))
+	return to / r * float(well.strength) / (rr * rr)
 
 
 func in_hazard(point: Vector2) -> bool:
 	for h in hazards:
 		if h.has_point(point):
+			return true
+	for well in wells:
+		if well.get("deadly", false) and point.distance_to(well.center) < float(well.core):
 			return true
 	return false

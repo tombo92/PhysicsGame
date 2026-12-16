@@ -89,6 +89,14 @@ func build_world() -> WorldGeometry:
 			"field": _vec(zone.get("field")),
 			"label": str(zone.get("label", "")),
 		})
+	for well in world_def.get("wells", []):
+		w.wells.append({
+			"center": _vec(well.get("center")),
+			"strength": float(well.get("strength", 10.0)),
+			"core": maxf(0.2, float(well.get("core", 1.0))),
+			"deadly": bool(well.get("deadly", false)),
+			"label": str(well.get("label", "")),
+		})
 	var goal: Dictionary = world_def.get("goal", {})
 	w.goal = _rect(goal.get("rect"))
 	w.goal_max_speed = float(goal.get("max_speed", -1.0))
@@ -156,6 +164,9 @@ func _validate() -> void:
 		errors.append("Bob starts inside the goal, which is a bit too easy")
 	if w.in_hazard(bob_start):
 		errors.append("Bob starts inside a hazard, which is a bit too mean")
+	for well in w.wells:
+		if float(well.strength) <= 0.0:
+			errors.append("wells pull, they do not push: strength must be positive")
 	for wall in w.walls:
 		if (wall.rect as Rect2).grow(0.15).has_point(bob_start):
 			errors.append("Bob starts inside a wall")

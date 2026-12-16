@@ -1,0 +1,155 @@
+{
+  "id": "field_01",
+  "domain": "mechanics",
+  "title": "Going With the Flow",
+  "dimensions": 2,
+  "objectives": [
+    "reach the flag in the top corner"
+  ],
+  "concepts": [
+    "fields",
+    "force"
+  ],
+  "math_unlock": [
+    "vectors"
+  ],
+  "physics_unlock": [
+    "vector_field"
+  ],
+  "modules": [
+    "mechanics"
+  ],
+  "story": {
+    "intro": [
+      "No gravity here. Instead the space itself flows, a different way in every place.",
+      "Bob has almost no juice. Luckily, the world is happy to do the pushing. Mostly in the wrong direction."
+    ],
+    "hint": "Ride the current along the bottom and up the side. As soon as it lifts you above the middle wall, push left into the top current.",
+    "win": "Every point in space had its own little arrow. Physicists call that a vector field. Bob calls it free rides.",
+    "fail_hazard": "That current went straight into the spikes. Not every ride is a good ride. Again!",
+    "fail_time": "Bob drifted around until he got dizzy. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 1.5,
+    "time_limit": 40
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      28,
+      16
+    ],
+    "bounds_restitution": 0.0,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        2,
+        2
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          4,
+          22,
+          4
+        ],
+        "restitution": 0.3
+      }
+    ],
+    "force_zones": [
+      {
+        "rect": [
+          4,
+          0,
+          18,
+          4
+        ],
+        "field": [
+          2.2,
+          0
+        ],
+        "label": "current"
+      },
+      {
+        "rect": [
+          22,
+          0,
+          6,
+          16
+        ],
+        "field": [
+          0,
+          0.6
+        ],
+        "label": "current"
+      },
+      {
+        "rect": [
+          0,
+          8,
+          22,
+          8
+        ],
+        "field": [
+          -1.6,
+          0
+        ]
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          22,
+          15.4,
+          6,
+          0.6
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        0,
+        12,
+        3.5,
+        4
+      ]
+    }
+  },
+  "solution": [
+    {
+      "duration": 0.25,
+      "push": [
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 8.85,
+      "push": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.85,
+      "push": [
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 5.35,
+      "push": [
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

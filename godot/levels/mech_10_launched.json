@@ -1,0 +1,105 @@
+{
+  "id": "mech_10",
+  "domain": "mechanics",
+  "title": "Bob, Launched",
+  "dimensions": 2,
+  "objectives": [
+    "land on the far ledge"
+  ],
+  "concepts": [
+    "gravity",
+    "trajectory"
+  ],
+  "math_unlock": [
+    "functions"
+  ],
+  "physics_unlock": [
+    "trajectory"
+  ],
+  "modules": [
+    "mechanics"
+  ],
+  "story": {
+    "intro": [
+      "Someone has fired Bob out of a cannon. Bob would like to speak to whoever did this.",
+      "He flies in a lovely curve. It ends in spikes. Bob has a tiny bit of juice to fix that."
+    ],
+    "hint": "Push early. A small nudge at the start of the curve moves the landing spot a lot more than a big one at the end.",
+    "win": "Up slows down, sideways stays the same, and together they draw a parabola. Bob can now guess where he will land, which is more than most cannonballs can say.",
+    "fail_hazard": "The curve won. Bob lost. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 0.9,
+    "time_limit": 20
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      30,
+      16
+    ],
+    "gravity": [
+      0,
+      -3
+    ],
+    "bob": {
+      "position": [
+        2,
+        1.2
+      ],
+      "velocity": [
+        3.6,
+        6
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          4,
+          1
+        ],
+        "restitution": 0.1
+      },
+      {
+        "rect": [
+          23,
+          0,
+          7,
+          3
+        ],
+        "restitution": 0.05
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          4,
+          0,
+          19,
+          0.6
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        25,
+        3,
+        3,
+        3
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        0.92,
+        0.38
+      ],
+      "duration": 0.75
+    }
+  ]
+}

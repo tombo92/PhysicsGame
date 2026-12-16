@@ -23,4 +23,6 @@ func test_chapter_opens_on_its_first_level() -> void:
 	var catalog := ChapterCatalog.load_default()
 	check(catalog.opens_chapter("mech_01"), "mech_01 opens chapter 1")
 	check(catalog.opens_chapter("mech_05"), "mech_05 opens chapter 2")
+	check(catalog.opens_chapter("mech_09"), "mech_09 opens chapter 3")
+	check(catalog.opens_chapter("field_01"), "field_01 opens chapter 4")
 	check(not catalog.opens_chapter("mech_02"), "mech_02 does not")

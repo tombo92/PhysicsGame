@@ -7,6 +7,14 @@
     "mech_05_discovers_up.json",
     "mech_06_gravity_bully.json",
     "mech_07_spikes.json",
-    "mech_08_updraft.json"
+    "mech_08_updraft.json",
+    "mech_09_heavy_bob.json",
+    "mech_10_launched.json",
+    "mech_11_trampoline.json",
+    "mech_12_pump.json",
+    "field_01_currents.json",
+    "field_02_heavy_thing.json",
+    "field_03_orbit.json",
+    "field_04_tug.json"
   ]
 }
