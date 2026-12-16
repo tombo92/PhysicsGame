@@ -23,7 +23,12 @@ const FADE := 1.2
 var wanted := ""
 var _streams := {}  # id -> AudioStream
 var _loading := {}  # id -> HTTPRequest
-var _failed := {}  # id -> true; a failed fetch is not retried this session
+var _failed := {}  # id -> true; gave up after MAX_TRIES
+var _tries := {}  # id -> failed attempts so far
+## A fetch can fail for passing reasons (a busy server answers 429, a
+## phone switches networks), so try a few times with growing pauses.
+const MAX_TRIES := 4
+const RETRY_SECONDS := [2.0, 6.0, 15.0]
 var _players: Array[AudioStreamPlayer] = []
 var _active := 0
 var _playing_id := ""
@@ -46,6 +51,7 @@ func _ready() -> void:
 		# Web Audio keeps playing in a background tab; pause with the page.
 		_visibility_cb = JavaScriptBridge.create_callback(_on_visibility)
 		JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _visibility_cb)
+		_ios_play_through_silent_switch()
 
 
 func _input(event: InputEvent) -> void:
@@ -140,14 +146,38 @@ func _load(id: String) -> void:
 		req.queue_free()
 		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 			push_warning("Music: could not fetch %s (%d/%d)" % [id, result, code])
-			_failed[id] = true
+			_retry_later(id)
 			return
 		_loaded(id, AudioStreamOggVorbis.load_from_buffer(body)))
 	var err := req.request(web_url(id))
 	if err != OK:
 		_loading.erase(id)
 		req.queue_free()
+		_retry_later(id)
+
+
+func _retry_later(id: String) -> void:
+	var n: int = _tries.get(id, 0) + 1
+	_tries[id] = n
+	if n >= MAX_TRIES:
 		_failed[id] = true
+		return
+	get_tree().create_timer(RETRY_SECONDS[n - 1]).timeout.connect(func():
+		if wanted == id:
+			_refresh())
+
+
+## iPhones mute Web Audio while the ring/silent switch is on silent, so
+## the game seemed to have no sound at all. Safari 16.4+ lets a page say
+## it plays media like a video does, which the switch does not mute. The
+## in-game speaker and note buttons still turn everything off.
+func _ios_play_through_silent_switch() -> void:
+	var nav := JavaScriptBridge.get_interface("navigator")
+	if nav == null:
+		return
+	var session = nav.audioSession
+	if session != null:
+		session.type = "playback"
 
 
 ## The track's URL, relative to the page's base (the homeserver serves

@@ -74,3 +74,15 @@ func test_no_javascript_eval() -> void:
 		for f in DirAccess.get_files_at(dir):
 			if f.ends_with(".gd"):
 				check("JavaScriptBridge.eval" not in FileAccess.get_file_as_string(dir + f), "%s%s uses no eval" % [dir, f])
+
+
+func test_failed_fetch_is_retried_then_given_up() -> void:
+	Music._tries.erase("nope")
+	Music._failed.erase("nope")
+	for i in Music.MAX_TRIES - 1:
+		Music._retry_later("nope")
+		check(not Music._failed.has("nope"), "still retrying after %d failures" % (i + 1))
+	Music._retry_later("nope")
+	check(Music._failed.has("nope"), "gives up after %d tries" % Music.MAX_TRIES)
+	Music._tries.erase("nope")
+	Music._failed.erase("nope")
