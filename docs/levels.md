@@ -43,7 +43,32 @@ corner.
     // deadly: touching the core counts as a hazard. Walls with
     // restitution >= 0.9 are drawn (and sound) as springy bounce pads.
     "wells":       [{ "center": [14, 8], "strength": 40, "core": 1.4, "deadly": true, "label": "tiny moon" }],
-    "goal": { "rect": [20, -1, 3, 2], "max_speed": 0.6 }   // max_speed optional: "stop here"
+    "goal": { "rect": [20, -1, 3, 2], "max_speed": 0.6 },  // max_speed optional: "stop here"
+
+    // Oscillations: needs "domain": "wave" and "modules": ["mechanics", "wave"].
+    // Bob starts in cup `bob.cup` (index; bob.position should match the cup).
+    // Sideways pushes pump or brake the cup; a push up held 0.15 s hops Bob
+    // out with `launch` m/s upwards (unless "hop": false). Both kinds are
+    // linear, so the period never depends on the swing size.
+    "cups": [
+      { "type": "spring", "anchor": [10, 3], "base": [1, 3], "axis": [1, 0],
+        "amplitude": 4.5, "period": 4, "phase": -90, "launch": 8, "damping": 0 },
+      { "type": "pendulum", "pivot": [9, 10], "length": 4, "angle": 0,
+        "angular_velocity": 15, "launch": 2 }        // degrees, degrees/s; g = |gravity|
+    ],
+    "clocks": [{ "pivot": [3.5, 10], "length": 4, "amplitude": 8, "phase": 0 }],  // tick only
+    "gates":  [{ "rect": [13.6, 3, 0.6, 11], "period": 5.13, "open_at": 0.9, "open_for": 1.0 }],
+
+    // Waves (chapter 6). A rope Bob stands on: height = y + travelling pulses
+    // (Gaussian, emitted every `every` s from one end) + an optional standing
+    // wave with a node at `node`. It only ever lifts Bob, never carries him.
+    "ropes": [{ "x0": 1, "x1": 16, "y": 2,
+      "pulses": [{ "from": "left", "amplitude": 4.6, "width": 3, "speed": 2.2, "every": 7, "first": 0.5 }],
+      "standing": { "amplitude": 1.3, "wavelength": 6, "period": 3.2, "phase": 0, "node": 2 } }],
+    // A pond with two coherent sources; deadly where the time-averaged
+    // intensity cos^2(pi * path difference / wavelength) is above deadly_above.
+    "ponds": [{ "rect": [0, 0, 24, 14], "sources": [[10, 1], [14, 1]], "wavelength": 2.6,
+      "deadly_above": 0.6, "speed": 2.0 }]
   },
 
   // Proof the level can be won; replayed by tests/test_levels.gd
@@ -61,12 +86,14 @@ corner.
    its id to a chapter's `levels` in `data/chapters.json` (a new topic
    gets a new chapter with an animated intro; see
    [architecture.md](architecture.md#story-chapters-2-6)).
-2. Find a solution: by hand with `tools/try_solution.gd`, let
+2. Find a solution: by hand with `tools/try_solution.gd`, for swings with
+   `tools/pump_policy.gd` (pump in time, then hop; or `brake`), let
    `tools/autopilot.gd` fly through waypoints and print one, or let
    `tools/search_solution.gd` try random short push plans (best when Bob
    mostly coasts: launches, bounces, orbits). Then check how forgiving
-   the level is by replaying a few near-miss variants of the solution:
-   a window of a few tenths of a second is about right for a phone.
+   the level is by replaying a few near-miss variants of the solution
+   (`tools/sweep_timing.gd` shifts one segment and prints the winning
+   window): at least 0.4 s is about right for a phone.
 3. Run the tests. They check the level is valid, winnable with its
    solution, and not won by doing nothing.
 4. Keep the spec's key constraint (§13): the level should only introduce a

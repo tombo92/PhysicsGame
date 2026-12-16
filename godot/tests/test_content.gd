@@ -35,13 +35,40 @@ const LEVEL_KEYS := {
 		"hazards",
 		"force_zones",
 		"wells",
+		"cups",
+		"clocks",
+		"gates",
+		"ropes",
+		"ponds",
 		"goal",
 	],
-	"bob": ["position", "velocity", "mass"],
+	"bob": ["position", "velocity", "mass", "cup"],
 	"walls": ["rect", "restitution"],
 	"hazards": ["rect"],
 	"force_zones": ["rect", "field", "label"],
 	"wells": ["center", "strength", "core", "deadly", "label"],
+	"cups":
+	[
+		"type",
+		"anchor",
+		"base",
+		"axis",
+		"amplitude",
+		"period",
+		"phase",
+		"pivot",
+		"length",
+		"angle",
+		"angular_velocity",
+		"launch",
+		"damping",
+		"hop",
+		"label",
+	],
+	"clocks": ["pivot", "length", "amplitude", "phase"],
+	"ropes": ["x0", "x1", "y", "pulses", "standing", "label"],
+	"ponds": ["rect", "sources", "wavelength", "deadly_above", "speed"],
+	"gates": ["rect", "period", "open_at", "open_for"],
 	"goal": ["rect", "max_speed"],
 	"solution": ["push", "duration"],
 }
@@ -196,7 +223,7 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 	if goal is Dictionary:
 		out.append_array(_unknown(goal, "goal"))
 		out.append_array(_shape(goal, "rect", 4, "goal"))
-	for list in ["walls", "hazards", "force_zones", "wells"]:
+	for list in ["walls", "hazards", "force_zones", "wells", "cups", "clocks", "gates", "ropes", "ponds"]:
 		for item: Variant in world.get(list, []):
 			if not item is Dictionary:
 				out.append("%s: every entry must be an object" % list)
@@ -205,6 +232,8 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 			out.append_array(_shape(item, "rect", 4, list))
 			out.append_array(_shape(item, "field", 2, list))
 			out.append_array(_shape(item, "center", 2, list))
+			for vec in ["anchor", "base", "axis", "pivot"]:
+				out.append_array(_shape(item, vec, 2, list))
 	for step: Variant in d.get("solution", []):
 		if not step is Dictionary:
 			out.append("solution: every step must be an object")

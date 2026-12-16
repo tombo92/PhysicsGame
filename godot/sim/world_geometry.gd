@@ -21,6 +21,12 @@ var force_zones: Array[Dictionary] = []
 ## The pull falls off with the square of the distance, like real gravity,
 ## and is capped inside `core` so it never becomes infinite.
 var wells: Array[Dictionary] = []
+## Ponds (chapter 6): two coherent wave sources fill `rect` with ripples.
+## Each entry: {rect: Rect2, sources: Array[Vector2], wavelength: float,
+## deadly_above: float}. Where the time-averaged wave is stronger than
+## `deadly_above` (0..1) the water is a hazard: the ripples themselves
+## flicker, their average does not, so the calm lines hold still.
+var ponds: Array[Dictionary] = []
 var goal := Rect2()
 ## Bob only counts as arrived if he is this slow inside the goal. < 0 = any speed.
 var goal_max_speed := -1.0
@@ -45,9 +51,23 @@ static func well_field(well: Dictionary, point: Vector2) -> Vector2:
 	return to / r * float(well.strength) / (rr * rr)
 
 
+## Time-averaged strength of a pond's waves at a point, 0 (calm) .. 1.
+## Two equal sources in step: cos^2(pi * (r1 - r2) / wavelength).
+static func pond_intensity(pond: Dictionary, point: Vector2) -> float:
+	var src: Array = pond.sources
+	if src.size() < 2:
+		return 1.0
+	var d := point.distance_to(src[0]) - point.distance_to(src[1])
+	var c := cos(PI * d / float(pond.wavelength))
+	return c * c
+
+
 func in_hazard(point: Vector2) -> bool:
 	for h in hazards:
 		if h.has_point(point):
+			return true
+	for pond in ponds:
+		if (pond.rect as Rect2).has_point(point) and pond_intensity(pond, point) > float(pond.deadly_above):
 			return true
 	for well in wells:
 		if well.get("deadly", false) and point.distance_to(well.center) < float(well.core):

@@ -325,11 +325,78 @@ def track_ch4_fields():
                   delay={"time": beat * 0.75, "feedback": 0.45, "insts": {"bell"}})
 
 
+def track_ch5_osc():
+    """Bob Wobbles: a swaying 3/4 waltz, oom-pah-pah plucks under a kalimba that swings
+    up and back like a pendulum. 108 bpm, G major."""
+    bpm = 108
+    beat = 60.0 / bpm
+    prog = [chord("G2 B2 D3"), chord("E2 G2 B2"), chord("C3 E3 G3"), chord("D3 F#3 A3")]
+    ev = []
+    bars = 24
+    for bar in range(bars):
+        ch = prog[(bar // 2) % 4]
+        b0 = bar * 3
+        ev.append((b0 * beat, 1.6 * beat, ch[0] - 12, "bass", 0.55))
+        for k in (1, 2):
+            for m in ch[1:]:
+                ev.append(((b0 + k) * beat, 0.5 * beat, m + 12, "pluck", 0.16))
+        if bar % 4 == 0:
+            for m in ch:
+                ev.append((b0 * beat, 12 * beat - 0.2, m + 12, "pad", 0.32))
+    # A swing: up three steps, hang at the top, back down. Twice, the second wider.
+    swing = [(0, "D5", 1), (1, "G5", 1), (2, "B5", 2), (4, "A5", 1), (5, "F#5", 1), (6, "D5", 2),
+             (9, "E5", 1), (10, "G5", 1), (11, "C6", 2), (13, "B5", 1), (14, "G5", 1), (15, "E5", 2),
+             (18, "D5", 1), (19, "F#5", 1), (20, "A5", 2), (22, "G5", 1), (23, "E5", 1), (24, "F#5", 1),
+             (25, "D5", 1), (26, "B4", 1), (27, "C5", 1), (28, "D5", 3)]
+    for rep in range(2):
+        off = rep * 36
+        for b, n, d in swing:
+            m = midi(n) + (12 if rep == 1 and b in (2, 11, 20) else 0)
+            ev.append(((off + b) * beat, d * beat, m, "kalimba", 0.36))
+    for b in range(bars * 3):
+        if b % 3 == 0:
+            ev.append(((b + 1.5) * beat, 0.1, 0, "shaker", 0.12))
+    return render(ev, bars * 3 * beat, {"pad": 0.6, "kalimba": 0.55, "pluck": 0.35, "bass": 0.1, "shaker": 0.2}, 2.6,
+                  delay={"time": beat * 1.5, "feedback": 0.3, "insts": {"kalimba"}})
+
+
+def track_ch6_waves():
+    """Making Waves: rolling and tidal. Arpeggios run up and back like pulses on a rope,
+    two kalimba voices answer each other from both ends. 92 bpm, E minor in 6/8 feel."""
+    bpm = 92
+    beat = 60.0 / bpm
+    prog = [chord("E2 B2 G3"), chord("C3 G3 E4"), chord("G2 D3 B3"), chord("D3 A3 F#4")]
+    ev = []
+    bars = 16
+    for bar in range(bars):
+        ch = prog[bar % 4]
+        b0 = bar * 4
+        ev.append((b0 * beat, 3.8 * beat, ch[0] - 12, "bass", 0.5))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.1, m + 12, "pad", 0.3))
+        # A pulse travelling along: up the chord and back, in triplets.
+        tones = [ch[0], ch[1], ch[2], ch[0] + 12, ch[2], ch[1]]
+        for k, m in enumerate(tones * 2):
+            ev.append(((b0 + k * (2 / 3)) * beat, 0.6 * beat, m + 24, "bell", 0.1 + 0.04 * (k % 6 == 3)))
+    call = [(0, "B4", 1.5), (1.5, "E5", 1.5), (3, "G5", 2)]
+    answer = [(0, "F#5", 1.5), (1.5, "D5", 1.5), (3, "B4", 2)]
+    for rep in range(4):
+        off = rep * 16
+        for b, n, d in call:
+            ev.append(((off + b) * beat, d * beat, midi(n), "kalimba", 0.34))
+        for b, n, d in answer:
+            ev.append(((off + 8 + b) * beat, d * beat, midi(n) - (12 if rep % 2 else 0), "kalimba", 0.3))
+    return render(ev, bars * 4 * beat, {"pad": 0.8, "bell": 0.6, "kalimba": 0.6, "bass": 0.1}, 3.0,
+                  delay={"time": beat * (2 / 3), "feedback": 0.4, "insts": {"bell", "kalimba"}})
+
+
 TRACKS = {
     "ch1_line": track_ch1_line,
     "ch2_up": track_ch2_up,
     "ch3_energy": track_ch3_energy,
     "ch4_fields": track_ch4_fields,
+    "ch5_osc": track_ch5_osc,
+    "ch6_waves": track_ch6_waves,
 }
 
 

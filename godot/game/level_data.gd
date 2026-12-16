@@ -97,6 +97,17 @@ func build_world() -> WorldGeometry:
 			"deadly": bool(well.get("deadly", false)),
 			"label": str(well.get("label", "")),
 		})
+	for pond in world_def.get("ponds", []):
+		var sources: Array[Vector2] = []
+		for c in pond.get("sources", []):
+			sources.append(_vec(c))
+		w.ponds.append({
+			"rect": _rect(pond.get("rect")),
+			"sources": sources,
+			"wavelength": maxf(0.2, float(pond.get("wavelength", 2.0))),
+			"deadly_above": float(pond.get("deadly_above", 0.5)),
+			"speed": float(pond.get("speed", 2.0)),
+		})
 	var goal: Dictionary = world_def.get("goal", {})
 	w.goal = _rect(goal.get("rect"))
 	w.goal_max_speed = float(goal.get("max_speed", -1.0))

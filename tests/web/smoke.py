@@ -4,6 +4,7 @@
     pip install -r tests/web/requirements.txt && python -m playwright install chromium
     python3 tests/web/smoke.py                 # web/ through router.py, live CSP
     python3 tests/web/smoke.py --url https://tombra.ddns.net   # after a deploy
+    (set HOMESERVER_SMOKE_TOKEN in CI so the live WAF does not rate-limit the runner)
 
 Local mode serves the committed web/ build through this repo's router.py
 with the homeserver's real Content-Security-Policy (homeserver_csp.txt),
@@ -25,6 +26,7 @@ What the menu looks like inside the canvas is checked in Godot itself
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import socket
 import sys
@@ -120,6 +122,12 @@ def check_viewport(browser, base: str, name: str, viewport: dict, shots: Path, l
     if live:
         host = re.sub(r"^https?://", "", base).split("/")[0].split(":")[0]
         context.add_cookies([{"name": "sec_consent", "value": "1", "domain": host, "path": "/"}])
+        # The homeserver's smoke token (CI secret): its WAF otherwise answers
+        # 429 to a CI runner IP that an earlier job's attack tests got banned.
+        # The page only talks to its own origin, so the header goes nowhere else.
+        token = os.environ.get("HOMESERVER_SMOKE_TOKEN", "")
+        if token:
+            context.set_extra_http_headers({"X-Smoke-Token": token})
     context.add_init_script(INIT_SCRIPT)
     page = context.new_page()
     errors: list[str] = []

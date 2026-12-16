@@ -1,0 +1,124 @@
+{
+  "id": "osc_02",
+  "domain": "wave",
+  "title": "Swing Set",
+  "dimensions": 2,
+  "objectives": [
+    "swing high enough to hop to the flag"
+  ],
+  "concepts": [
+    "oscillation",
+    "resonance"
+  ],
+  "math_unlock": [
+    "rhythm"
+  ],
+  "physics_unlock": [
+    "resonance"
+  ],
+  "modules": [
+    "mechanics",
+    "wave"
+  ],
+  "story": {
+    "intro": [
+      "A swing. Bob's push is tiny and the flag is far. One big shove won't do it.",
+      "Bob remembers the bouncy floor: push the way you're already going, a little, every time."
+    ],
+    "hint": "Push left while the swing goes left, right while it goes right. When it's swinging high on the flag side, push up to hop off.",
+    "win": "Tiny pushes in time with the swing add up to a huge swing. That's resonance. Bob now suspects every swing set of plotting something.",
+    "fail_hazard": "Bob let go at a bad moment. The swing is unbothered. Again!"
+  },
+  "rules": {
+    "push_force": 1.2,
+    "fuel": -1,
+    "time_limit": 0
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      14
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        9,
+        6
+      ],
+      "cup": 0
+    },
+    "cups": [
+      {
+        "type": "pendulum",
+        "pivot": [
+          9,
+          10
+        ],
+        "length": 4,
+        "angle": 0,
+        "launch": 2
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          0.6
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        12.6,
+        8.2,
+        2.6,
+        2.4
+      ]
+    }
+  },
+  "solution": [
+    {
+      "duration": 2.52,
+      "push": [
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 2.52,
+      "push": [
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 1.7,
+      "push": [
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.2,
+      "push": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.3,
+      "push": [
+        0.0,
+        1.0
+      ]
+    }
+  ]
+}

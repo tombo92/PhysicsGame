@@ -63,6 +63,18 @@ implemented yet fails validation with a readable message.
   acceleration pointing into it, so the acceleration arrow reads 0 when
   Bob sits on the floor instead of showing gravity.
 
+## Oscillations (chapter 5)
+
+`WaveModule` (`sim/modules/wave_module.gd`, domain id `wave`) sits above
+mechanics. It owns cups (spring or pendulum oscillators Bob rides), clocks
+(pendulums that only tick) and gates (walls open once per period). While
+Bob rides a cup the module pins him to it after mechanics has integrated;
+the sideways part of his push drives the cup, an up push held 0.15 s hops
+him out. Both oscillators are linear, so periods do not depend on
+amplitude and recorded solutions replay exactly. The view reads
+`release_serial`, `clock_serial` and `cup_serial` to play hop and tick
+sounds. Chapter 6 (waves) adds ropes (analytic pulses and standing waves Bob stands on; they only lift him) to the module, and ponds to `WorldGeometry` (a static, time-averaged interference hazard; the view animates the ripples).
+
 ## Levels (§11)
 
 Levels are JSON, listed in play order in `levels/index.json`; the format

@@ -1,0 +1,156 @@
+{
+  "id": "osc_04",
+  "domain": "wave",
+  "title": "Same Beat",
+  "dimensions": 2,
+  "objectives": [
+    "swing wide and hop through the gate"
+  ],
+  "concepts": [
+    "oscillation",
+    "period"
+  ],
+  "math_unlock": [
+    "periodic_functions"
+  ],
+  "physics_unlock": [
+    "isochronism"
+  ],
+  "modules": [
+    "mechanics",
+    "wave"
+  ],
+  "story": {
+    "intro": [
+      "A little clock pendulum ticks next to Bob's swing. Same rope length, much smaller swing. They tick together.",
+      "The gate opens on the clock's beat. Bob has to swing a lot wider to reach the flag. Surely that will ruin the rhythm."
+    ],
+    "hint": "Pump the swing wide, keep listening: Bob's tick and the clock's tick stay together. Hop up on the swing towards the gate.",
+    "win": "A wide swing and a tiny one take exactly the same time. The period only depends on the rope's length, not on how far you swing. Bob is unreasonably happy about this.",
+    "fail_hazard": "The gate was shut or the swing too small. The clock keeps ticking. Again!"
+  },
+  "rules": {
+    "push_force": 1.2,
+    "fuel": -1,
+    "time_limit": 0
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      14
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        9,
+        6
+      ],
+      "cup": 0
+    },
+    "cups": [
+      {
+        "type": "pendulum",
+        "pivot": [
+          9,
+          10
+        ],
+        "length": 4,
+        "angle": 0,
+        "angular_velocity": 15,
+        "launch": 2
+      }
+    ],
+    "clocks": [
+      {
+        "pivot": [
+          3.5,
+          10
+        ],
+        "length": 4,
+        "amplitude": 8,
+        "phase": 0
+      }
+    ],
+    "gates": [
+      {
+        "rect": [
+          13.6,
+          3,
+          0.6,
+          11
+        ],
+        "period": 5.13,
+        "open_at": 0.9,
+        "open_for": 1.3
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          0.6
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        15.5,
+        6.5,
+        3,
+        3
+      ]
+    }
+  },
+  "solution": [
+    {
+      "duration": 1.86,
+      "push": [
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 2.52,
+      "push": [
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 1.32,
+      "push": [
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.05,
+      "push": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.15,
+      "push": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "duration": 1.12,
+      "push": [
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}
