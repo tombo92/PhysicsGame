@@ -1,0 +1,96 @@
+{
+  "id": "mech_12",
+  "domain": "mechanics",
+  "title": "Pump It Up",
+  "dimensions": 2,
+  "objectives": [
+    "bounce up to the flag"
+  ],
+  "concepts": [
+    "energy",
+    "work"
+  ],
+  "math_unlock": [
+    "calculus"
+  ],
+  "physics_unlock": [
+    "work"
+  ],
+  "modules": [
+    "mechanics"
+  ],
+  "story": {
+    "intro": [
+      "The floor here is perfectly bouncy, so Bob bounces forever at the same height. Forever is long.",
+      "The flag hangs far too high. Bob's push is far too weak to lift him. Bob has a plan anyway."
+    ],
+    "hint": "Push the same way Bob is already moving: up on the way up, down on the way down. Each push adds a little energy and every bounce gets higher.",
+    "win": "Force times the distance it pushes along is energy added. Bob added it bit by bit, bounce by bounce. A mathematician would write ∫F dx and look smug.",
+    "fail_time": "Bob is out of bounce time. Again!"
+  },
+  "rules": {
+    "push_force": 2,
+    "fuel": 6,
+    "time_limit": 45
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      28,
+      16
+    ],
+    "gravity": [
+      0,
+      -3
+    ],
+    "bob": {
+      "position": [
+        12,
+        3
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          28,
+          0.5
+        ],
+        "restitution": 1.0
+      }
+    ],
+    "goal": {
+      "rect": [
+        10.5,
+        11,
+        3,
+        2.5
+      ]
+    }
+  },
+  "solution": [
+    {
+      "duration": 0.05,
+      "push": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.95,
+      "push": [
+        0.0,
+        -1.0
+      ]
+    },
+    {
+      "duration": 3.25,
+      "push": [
+        0.0,
+        1.0
+      ]
+    }
+  ]
+}

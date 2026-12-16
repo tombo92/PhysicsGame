@@ -1,0 +1,103 @@
+{
+  "id": "field_02",
+  "domain": "mechanics",
+  "title": "Something Heavy",
+  "dimensions": 2,
+  "objectives": [
+    "get round the wall to the flag"
+  ],
+  "concepts": [
+    "fields",
+    "gravity"
+  ],
+  "math_unlock": [
+    "inverse_square"
+  ],
+  "physics_unlock": [
+    "fields"
+  ],
+  "modules": [
+    "mechanics"
+  ],
+  "story": {
+    "intro": [
+      "There is something very small and very heavy floating out there. It pulls on Bob from across the room.",
+      "The closer Bob gets, the harder it pulls. Touching it would be a terrible idea."
+    ],
+    "hint": "Don't aim at the flag. Aim past the heavy thing and let it bend your path back round.",
+    "win": "Its pull reached everywhere, getting weaker with the square of the distance. Bob no longer needs to touch things to be pushed around by them.",
+    "fail_hazard": "Bob touched the heavy thing. It was, as promised, a terrible idea. Again!",
+    "fail_time": "Bob is still circling. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 1.0,
+    "time_limit": 30
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      28,
+      16
+    ],
+    "bounds_restitution": 0.4,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        3,
+        3
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          7,
+          11,
+          1.2
+        ],
+        "restitution": 0.3
+      }
+    ],
+    "wells": [
+      {
+        "center": [
+          17,
+          8
+        ],
+        "strength": 30,
+        "core": 0.8,
+        "deadly": true,
+        "label": "something heavy"
+      }
+    ],
+    "goal": {
+      "rect": [
+        1,
+        10,
+        3,
+        3
+      ]
+    }
+  },
+  "solution": [
+    {
+      "duration": 0.4,
+      "push": [
+        0.71,
+        -0.71
+      ]
+    },
+    {
+      "duration": 3.8,
+      "push": [
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

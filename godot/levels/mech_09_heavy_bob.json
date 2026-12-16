@@ -1,0 +1,87 @@
+{
+  "id": "mech_09",
+  "domain": "mechanics",
+  "title": "Heavy Bob",
+  "dimensions": 1,
+  "objectives": [
+    "stop Bob inside the green zone"
+  ],
+  "concepts": [
+    "inertia",
+    "force"
+  ],
+  "math_unlock": [
+    "division"
+  ],
+  "physics_unlock": [
+    "inertia"
+  ],
+  "modules": [
+    "mechanics"
+  ],
+  "story": {
+    "intro": [
+      "Bob found a sandwich in the void and ate it. It was a neutron-star sandwich.",
+      "Bob now weighs as much as four Bobs. The push feels the same. Bob does not."
+    ],
+    "hint": "Same push, four times the mass, a quarter of the acceleration. Start braking much earlier than feels right.",
+    "win": "Push divided by mass gives acceleration. Bob is heavier, so every push counts for less. Bob calls this 'inertia' and blames the sandwich.",
+    "fail_time": "Bob is still rolling somewhere. Heavy things are stubborn. Again!"
+  },
+  "rules": {
+    "push_force": 4,
+    "time_limit": 30
+  },
+  "world": {
+    "bounds": [
+      0,
+      -1,
+      30,
+      2
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        2,
+        0
+      ],
+      "mass": 4
+    },
+    "goal": {
+      "rect": [
+        21,
+        -1,
+        3,
+        2
+      ],
+      "max_speed": 0.6
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 3
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 3.83
+    },
+    {
+      "push": [
+        -1,
+        0
+      ],
+      "duration": 3
+    }
+  ]
+}

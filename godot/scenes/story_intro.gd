@@ -12,7 +12,9 @@ extends Control
 signal finished
 
 const SCENES: Array[String] = ["void", "spark", "wake", "line", "nudge", "flag",
-	"bored", "up", "fall", "spikes", "arc"]
+	"bored", "up", "fall", "spikes", "arc",
+	"sandwich", "heavy", "cannon", "bounce", "budget",
+	"flow", "well", "orbit", "tug", "feel"]
 const TYPE_SPEED := 42.0  # characters per second
 const TITLE_SECONDS := 2.2
 
@@ -449,3 +451,228 @@ func _scene_arc(c: Vector2, u: float, t: float) -> void:
 	var p: Vector2 = pos_at.call(e)
 	var ahead: Vector2 = pos_at.call(minf(e + 0.02, 1.0)) - p
 	_bob(p, u, ahead, "happy" if k >= 1.0 else "wow", ahead.normalized() * 0.15 if k < 1.0 else Vector2.ZERO)
+
+
+# ── Chapter 3: energy ───────────────────────────────────────────────────
+
+func _floor(c: Vector2, u: float, y: float, half: float) -> void:
+	_stage.draw_rect(Rect2(Vector2(c.x - half, y), Vector2(half * 2.0, u * 0.5)), Palette.WALL)
+	_stage.draw_line(Vector2(c.x - half, y), Vector2(c.x + half, y), Palette.WALL_TOP, 4.0)
+
+
+func _sandwich(p: Vector2, u: float, bite: float) -> void:
+	# Two slices and a glowing, extremely dense filling.
+	var w := u * 1.1
+	UiKit.draw_glow(_stage, p, u * 1.4, Color(Palette.FIELD, 0.25))
+	_stage.draw_rect(Rect2(p + Vector2(-w * 0.5, -u * 0.32), Vector2(w * (1.0 - bite), u * 0.18)), Color("e8c48a"))
+	_stage.draw_rect(Rect2(p + Vector2(-w * 0.5, -u * 0.12), Vector2(w * (1.0 - bite), u * 0.12)), Palette.FIELD)
+	_stage.draw_rect(Rect2(p + Vector2(-w * 0.5, 0.02 * u), Vector2(w * (1.0 - bite), u * 0.18)), Color("e8c48a"))
+
+
+func _scene_sandwich(c: Vector2, u: float, t: float) -> void:
+	var drift := c + Vector2(u * (2.6 - minf(t, 1.8) * 1.2), sin(t * 2.0) * u * 0.2 - u * 0.2)
+	var bite := clampf((t - 2.0) / 0.6, 0.0, 1.0)
+	if bite < 1.0:
+		_sandwich(drift, u, bite)
+	var mood := "wow" if t > 0.6 and t < 2.0 else ("happy" if t >= 2.6 else "normal")
+	var chew := Vector2(0.08 * sin(t * 18.0), 0) if t > 2.0 and t < 2.8 else Vector2.ZERO
+	_bob(c - Vector2(u * 0.6, 0), u, Vector2.RIGHT, mood, chew)
+
+
+func _scene_heavy(c: Vector2, u: float, t: float) -> void:
+	var half := _stage.size.x * 0.44
+	_rail(c, half)
+	# The push arrow is the same size as before; Bob barely notices it.
+	var x := u * 0.25 * maxf(0.0, t - 0.8) * maxf(0.0, t - 0.8)
+	var p := c - Vector2(u * 1.5 - x, 0)
+	if t > 0.4:
+		UiKit.draw_arrow(_stage, p - Vector2(u * 2.4, 0), p - Vector2(u * 0.9, 0), Palette.ACCELERATION, 5.0)
+	UiKit.draw_glow(_stage, p, u * 1.6, Color(Palette.FIELD, 0.2))
+	UiKit.draw_bob(_stage, p, u * 0.75, Vector2.LEFT, Vector2(0, -0.12), "sleep" if fmod(t, 2.4) > 1.8 else "normal")
+	_text(p - Vector2(0, u * 1.2), "×4", int(u * 0.55), Palette.FIELD)
+	_text(c + Vector2(u * 2.6, -u * 1.3), "a = F / m", int(u * 0.5), Color(Palette.TEXT_DIM, clampf(t - 1.5, 0.0, 1.0)))
+
+
+func _scene_cannon(c: Vector2, u: float, t: float) -> void:
+	var floor_y := c.y + u * 2.0
+	var half := _stage.size.x * 0.42
+	_floor(c, u, floor_y, half)
+	var mouth := Vector2(c.x - half * 0.8, floor_y - u * 0.7)
+	var dir := Vector2(1, -1.2).normalized()
+	# The cannon: a fat tube with a wheel.
+	var back := mouth - dir * u * 1.5
+	_stage.draw_line(back, mouth, Palette.WALL_EDGE, u * 0.75)
+	_stage.draw_circle(back + Vector2(0, u * 0.35), u * 0.4, Palette.WALL_TOP)
+	var tt := fmod(t, 3.2) - 0.5
+	if tt < 0.0:
+		return
+	if tt < 0.25:
+		UiKit.draw_glow(_stage, mouth + dir * u * 0.4, u * 1.5 * (1.0 - tt / 0.25), Color(Palette.ACCENT, 0.6))
+	# A parabola: constant sideways speed, steady downward pull.
+	var vx := u * 3.2
+	var vy := -u * 5.2
+	var g := u * 6.0
+	var pts := PackedVector2Array()
+	var land := (-vy + sqrt(vy * vy + 2.0 * g * (floor_y - u * 0.55 - mouth.y))) / g
+	var k := minf(tt, land)
+	for i in 30:
+		var q := k * i / 29.0
+		pts.append(mouth + Vector2(vx * q, vy * q + 0.5 * g * q * q))
+	if pts.size() > 1:
+		_stage.draw_polyline(pts, Color(Palette.TRAIL, 0.5), 3.0, true)
+	var p: Vector2 = pts[pts.size() - 1]
+	var vel := Vector2(vx, vy + g * k)
+	_bob(p, u, vel.normalized(), "wow" if tt < land else "dead", vel.normalized() * 0.12 if tt < land else Vector2.ZERO)
+
+
+func _scene_bounce(c: Vector2, u: float, t: float) -> void:
+	var floor_y := c.y + u * 2.2
+	var half := u * 1.6
+	# A springy pad: zig-zag spring under a bright top.
+	var pad := Rect2(Vector2(c.x - half, floor_y - u * 0.3), Vector2(half * 2.0, u * 0.3))
+	var period := 1.6
+	var ph := fmod(t, period) / period
+	var y := 4.0 * ph * (1.0 - ph)  # 0 at the pad, 1 at the top
+	var squish := clampf(0.06 - absf(ph - 0.0) , 0.0, 0.06) + clampf(ph - 0.94, 0.0, 0.06)
+	_stage.draw_rect(pad, Palette.WALL_TOP)
+	_stage.draw_line(pad.position, pad.position + Vector2(pad.size.x, 0), Palette.GOAL, 4.0)
+	var top_y := floor_y - u * 0.3 - u * 0.55 - u * 3.4
+	# The height Bob started from, and the height he always comes back to.
+	var x := c.x + half + u * 0.8
+	while x < c.x + half + u * 3.6:
+		_stage.draw_line(Vector2(x, top_y), Vector2(x + 8, top_y), Color(Palette.TEXT_DIM, 0.7), 2.0)
+		x += 16.0
+	_text(Vector2(c.x + half + u * 2.2, top_y - u * 0.25), "same height", int(u * 0.38), Palette.TEXT_DIM)
+	var p := Vector2(c.x, floor_y - u * 0.3 - u * 0.55 - y * u * 3.4)
+	_bob(p, u, Vector2.DOWN if ph > 0.5 else Vector2.UP, "happy" if y > 0.8 else "wow", Vector2(0, -1) * squish * 4.0)
+
+
+func _scene_budget(c: Vector2, u: float, t: float) -> void:
+	# A swing between height and speed: one bar, two colours, constant length.
+	var floor_y := c.y + u * 2.0
+	var half := _stage.size.x * 0.36
+	var ph := 0.5 + 0.5 * sin(t * 2.0)  # 1 = at the top, 0 = at the bottom
+	var x := c.x - u * 2.2 + cos(t * 2.0) * u * 1.6
+	var p := Vector2(x, floor_y - u * 0.6 - ph * u * 2.8)
+	var path := PackedVector2Array()
+	for i in 41:
+		var a := -PI * 0.5 + PI * i / 40.0
+		path.append(Vector2(c.x - u * 2.2 + sin(a) * u * 1.6, floor_y - u * 0.6 - (0.5 - 0.5 * cos(a * 2.0)) * 0.0 - u * 2.8 * (sin(a) * sin(a))))
+	_stage.draw_polyline(path, Color(Palette.TRAIL, 0.25), 3.0, true)
+	_bob(p, u * 0.8, Vector2.RIGHT, "happy")
+	var bar := Rect2(Vector2(c.x + u * 0.8, floor_y - u * 3.4), Vector2(u * 0.9, u * 3.2))
+	var h := bar.size.y * ph
+	_stage.draw_rect(Rect2(bar.position + Vector2(0, bar.size.y - h), Vector2(bar.size.x, h)), Color(Palette.FIELD, 0.85))
+	_stage.draw_rect(Rect2(bar.position, Vector2(bar.size.x, bar.size.y - h)), Color(Palette.VELOCITY, 0.85))
+	_stage.draw_rect(bar, Palette.TEXT_DIM, false, 2.0)
+	var lx := bar.end.x + u * 1.3
+	_text(Vector2(lx, bar.position.y + u * 0.4), "speed", int(u * 0.42), Palette.VELOCITY)
+	_text(Vector2(lx, bar.end.y - u * 0.1), "height", int(u * 0.42), Palette.FIELD)
+
+
+# ── Chapter 4: fields ───────────────────────────────────────────────────
+
+func _field_arrow(p: Vector2, v: Vector2, u: float, alpha: float) -> void:
+	if v.length() < 0.01:
+		return
+	var d := v.normalized()
+	var n := Vector2(-d.y, d.x)
+	var len := u * 0.35 * clampf(v.length(), 0.3, 1.4)
+	_stage.draw_line(p - d * len, p + d * len, Color(Palette.FIELD, 0.5 * alpha), 2.0, true)
+	_stage.draw_polyline(PackedVector2Array([p + d * len - d * 6 + n * 5, p + d * len, p + d * len - d * 6 - n * 5]), Color(Palette.FIELD, 0.7 * alpha), 2.0, true)
+
+
+func _scene_flow(c: Vector2, u: float, t: float) -> void:
+	# A swirling vector field; Bob drifts along with it.
+	var s := _stage.size
+	var a := clampf(t / 0.8, 0.0, 1.0)
+	var step := u * 1.2
+	var y := step * 0.5
+	while y < s.y:
+		var x := step * 0.5
+		while x < s.x:
+			var q := Vector2(x, y) - c
+			_field_arrow(Vector2(x, y), Vector2(-q.y, q.x).normalized() * (0.6 + 0.6 * sin(q.length() / u)), u, a)
+			x += step
+		y += step
+	var ang := t * 0.7
+	var p := c + Vector2.from_angle(ang) * u * 2.6
+	_bob(p, u, Vector2.from_angle(ang + PI * 0.5), "wow")
+
+
+func _heavy_thing(p: Vector2, u: float, t: float) -> void:
+	UiKit.draw_glow(_stage, p, u * 2.4, Color(Palette.FIELD, 0.22 + 0.06 * sin(t * 3.0)))
+	for i in 3:
+		var k := fposmod(t * 0.5 + i / 3.0, 1.0)
+		_stage.draw_arc(p, u * (2.4 - 2.0 * k), 0, TAU, 48, Color(Palette.FIELD, 0.35 * k), 2.0, true)
+	_stage.draw_circle(p, u * 0.42, Color("05060b"))
+	_stage.draw_arc(p, u * 0.42, 0, TAU, 32, Color(Palette.FIELD, 0.9), 2.5, true)
+
+
+func _scene_well(c: Vector2, u: float, t: float) -> void:
+	var w := c + Vector2(u * 1.6, 0)
+	var a := clampf(t / 0.8, 0.0, 1.0)
+	for i in 12:
+		var dir := Vector2.from_angle(TAU * i / 12.0)
+		for r in [1.6, 2.6]:
+			_field_arrow(w + dir * u * r, -dir * (1.6 / r), u, a)
+	_heavy_thing(w, u, t)
+	var p := c - Vector2(u * 2.8, 0) + Vector2(sin(t * 1.3) * u * 0.15 + minf(t, 2.0) * u * 0.15, 0)
+	_bob(p, u, Vector2.RIGHT, "wow" if t > 1.0 else "normal", Vector2(0.1, 0) if t > 1.0 else Vector2.ZERO)
+
+
+func _scene_orbit(c: Vector2, u: float, t: float) -> void:
+	_heavy_thing(c, u * 0.8, t)
+	var r := u * 2.6
+	_stage.draw_arc(c, r, 0, TAU, 64, Color(Palette.TRAIL, 0.12), 2.0, true)
+	var ang := -PI * 0.5 + t * 1.4
+	var p := c + Vector2.from_angle(ang) * r
+	var tangent := Vector2.from_angle(ang + PI * 0.5)
+	# Trail: the last bit of the orbit.
+	var pts := PackedVector2Array()
+	for i in 16:
+		pts.append(c + Vector2.from_angle(ang - 1.2 + 1.2 * i / 15.0) * r)
+	_stage.draw_polyline(pts, Color(Palette.TRAIL, 0.5), 3.0, true)
+	UiKit.draw_arrow(_stage, p + tangent * u * 0.6, p + tangent * u * 1.6, Palette.VELOCITY, 4.0)
+	UiKit.draw_arrow(_stage, p - (p - c).normalized() * u * 0.6, p - (p - c).normalized() * u * 1.4, Palette.ACCELERATION, 4.0)
+	_bob(p, u * 0.8, tangent, "happy")
+
+
+func _scene_tug(c: Vector2, u: float, t: float) -> void:
+	var l := c - Vector2(u * 3.2, 0)
+	var r := c + Vector2(u * 3.2, 0)
+	_heavy_thing(l, u * 0.8, t)
+	_heavy_thing(r, u * 0.8, t + 0.7)
+	var wob := sin(t * 2.2) * u * 0.25 * maxf(0.0, 1.0 - t / 3.0)
+	var p := c + Vector2(wob, 0)
+	var pull := u * (1.4 + wob / u)
+	UiKit.draw_arrow(_stage, p - Vector2(u * 0.6, 0), p - Vector2(u * 0.6 + pull, 0), Palette.ACCELERATION, 4.0)
+	UiKit.draw_arrow(_stage, p + Vector2(u * 0.6, 0), p + Vector2(u * 0.6 + u * 2.8 - pull, 0), Palette.ACCELERATION, 4.0)
+	_bob(p, u, Vector2.ZERO, "happy" if t > 2.5 else "wow")
+	if t > 2.5:
+		_text(p - Vector2(0, u * 1.1), "= 0", int(u * 0.6), Color(Palette.GOAL, clampf(t - 2.5, 0.0, 1.0)))
+
+
+func _scene_feel(c: Vector2, u: float, t: float) -> void:
+	# Every arrow of the field at once, and Bob in the middle of it, glowing.
+	var s := _stage.size
+	var w1 := c + Vector2(-u * 3.0, u * 0.6)
+	var w2 := c + Vector2(u * 3.4, -u * 0.8)
+	var a := clampf(t / 1.2, 0.0, 1.0)
+	var step := u * 1.1
+	var y := step * 0.5
+	while y < s.y:
+		var x := step * 0.5
+		while x < s.x:
+			var p := Vector2(x, y)
+			var f := Vector2.ZERO
+			for w in [w1, w2]:
+				var d: Vector2 = w - p
+				f += d.normalized() * u * u * 2.0 / maxf(d.length_squared(), u * u)
+			_field_arrow(p, f, u, a * (0.6 + 0.4 * sin(t * 3.0 + x * 0.02 + y * 0.03)))
+			x += step
+		y += step
+	_heavy_thing(w1, u * 0.6, t)
+	_heavy_thing(w2, u * 0.6, t + 1.0)
+	UiKit.draw_glow(_stage, c, u * (1.6 + 0.4 * sin(t * 4.0)), Color(Palette.BOB_GLOW, 0.35 * a))
+	_bob(c, u, Vector2.UP, "happy")
