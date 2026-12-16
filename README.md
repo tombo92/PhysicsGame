@@ -31,7 +31,8 @@ Two things live in this repo:
 - **The web build** in [`web/`](web) — the Godot game exported for
   browsers. The homeserver serves it at `/game/bob`. Rebuild it with
   `godot/tools/export_web.sh` whenever the game changes; CI fails if it
-  is out of date. The page needs `'wasm-unsafe-eval'` in its CSP, which
+  is out of date. It uses a slim engine build (`engine/`, see
+  `docs/architecture.md`), so the first load is ~3 MB. The page needs `'wasm-unsafe-eval'` in its CSP, which
   the homeserver grants to `/game/bob` only (its ADR-013).
 - **The browser intro** ("Meet Bob", below) — the original vanilla-JS
   preview covering position and velocity, now at `/game/bob/intro`.

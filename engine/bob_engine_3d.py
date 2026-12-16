@@ -1,0 +1,23 @@
+# SCons options for Bob's 3D web engine, used only by 3D chapters
+# (built by godot/tools/build_engine.sh 3d). Same as bob_engine.py, with 3D
+# rendering and the built-in 3D physics switched back on.
+threads = "no"
+production = "yes"
+deprecated = "no"
+disable_3d = "no"
+disable_physics_2d = "yes"
+disable_physics_3d = "no"
+disable_navigation_2d = "yes"
+disable_navigation_3d = "yes"
+disable_xr = "yes"
+disable_advanced_gui = "yes"
+accesskit = "no"
+brotli = "no"
+minizip = "no"
+modules_enabled_by_default = "no"
+module_gdscript_enabled = "yes"
+module_freetype_enabled = "yes"
+module_ogg_enabled = "yes"
+module_vorbis_enabled = "yes"
+module_text_server_fb_enabled = "yes"
+module_godot_physics_3d_enabled = "yes"

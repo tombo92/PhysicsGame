@@ -7,6 +7,7 @@ on:
     paths:
       - "godot/**"
       - "web/**"
+      - "engine/**"
       - ".github/workflows/godot.yml"
 
 env:
@@ -66,42 +67,31 @@ jobs:
           unzip -q /tmp/godot.zip -d ~/godot
           mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
 
-      - name: Cache web export templates
-        id: templates
-        uses: actions/cache@v4
-        with:
-          path: ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
-          key: godot-${{ env.GODOT_VERSION }}-web-templates
-
-      - name: Download web export templates
-        if: steps.templates.outputs.cache-hit != 'true'
-        run: |
-          # The .tpz holds every platform (~1.3 GB); keep only the web ones.
-          curl -sSfL -o /tmp/templates.tpz \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          unzip -q /tmp/templates.tpz 'templates/web_nothreads_*' 'templates/version.txt' -d /tmp/tpl
-          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
-          mkdir -p "$dest"
-          mv /tmp/tpl/templates/* "$dest/"
+      # The export uses Bob's own slim engine in engine/ (custom template in
+      # export_presets.cfg), so Godot's stock templates are not needed.
+      - name: Install brotli
+        run: sudo apt-get install -y -q brotli
 
       - name: Export and compare with the committed build
         run: |
           cp -r web /tmp/committed
           godot/tools/export_web.sh ~/godot/godot
           status=0
-          for f in web/* /tmp/committed/*; do
-            name=$(basename "$f")
-            [ -e "web/$name" ] && [ -e "/tmp/committed/$name" ] || { echo "::error::web/$name added or removed"; status=1; continue; }
-          done
-          for f in web/*; do
-            name=$(basename "$f")
-            [ -e "/tmp/committed/$name" ] || continue
-            if [ "$name" = bob.wasm.gz ]; then
-              cmp -s <(gunzip -c "$f") <(gunzip -c "/tmp/committed/$name") || { echo "::error::web/$name is out of date"; status=1; }
+          # Every file, including web/3d/ (the optional 3D engine variant).
+          (cd web && find . -type f | sort) > /tmp/now.txt
+          (cd /tmp/committed && find . -type f | sort) > /tmp/was.txt
+          diff -q /tmp/was.txt /tmp/now.txt >/dev/null || { echo "::error::web/ files added or removed"; diff /tmp/was.txt /tmp/now.txt || true; status=1; }
+          while read -r name; do
+            f="web/$name"; old="/tmp/committed/$name"
+            [ -f "$old" ] || continue
+            if [[ "$name" == *.gz ]]; then
+              cmp -s <(gunzip -c "$f") <(gunzip -c "$old") || { echo "::error::web/$name is out of date"; status=1; }
+            elif [[ "$name" == *.br ]]; then
+              cmp -s <(brotli -dc "$f") <(brotli -dc "$old") || { echo "::error::web/$name is out of date"; status=1; }
             else
-              cmp -s "$f" "/tmp/committed/$name" || { echo "::error::web/$name is out of date"; status=1; }
+              cmp -s "$f" "$old" || { echo "::error::web/$name is out of date"; status=1; }
             fi
-          done
+          done < /tmp/now.txt
           if [ "$status" != 0 ]; then
             echo "::error::Run godot/tools/export_web.sh and commit web/."
           fi
