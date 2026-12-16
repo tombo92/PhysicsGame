@@ -81,8 +81,10 @@ y up:
 - keyboard: arrows / WASD
 - gamepad: left stick or d-pad
 - mouse and touch: a floating joystick: press anywhere that is not a
-  button and drag. Touch arrives as emulated mouse events, so one code
-  path covers both and the GUI keeps working on phones.
+  button and drag; a full push is a 90 logical-pixel drag. Touch arrives
+  as emulated mouse events, so one code path covers both and the GUI keeps
+  working on phones. Until the first push a ghost finger shows the
+  gesture.
 
 Actions are registered in code (`_register_actions`), not in
 `project.godot`.
@@ -96,20 +98,71 @@ furthest stage whose requirements are met, in order. The MVP campaign
 takes Bob from Point Bob to Force-aware Bob. Progress is saved to
 `user://progress.json` (IndexedDB on the web).
 
+## Story chapters (§2, §6)
+
+`data/chapters.json` splits the levels into topics. Each chapter has a
+kicker ("Chapter 1 · Mechanics"), a title, its levels in order and an
+`intro`: a list of beats, each `{ "scene": "<id>", "text": "..." }`.
+`ChapterCatalog` reads it; `StoryIntro` plays it: a title card, then each
+beat's animated scene with its line typed out. Tap to hurry the text or
+go on, Skip to leave; beats also advance on their own after a reading
+pause. The intro plays before a chapter's first level the first time
+(remembered in `Settings`) and can be replayed from the menu ("Story").
+
+Scenes are drawn in code, one `_scene_<id>` function each in
+`scenes/story_intro.gd`, and listed in `StoryIntro.SCENES`. A new topic
+is data only unless it needs a new kind of scene. `tests/test_chapters.gd`
+checks that every level sits in exactly one chapter and every beat names
+a scene that exists.
+
 ## Visual language (§12)
 
-`Palette` keeps early worlds nearly monochrome on purpose: the only
-saturated colours are the mechanics perception layer (cyan velocity
-arrow, orange acceleration arrow, motion trail) and goal/danger cues.
-Colour is meant to arrive with the optics domain.
+Art direction: ink and moonlight. Bob lives in deep blue-black space (a
+gradient, a faint nebula, drifting dust, a vignette: `Backdrop`); he is
+the warm light source, and the only saturated colours are the mechanics
+perception layer (cyan velocity, amber acceleration, a light trail) and
+goal (mint) / danger (red) cues, which glow. Colour is still meant to
+arrive with the optics domain. `Palette` holds the colours.
+
+`UiKit` is the shared look: the Fredoka font (OFL, `assets/fonts/`,
+subset to Latin), the theme (rounded panels, a primary amber button, text
+links), soft glow textures, press "juice" on every button, and
+`draw_bob()`, which draws Bob with moods (normal, blink, happy, wow,
+sleep, dead) and squash and stretch. Icons are vector-drawn
+(`IconButton`), since the web build cannot fall back to system fonts.
+
+Feedback (`WorldView`): exhaust particles while pushing, a bump, wobble,
+small shake and sound on collisions, a burst and rings on a win, Bob
+popping into sparks on spikes. Particles and glows sit on an additive
+layer. `Sfx` synthesises every sound at startup (no audio files) and
+buzzes phones that support vibration; the menu's speaker button turns
+both off.
+
+## Screens and layout
+
+`Main` swaps screens with a short fade and keeps the UI readable on any
+display: the window's short side is always 520–800 logical pixels
+(about 1.4 logical pixels per CSS pixel on phones), so text and the
+60-pixel minimum touch targets have the same physical size everywhere.
+
+- Menu: one scrolling column in portrait; Bob on the left and the
+  chapters on the right on wide screens. A big Play/Continue button
+  starts the next unfinished level.
+- Level: in portrait the speed/acceleration chips sit under the top bar
+  and 2D levels suggest turning the phone; in landscape the chips move
+  into the top bar so the world gets the height. The result card goes
+  compact on short screens.
+- Native phone builds keep buttons out of notches and home indicators
+  (`UiKit.safe_insets`); browsers already keep the page inside the safe
+  area.
 
 ## Platforms (§3)
 
 - Renderer: Compatibility (OpenGL ES 3 / WebGL 2) on every platform, the
   only one that runs in browsers and the safest on older phones.
-- Stretch mode `canvas_items` + aspect `expand` at a 1280×720 base, so the
-  UI scales and the world view fits whatever space is left. Mobile is
-  locked to sensor landscape.
+- Stretch mode `canvas_items` + aspect `expand`; `Main` sets the base
+  size at runtime (see Screens and layout), and the world view fits
+  whatever space is left. Phones may use either orientation.
 - `export_presets.cfg` has Web (single-threaded, so no
   cross-origin-isolation headers are needed), Linux, Windows, macOS,
   Android and iOS. Every preset includes `*.json`, which Godot would
@@ -133,6 +186,9 @@ Dev helpers, all headless:
 ```sh
 # replay a level's solution, or one you pass in
 godot --headless --path godot -s tools/try_solution.gd -- levels/mech_02_brakes.json
+# screenshot a level (or the menu, or a chapter intro) at a phone size
+xvfb-run godot --path godot --resolution 844x390 -s tools/screenshot.gd -- 6 3 /tmp/level.png
+xvfb-run godot --path godot --resolution 390x844 -s tools/screenshot.gd -- intro1 2 /tmp/intro.png
 # fly through waypoints and print a solution + fuel used
 godot --headless --path godot -s tools/autopilot.gd -- levels/mech_07_spikes.json '[[16,11.5],[20,7],[2.5,2.5]]' 3
 ```

@@ -1,48 +1,122 @@
 extends Control
-## Entry point: swaps between the menu and level screens.
+## Entry point: swaps between the menu, story intros and level screens
+## with a soft fade, and keeps the UI a sensible size on any screen.
+
+## The window's short side, in logical pixels, is kept in this range: a
+## phone gets big readable text and thumb-sized buttons, a monitor does
+## not get a giant cartoon.
+const SHORT_SIDE_MIN := 520.0
+const SHORT_SIDE_MAX := 800.0
+## Logical pixels per CSS pixel (density-independent pixel) on small screens.
+const DENSITY := 1.4
+const FADE := 0.18
 
 var levels: Array[LevelData] = []
+var chapters: ChapterCatalog
 var _screen: Control
+var _fade: ColorRect
+var _busy := false
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	theme = _make_theme()
+	theme = UiKit.make_theme()
 	levels = LevelCatalog.load_all()
+	chapters = ChapterCatalog.load_default()
+	get_window().size_changed.connect(_fit_window)
+	_fit_window()
+	_fade = ColorRect.new()
+	_fade.color = Palette.BACKGROUND_BOTTOM
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade.z_index = 100
+	add_child(_fade)
 	show_menu()
+	# Fade in from the loading screen's colour.
+	create_tween().tween_property(_fade, "color:a", 0.0, 0.5)
+
+
+func _fit_window() -> void:
+	var win := Vector2(get_window().size)
+	if win.x <= 0.0 or win.y <= 0.0:
+		return
+	var dp := _pixels_per_dp()
+	var short := clampf(minf(win.x, win.y) / dp * DENSITY, SHORT_SIDE_MIN, SHORT_SIDE_MAX)
+	# A square base with aspect "expand": the short side is exactly `short`
+	# logical pixels, the long side gets whatever the screen has.
+	get_window().content_scale_size = Vector2i(int(short), int(short))
+
+
+static func _pixels_per_dp() -> float:
+	if OS.has_feature("web"):
+		return maxf(1.0, DisplayServer.screen_get_scale())  # devicePixelRatio
+	if OS.has_feature("mobile"):
+		return maxf(1.0, DisplayServer.screen_get_dpi() / 160.0)
+	return maxf(1.0, DisplayServer.screen_get_scale())
 
 
 func show_menu() -> void:
 	var menu := MainMenu.new()
 	menu.levels = levels
+	menu.chapters = chapters
 	menu.level_chosen.connect(func(i: int):
 		if i < 0:
-			show_menu()  # progress was reset; rebuild with locks
+			_swap(func(): show_menu())  # progress was reset; rebuild with locks
 		else:
-			play(i))
-	_swap(menu)
+			_swap(func(): play(i)))
+	menu.intro_chosen.connect(func(ch: Dictionary): _swap(func(): show_intro(ch, -1)))
+	_set_screen(menu)
 
 
-func play(index: int) -> void:
+## Start a level. The first level of a chapter opens with the chapter's
+## story intro the first time round (with_intro = false skips it).
+func play(index: int, with_intro := true) -> void:
+	var level := levels[index]
+	if with_intro and chapters.opens_chapter(level.id):
+		var ch := chapters.chapter_for(level.id)
+		if not Settings.has_seen(str(ch.get("id", ""))):
+			show_intro(ch, index)
+			return
 	var screen := LevelScreen.new()
-	screen.setup(levels[index], index + 1 < levels.size())
+	screen.setup(level, index + 1 < levels.size(), index)
 	screen.finished.connect(func(next: bool):
 		if next and index + 1 < levels.size():
-			play(index + 1)
+			_swap(func(): play(index + 1))
 		else:
-			show_menu())
-	_swap(screen)
+			_swap(func(): show_menu()))
+	_set_screen(screen)
 
 
-func _swap(screen: Control) -> void:
+## Play a chapter intro, then the level `then_play` (or the menu if -1).
+func show_intro(ch: Dictionary, then_play: int) -> void:
+	var intro := StoryIntro.new()
+	intro.chapter = ch
+	intro.finished.connect(func():
+		if then_play >= 0:
+			_swap(func(): play(then_play, false))
+		else:
+			_swap(func(): show_menu()))
+	_set_screen(intro)
+
+
+func _set_screen(screen: Control) -> void:
 	if _screen != null:
 		_screen.queue_free()
 	_screen = screen
 	add_child(screen)
+	if _fade != null:
+		move_child(_fade, -1)
 
 
-static func _make_theme() -> Theme:
-	var t := Theme.new()
-	t.default_font_size = 22
-	t.set_color("font_color", "Label", Palette.TEXT)
-	return t
+## Fade out, run `build` (which sets the next screen), fade back in.
+func _swap(build: Callable) -> void:
+	if _busy or not is_inside_tree():
+		build.call()
+		return
+	_busy = true
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, FADE)
+	tw.tween_callback(func():
+		build.call()
+		_busy = false)
+	tw.tween_property(_fade, "color:a", 0.0, FADE * 1.4)

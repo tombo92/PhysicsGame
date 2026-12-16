@@ -53,7 +53,10 @@ corner.
 
 ## Adding a level
 
-1. Write the JSON and add its file name to `levels/index.json`.
+1. Write the JSON and add its file name to `levels/index.json`, and add
+   its id to a chapter's `levels` in `data/chapters.json` (a new topic
+   gets a new chapter with an animated intro; see
+   [architecture.md](architecture.md#story-chapters-2-6)).
 2. Find a solution: by hand with `tools/try_solution.gd`, or let
    `tools/autopilot.gd` fly through waypoints and print one.
 3. Run the tests. They check the level is valid, winnable with its

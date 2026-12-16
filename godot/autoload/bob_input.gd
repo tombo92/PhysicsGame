@@ -13,7 +13,9 @@ extends Node
 
 enum Device { KEYBOARD, POINTER, GAMEPAD }
 
-## Drag distance, in screen pixels at the 720p base size, for a full push.
+## Drag distance for a full push, in logical pixels. The window keeps its
+## short side at 520-800 logical pixels (see Main), so this is roughly a
+## thumb's comfortable reach on any screen.
 const STICK_RADIUS := 90.0
 const DEADZONE := 0.12
 
@@ -74,13 +76,12 @@ func release_pointer() -> void:
 	_pointer_push = Vector2.ZERO
 
 
+func stick_radius() -> float:
+	return STICK_RADIUS
+
+
 func _update_pointer_push() -> void:
-	var scale := 1.0
-	var vp := get_viewport()
-	if vp != null:
-		# Keep the stick the same physical-ish size at any resolution.
-		scale = maxf(0.5, vp.get_visible_rect().size.y / 720.0)
-	var d := (pointer_current - pointer_anchor) / (STICK_RADIUS * scale)
+	var d := (pointer_current - pointer_anchor) / stick_radius()
 	d.y = -d.y  # screen y is down, physics y is up
 	_pointer_push = d.limit_length(1.0) if d.length() > DEADZONE else Vector2.ZERO
 
