@@ -1,220 +1,233 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>Bob</title>
-		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
-}
-
-#canvas {
-	display: block;
-}
-
-#canvas:focus {
-	outline: none;
-}
-
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
-#status {
-	background-color: #07090f;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
-}
-
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
-
-#status-splash.show-image--false {
-	display: none;
-}
-
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
-}
-
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
-}
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
-}
-		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="bob.icon.png" />
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07090f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Bob</title>
+<!--
+	Bob's web page (export preset: html/custom_html_shell). The loading
+	screen is plain HTML/CSS/SVG and the small script before bob.js, so it
+	shows with the page itself, before the engine downloads, and costs no
+	extra request. Bob rolls along the line as the real download progresses
+	(engine, then pack), hops when poked, and hands over to the menu's Bob:
+	the game calls window.bobHere() (scenes/main.gd) with where its Bob is.
+-->
+<style>
+html,body,#canvas{margin:0;padding:0;border:0}
+html,body{background:#07090f;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{color:#eef1f8;overflow:hidden;touch-action:none}
+#canvas{display:block}
+#canvas:focus{outline:none}
+#status{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--r)*1.1);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--r:20px;--w:300px;transition:opacity .25s;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#status::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 80% at 50% 0%,#161b2e,#07090f 70%);transition:opacity .25s}
+#status.clear::before{opacity:0}
+#status.out{pointer-events:none}
+#status.out>*:not(.stage),#status.out .stage>:not(.bob){opacity:0!important;transition:opacity .16s}
+.stage{position:relative;width:var(--w);height:calc(var(--r)*5)}
+.track,.trail{position:absolute;left:0;bottom:calc(var(--r)*.6);height:2px;border-radius:1px}
+.track{right:0;background:#5f6a88;opacity:.4}
+.trail{width:100%;background:#ffe9c4;opacity:.55;transform-origin:0 50%;transform:scaleX(0);box-shadow:0 0 6px #ffe2a8}
+.flag{position:absolute;right:calc(var(--r)*-.2);bottom:calc(var(--r)*.6);width:calc(var(--r)*2);height:calc(var(--r)*3);overflow:visible;transition:filter .3s}
+.flag path{transform-origin:6% 20%;animation:wave 1.6s ease-in-out infinite alternate}
+.done .flag{filter:drop-shadow(0 0 8px #4ef0a0)}
+@keyframes wave{to{transform:skewY(-6deg) scaleX(.94)}}
+.bob{position:absolute;left:0;top:0;width:calc(var(--r)*2);height:calc(var(--r)*2);will-change:transform}
+.bob.glide{transition:transform .3s cubic-bezier(.2,.8,.3,1),opacity .12s}
+.glow{position:absolute;inset:-150%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,168,.45),rgba(255,226,168,.16) 48%,transparent)}
+.bob svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.arrow{position:absolute;left:0;top:0;height:2px;width:0;background:#4fd8ff;transform-origin:0 50%;opacity:0;border-radius:1px}
+.arrow::after{content:"";position:absolute;right:-5px;top:-4px;border:5px solid transparent;border-left:6px solid #4fd8ff;border-right:0}
+#line{max-width:min(86vw,340px);min-height:2.7em;margin:0;text-align:center;color:#98a2bd;transition:opacity .2s}
+#hint{position:absolute;bottom:max(6vh,env(safe-area-inset-bottom));margin:0;font-size:13px;color:#5f6a88;opacity:0;transition:opacity .6s}
+#status-notice{display:none;max-width:min(86vw,340px);margin:0;padding:1rem;border-radius:.6rem;background:#161a28;border:1px solid #ff4d5e;text-align:center}
+@media (prefers-reduced-motion:reduce){.flag path{animation:none}#line{transition:none}}
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="bob.icon.png" />
 <link rel="apple-touch-icon" href="bob.apple-touch-icon.png"/>
-<meta name="theme-color" content="#07090f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><style>body,#status{background:#07090f!important}#status-progress{accent-color:#ffc861;height:6px}html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>
-	</head>
-	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
 
-		<noscript>
-			Your browser does not support JavaScript.
-		</noscript>
+</head>
+<body>
+<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<noscript>Bob needs JavaScript to exist. Most of us do.</noscript>
+<div id="status" role="progressbar" aria-label="Loading Bob" aria-valuemin="0" aria-valuemax="100">
+<div class="stage">
+<div class="track"></div><div class="trail"></div>
+<svg class="flag" viewBox="0 0 20 30" aria-hidden="true"><line x1="1.5" y1="1" x2="1.5" y2="30" stroke="#4ef0a0" stroke-width="1.6" stroke-linecap="round"/><path d="M2 2h14l-3 5 3 5H2z" fill="#4ef0a0"/></svg>
+<div class="arrow"></div>
+<div class="bob"><div class="glow"></div><svg viewBox="-1 -1 2 2" aria-hidden="true"><g class="body"><circle r="1" fill="#ffeecd"/><circle cx="-.08" cy="-.1" r=".86" fill="#fff8ec"/><circle cx="-.34" cy="-.4" r=".2" fill="#fff" opacity=".95"/></g><g class="eyes"><g transform="translate(-.36 -.08)"><ellipse rx=".11" ry=".15" fill="#1a1d2b"/><circle cx="-.03" cy="-.06" r=".045" fill="#fff"/></g><g transform="translate(.36 -.08)"><ellipse rx=".11" ry=".15" fill="#1a1d2b"/><circle cx="-.03" cy="-.06" r=".045" fill="#fff"/></g></g></svg></div>
+</div>
+<p id="line" aria-live="off">Bob has no size, no shape and, frankly, no plans.</p>
+<p id="status-notice" role="alert"></p>
+<p id="hint">tap to poke Bob</p>
+</div>
+<script>
+// The loading screen. One requestAnimationFrame loop, transforms only.
+// window.bobLoader: progress(current, total), ready(), fail(text).
+(function () {
+	const $ = (s) => document.querySelector(s);
+	const root = $('#status'), stage = $('.stage'), bob = $('.bob'), body = $('.bob .body');
+	const eyes = $('.bob .eyes'), trail = $('.trail'), arrow = $('.arrow'), line = $('#line'), hint = $('#hint');
+	const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const LINES = [
+		'Bob suspects the download is bullying him.',
+		'Bob is arriving one byte at a time. Most of him is still in transit.',
+		'Somewhere, a server is pushing Bob. Bob did not consent.',
+		'Bob is zero-dimensional. Loading him should be instant. It is not.',
+		'Far down the line there is a flag. Bob has never wanted anything more.',
+		'Bob is not stuck. Bob is accelerating very, very slowly.',
+		'Bob is very small. The file is not.',
+		'Newton says Bob keeps loading. Newton never used mobile data.',
+		'Bob checked. Space is still empty. Loading anyway.',
+		'Bob is rehearsing his first move. It is "right".',
+	];
+	const POKED = 'Poking Bob does not make it faster. Bob appreciates it anyway.';
+	const ALMOST = [
+		'Almost there. Bob is pretending to be patient.',
+		'Bob has arrived. The rest of the universe is still unpacking.',
+		'Bob is warming up. Points do not have muscles, but still.',
+	];
+	let r = 20, w = 300, p = 0, x = 0, v = 0, y = 0, vy = 0, squash = 0, t = 0, last = 0;
+	let cheered = false, pokes = 0, lookX = 0, lookY = 0, mood = 'normal', deck = [], lineAt = 0, state = 'load';
 
-		<div id="status">
-			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="bob.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
-		</div>
+	function fit() {
+		const short = Math.min(innerWidth, innerHeight);
+		r = Math.round(Math.max(16, Math.min(26, short * 0.05)));
+		w = Math.round(Math.min(innerWidth * 0.78, 340));
+		root.style.setProperty('--r', r + 'px');
+		root.style.setProperty('--w', w + 'px');
+	}
+	function say(text) {
+		if (calm) { line.textContent = text; return; }
+		line.style.opacity = 0;
+		setTimeout(() => { line.textContent = text; line.style.opacity = 1; }, 200);
+	}
+	function nextLine() {
+		if (!deck.length) deck = LINES.slice().sort(() => Math.random() - 0.5);
+		say(deck.pop());
+	}
+	function poke(e) {
+		if (state === 'out') return;
+		hint.style.opacity = 0;
+		const b = bob.getBoundingClientRect();
+		lookX = Math.max(-1, Math.min(1, (e.clientX - b.left - r) / (r * 4)));
+		lookY = Math.max(-1, Math.min(1, (e.clientY - b.top - r) / (r * 4)));
+		if (++pokes === 3 && state === 'load') { say(POKED); lineAt = t; }
+		if (calm || state === 'fail') { mood = 'blink'; setTimeout(() => { mood = 'normal'; }, 140); return; }
+		if (y > -1 && vy >= 0) { vy = -Math.sqrt(2 * 2200 * r * 1.6); squash = 0.25; }
+	}
+	function frame(now) {
+		if (state === 'out') return;  // the hand-off owns Bob now
+		const dt = Math.min(0.05, last ? (now - last) / 1000 : 0);
+		last = now; t += dt;
+		// Bob chases the real progress on a critically damped spring: he
+		// never runs ahead of the download, and a cached load is a quick dash.
+		const goal = p * (w - r * 3.9);
+		if (calm) { x = goal; v = 0; } else { v += (81 * (goal - x) - 18 * v) * dt; x += v * dt; }
+		if (!calm) {
+			vy += 2200 * dt; y += vy * dt;
+			if (y > 0) { if (vy > 300) squash = -0.22; y = 0; vy = 0; }
+			squash *= Math.exp(-dt * 14);
+		}
+		const idle = calm || state === 'fail' ? 0 : Math.sin(t * 2) * r * 0.12;
+		const base = stage.clientHeight - r * 0.6 - r - 1;
+		bob.style.transform = `translate(${x}px,${base + y + idle - r}px)`;
+		// Squash and stretch: along the line when he runs, up when he hops,
+		// flat for a moment when he lands.
+		const run = Math.min(0.3, Math.abs(v) / 900), q = Math.abs(squash);
+		body.setAttribute('transform', q > run
+			? (squash > 0 ? `scale(${1 / Math.sqrt(1 + q)},${1 + q})` : `scale(${1 + q},${1 / (1 + q)})`)
+			: `scale(${1 + run},${1 / Math.sqrt(1 + run)})`);
+		trail.style.transform = `scaleX(${Math.max(0, (x + r) / w)})`;
+		const len = Math.min(r * 3, Math.abs(v) * 0.12);
+		arrow.style.opacity = len > r * 0.3 && !calm ? 0.85 : 0;
+		arrow.style.width = len + 'px';
+		arrow.style.transform = `translate(${x + r * 2.2}px,${base + y + idle - 1}px)`;
+		// Eyes: look where he goes, or at whoever poked him; blink now and then.
+		lookX += ((v > 40 ? 1 : 0) - lookX) * dt * 1.5; lookY += (0 - lookY) * dt * 1.5;
+		const shut = mood === 'blink' || state === 'fail' || (!calm && t % 3.4 < 0.12);
+		const big = state === 'done' && !shut ? 1.3 : 1;
+		eyes.setAttribute('transform', `translate(${lookX * 0.2} ${lookY * 0.16}) scale(${big},${shut ? 0.15 : big})`);
+		if (state === 'load' && t - lineAt > (calm ? 4 : 3.2)) { lineAt = t; nextLine(); }
+		// The engine still compiles after the last byte: keep him company.
+		if (state === 'done' && t - lineAt > 3.2) { lineAt = t; ALMOST.push(ALMOST.shift()); say(ALMOST[0]); }
+		// He made it: one happy hop at the flag.
+		if (state === 'done' && !cheered && !calm && Math.abs(goal - x) < 2) { cheered = true; vy = -Math.sqrt(2 * 2200 * r * 1.6); squash = 0.25; }
+		if (t > 2.5 && !pokes && state === 'load') hint.style.opacity = 1;
+		requestAnimationFrame(frame);
+	}
 
-		<script src="bob.js"></script>
-		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"bob","experimentalVK":false,"fileSizes":{"bob.pck":221636,"bob.wasm":15079625},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	// The game tells us where its own Bob is (fractions of the canvas):
+	// glide there, let the page fade, then step aside. No waiting on top.
+	function handOff(fx, fy, fr) {
+		if (state === 'out') return;
+		state = 'out';
+		root.classList.add('out');
+		const c = document.getElementById('canvas').getBoundingClientRect();
+		const b = bob.getBoundingClientRect();
+		let ms = 150;
+		if (fx !== undefined && !calm) {
+			const tx = c.left + fx * c.width - r, ty = c.top + fy * c.height - r, k = (fr * c.width) / r;
+			bob.classList.add('glide');
+			const m = new DOMMatrix(getComputedStyle(bob).transform);
+			bob.style.transform = `translate(${m.e + tx - b.left}px,${m.f + ty - b.top}px) scale(${k})`;
+			eyes.setAttribute('transform', 'scale(1)');
+			body.setAttribute('transform', 'scale(1)');
+			// Arrived: the page clears and the game's own Bob takes over.
+			setTimeout(() => { root.classList.add('clear'); bob.style.opacity = 0; }, 300);
+			ms = 450;
+		} else {
+			root.style.opacity = 0;
+		}
+		setTimeout(() => root.remove(), ms);
+	}
+	window.bobHere = (fx, fy, fr) => handOff(+fx, +fy, +fr);
+	window.bobLoader = {
+		progress(cur, total) {
+			if (!(cur > 0 && total > 0)) return;
+			p = Math.min(1, cur / total);
+			root.setAttribute('aria-valuenow', Math.round(p * 100));
+			if (p >= 1 && state === 'load') { state = 'done'; stage.classList.add('done'); say(ALMOST[0]); lineAt = t; }
+		},
+		ready() { setTimeout(() => handOff(), 1500); },
+		fail(text) {
+			state = 'fail';
+			say("Bob can't get here from this browser.");
+			const n = $('#status-notice');
+			n.textContent = text;
+			n.style.display = 'block';
+			hint.remove();
+		},
+	};
+	fit();
+	addEventListener('resize', fit);
+	root.addEventListener('pointerdown', poke);
+	requestAnimationFrame(frame);
+}());
+</script>
+<script src="bob.js"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"bob","experimentalVK":false,"fileSizes":{"bob.pck":222116,"bob.wasm":15079625},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
-
-	let initializing = true;
-	let statusMode = '';
-
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
-		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
-		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
-	}
-
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
-		});
-	}
-
-	function displayFailureNotice(err) {
+	const loader = window.bobLoader;
+	function fail(err) {
 		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');
-		initializing = false;
+		loader.fail(err instanceof Error ? err.message : typeof err === 'string' ? err : 'An unknown error occurred.');
 	}
-
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
-
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
 	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
-			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
+		fail('Your browser is missing: ' + missing.join(', '));
+		return;
 	}
+	engine.startGame({ onProgress: (current, total) => loader.progress(current, total) })
+		.then(() => loader.ready(), fail);
 }());
-		</script>
-	</body>
+</script>
+</body>
 </html>
 
