@@ -3,7 +3,7 @@
 > Status: proposal, 2026-12-16. Plan only, nothing is built. Companion to
 > [`master-spec.md`](master-spec.md) (§ numbers refer to it) and
 > [`evolution-roadmap.md`](evolution-roadmap.md) (chapter numbers refer to
-> it; Tom's chosen order is waves = ch5, light = ch6).
+> it; Tom's chosen order is oscillations = ch5, waves = ch6, light = ch7).
 > Concept and review passes by the `game-designer` agent from
 > tombo92/ai-toolchain; its findings are folded in (§10).
 
@@ -135,7 +135,7 @@ T2 = tier 2 "Bob Counts", T3 = tier 3 "Bob Proves". 4 levels per floor
 | 2 Up | g = 3 on a sign. *Drop Clock*: dial sets the drop height so Bob lands when the door opens at t = 2. h = ½gt², square roots | parametric trajectories, the 45° optimum and the safety envelope, drag shown as Euler steps. ODE stepping |
 | 3 Energy | energy ledger bars with numbers, mgh = ½mv²; restitution 0.8 written on the trampoline. *Fourth Bounce*: land on a ledge after n bounces. h·0.8ⁿ, powers | spring F = −kx. *Ramp of Work*: area under F(x) is the energy. ∫F dx, minima of potentials (derivative = 0) |
 | 4 Fields | inverse square. *Quiet Point*: wells of 4 and 1, marker goes to the null at a 2:1 distance. Orbit speed dial v = √(GM/r). Ratios, roots | contour maps and gradients, Hohmann transfer with two timed pushes. Vector fields, Kepler ellipses |
-| 5 Waves | T, f, v = fλ. *Pendulum Length*: rope-length dial makes T match the bridge clock. T = 2π√(L/g) | harmonic oscillator ODE, damping, resonance curve. *Build the Wave*: 3 harmonic amplitude dials match a target shape. Fourier series |
+| 5–6 Oscillations, Waves | T, f, v = fλ. *Pendulum Length*: rope-length dial makes T match the bridge clock. T = 2π√(L/g) | harmonic oscillator ODE, damping, resonance curve. *Build the Wave*: 3 harmonic amplitude dials match a target shape. Fourier series |
 | 6 Light | angles on mirrors, then Snell with a glass-n dial (1.0–2.0, 6 stops; tier 2 only, amends the roadmap's "bend ratio is never a control", which stays true for tier 1), critical-angle lock. sin, inverse sin | Fermat's least time on a curve rail, lens equation, 2×2 ray matrices. Minimisation, matrices |
 | 7 Momentum | m·v ledger. *Sticky Speed*: solve for the pair's speed; rocket pebble count. Linear equations | 2D elastic collisions in components, centre-of-mass frame, rocket equation ln(m₀/m₁). Vectors, logarithms |
 | 8 Thermo | averages. *Mix to 40°*: dial sets the hot-water amount. Weighted mean, pV ∝ T | histogram matching (Maxwell–Boltzmann), entropy = log(count), Carnot efficiency. Probability, diffusion equation |
@@ -257,7 +257,7 @@ Deliberately *not* now: dial stations, seeded givens, chalk budget,
 profiles and gate, transitions, any tier-2 level. They need playtesting with
 real tier-2 content and would be guesses today.
 
-**Timing:** another thread is building ch5 (waves) and ch6 (light) and
+**Timing:** another thread built ch5 (oscillations) and ch6 (waves); ch7 (light) is next and
 touches level data, `chapters.json` and possibly the menu. The hooks are a
 small, separate PR right after those chapters merge (or rebased onto them),
 so neither thread fights over the same files.
@@ -268,7 +268,7 @@ so neither thread fights over the same files.
 |---|---|---|---|
 | 0 | Hooks from §8 | S | tests: old saves load, unlock behaviour unchanged |
 | 1 | Tier 2 for ch1–4 (16 levels) + dial station, balance beam, prediction marker, seeded givens, glasses upgrade moment, profiles + gate | M–L | playtest with one Grundschul- and one Oberstufen-age player |
-| 2 | Tier 2 for ch5–6; tier 3 for ch1–4 (curve rail, graph terrain, probe pins, chalk upgrade) | M–L | game-designer review on phone screenshots |
+| 2 | Tier 2 for ch5–7; tier 3 for ch1–4 (curve rail, graph terrain, probe pins, chalk upgrade) | M–L | game-designer review on phone screenshots |
 | 3 | Rolling: each new chapter ships tier 1, its tier 2/3 floors follow within the next two chapters | per chapter | same guard rails as the roadmap |
 
 Guard rails from the roadmap still apply to every level: one new idea per
