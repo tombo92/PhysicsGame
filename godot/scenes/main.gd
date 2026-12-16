@@ -34,6 +34,26 @@ func _ready() -> void:
 	show_menu()
 	# Fade in from the loading screen's colour.
 	create_tween().tween_property(_fade, "color:a", 0.0, 0.5)
+	_hand_off_loading_screen()
+
+
+## On the web the page's loading screen (tools/web_shell.html) is still on
+## top: tell it where the menu's Bob is, so its Bob can glide there before
+## it steps aside. Positions are fractions of the canvas, the radius a
+## fraction of its width. get_interface, not eval: the homeserver's CSP
+## has no 'unsafe-eval'.
+func _hand_off_loading_screen() -> void:
+	if not OS.has_feature("web"):
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame  # containers have laid out the menu
+	var page = JavaScriptBridge.get_interface("window")
+	var menu := _screen as MainMenu
+	if page == null or page.bobHere == null or menu == null or not is_instance_valid(menu._hero):
+		return
+	var view := get_viewport_rect().size
+	var p := menu._hero.get_global_rect().get_center()
+	page.bobHere(p.x / view.x, p.y / view.y, MainMenu.HERO_BOB_RADIUS / view.x)
 
 
 func _fit_window() -> void:

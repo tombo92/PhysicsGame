@@ -1,0 +1,45 @@
+extends TestCase
+## The web page's loading screen (tools/web_shell.html) shows before the
+## engine downloads, so it must stay tiny, self-contained and keep what the
+## homeserver's router and the export rely on.
+
+const SHELL := "res://tools/web_shell.html"
+## The whole page, loading screen included (it is fetched before anything
+## else on every visit, uncached).
+const MAX_SHELL_BYTES := 14 * 1024
+
+
+func _shell() -> String:
+	return FileAccess.get_file_as_string(SHELL)
+
+
+func test_export_uses_the_shell() -> void:
+	var cfg := ConfigFile.new()
+	check(cfg.load("res://export_presets.cfg") == OK, "export presets load")
+	check(str(cfg.get_value("preset.0.options", "html/custom_html_shell", "")) == SHELL, "Web preset uses " + SHELL)
+
+
+func test_shell_is_small_and_self_contained() -> void:
+	var html := _shell()
+	check(html.length() > 0, "shell exists")
+	check(html.to_utf8_buffer().size() <= MAX_SHELL_BYTES, "%d bytes (budget %d)" % [html.to_utf8_buffer().size(), MAX_SHELL_BYTES])
+	# No extra requests and nothing the CSP would block: no external URLs,
+	# no images or fonts to fetch, no eval.
+	for bad in ["http://", "https://", "<img", "url(", "@import", "eval(", "new Function"]:
+		check(not html.contains(bad), "shell has no " + bad)
+
+
+func test_shell_keeps_what_the_router_and_godot_need() -> void:
+	var html := _shell()
+	# router.py rewrites these to versioned URLs and adds preloads.
+	for need in ["<head>", "</head>", '<script src="$GODOT_URL"></script>', "const GODOT_CONFIG = $GODOT_CONFIG;",
+			"$GODOT_THREADS_ENABLED", 'id="canvas"', 'id="status"', "window.bobHere", "onProgress"]:
+		check(html.contains(need), "shell contains " + need)
+	# The loading screen's script runs before the engine script, so it shows
+	# while bob.js is still downloading.
+	check(html.find("window.bobLoader") < html.find('<script src="$GODOT_URL">'), "loader script comes before bob.js")
+	check(html.contains("prefers-reduced-motion"), "respects reduced motion")
+
+
+func test_menu_bob_matches_hand_off() -> void:
+	check(MainMenu.HERO_BOB_RADIUS > 0.0, "menu Bob has a radius to glide to")

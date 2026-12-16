@@ -13,6 +13,9 @@ var chapters: ChapterCatalog
 var _wide := false
 var _built := false
 var _content: Control
+## Bob's radius on the title screen (the web loading screen hands over here).
+const HERO_BOB_RADIUS := 30.0
+
 var _clock := 0.0
 var _hero: Control
 
@@ -215,7 +218,7 @@ func _draw_hero(c: Control) -> void:
 			to - Vector2(-tangent.y, tangent.x) * 6.0]), Color(col, 0.75))
 	var look := Vector2(sin(_clock * 0.7), cos(_clock * 0.9) * 0.4)
 	var mood := "blink" if fmod(_clock, 3.4) < 0.12 else "normal"
-	UiKit.draw_bob(c, p, 30.0, look, Vector2.ZERO, mood, 1.2)
+	UiKit.draw_bob(c, p, HERO_BOB_RADIUS, look, Vector2.ZERO, mood, 1.2)
 
 
 func _build_levels(col: VBoxContainer) -> void:

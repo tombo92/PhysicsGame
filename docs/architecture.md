@@ -199,6 +199,15 @@ display: the window's short side is always 520–800 logical pixels
 - Web build: `godot/tools/export_web.sh` writes `web/` (PWA off; `bob.wasm`,
   `bob.js` and `bob.pck` also as `.br`, the wasm as `.gz`). The export is
   deterministic and CI fails if `web/` is stale.
+- Loading screen: the page is Godot's export with our own shell,
+  `godot/tools/web_shell.html` (preset `html/custom_html_shell`). Its
+  loader is inline HTML/CSS/SVG plus a small script that runs before
+  `bob.js`: Bob rolls along a line to a flag with the real download
+  progress, hops when tapped, says rotating lines, and when the game is
+  up `scenes/main.gd` calls `window.bobHere()` with the menu Bob's spot,
+  so he glides there before the page clears. No extra requests (the test
+  `tests/test_web_shell.gd` keeps it small and self-contained); keep the
+  `GODOT_CONFIG`/`bob.js` lines as they are, `router.py` rewrites them.
 - Slim engine: `web/` is exported with Bob's own web template,
   `engine/web_nothreads_release.zip` (15 MB wasm instead of 32 MB, 3 MB
   brotli), built from `engine/bob_engine.py` by `godot/tools/build_engine.sh`
