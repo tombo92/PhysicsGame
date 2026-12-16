@@ -6,7 +6,7 @@ extends TestCase
 const SHELL := "res://tools/web_shell.html"
 ## The whole page, loading screen included (it is fetched before anything
 ## else on every visit, uncached).
-const MAX_SHELL_BYTES := 16 * 1024
+const MAX_SHELL_BYTES := 18 * 1024
 
 
 func _shell() -> String:

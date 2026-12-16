@@ -9,12 +9,28 @@ func test_every_form_has_a_look() -> void:
 		check(str(stage.get("blurb", "")) != "", "%s has a description" % stage.id)
 
 
-func test_santa_hat_only_in_december() -> void:
-	check(EasterEggs.santa_season({"month": 12, "day": 1}), "1 December")
-	check(EasterEggs.santa_season({"month": 12, "day": 26}), "26 December")
-	if EasterEggs.forced() != "hat":
-		check(not EasterEggs.santa_season({"month": 12, "day": 27}), "not after Boxing Day")
-		check(not EasterEggs.santa_season({"month": 7, "day": 10}), "not in July")
+func _on(y: int, m: int, d: int) -> String:
+	return EasterEggs.costume({"year": y, "month": m, "day": d})
+
+
+func test_costumes_follow_the_calendar() -> void:
+	if EasterEggs.forced() != "":
+		return
+	check(_on(2026, 12, 1) == "hat" and _on(2026, 12, 26) == "hat", "Santa hat 1-26 December")
+	check(_on(2026, 12, 27) == "" and _on(2026, 7, 10) == "", "no costume on ordinary days")
+	check(_on(2027, 2, 14) == "valentine", "Valentine's Day")
+	check(_on(2027, 10, 31) == "halloween", "Halloween")
+	check(_on(2027, 2, 15) == "" and _on(2027, 10, 30) == "", "only on the day")
+
+
+func test_easter_is_computed() -> void:
+	for want in [[2024, 3, 31], [2025, 4, 20], [2026, 4, 5], [2027, 3, 28], [2038, 4, 25], [2285, 3, 22]]:
+		var e := EasterEggs.easter_sunday(want[0])
+		check(e.month == want[1] and e.day == want[2], "Easter %d is %d/%d (got %d/%d)" % [want[0], want[2], want[1], e.day, e.month])
+	if EasterEggs.forced() == "":
+		check(_on(2027, 3, 26) == "easter" and _on(2027, 3, 29) == "easter", "Good Friday to Easter Monday")
+		check(_on(2027, 3, 25) == "" and _on(2027, 3, 30) == "", "not around it")
+		check(_on(2026, 4, 3) == "easter", "Good Friday 2026")
 
 
 func test_pi_day() -> void:
@@ -40,23 +56,24 @@ func test_menu_eggs_are_rare_and_once_per_session() -> void:
 func test_forms_and_eggs_draw() -> void:
 	# Draw every form and every egg through its whole length on the real
 	# menu; the runner fails the test on any script or engine error.
-	UiKit.santa_hat = true
-	var main: Control = load("res://scenes/main.tscn").instantiate()
-	tree.root.add_child(main)
-	await tree.process_frame
-	var menu: MainMenu = main._screen
-	for form in BobForms.IDS:
-		menu._form = form
-		for f in 3:
-			menu._clock = f * 0.7
-			menu._hero.queue_redraw()
-			await tree.process_frame
-	for egg in EasterEggs.MENU_EGGS:
-		menu._egg = egg
-		for f in 6:
-			menu._egg_t = EasterEggs.DURATION[egg] * f / 6.0
-			menu._hero.queue_redraw()
-			await tree.process_frame
-	menu._egg = ""
-	UiKit.santa_hat = EasterEggs.santa_season()
-	main.queue_free()
+	for kind in ["hat", "easter", "valentine", "halloween"]:
+		var main: Control = load("res://scenes/main.tscn").instantiate()
+		tree.root.add_child(main)
+		await tree.process_frame
+		UiKit.costume = kind  # main sets today's on start
+		var menu: MainMenu = main._screen
+		for form in BobForms.IDS:
+			menu._form = form
+			for f in 3:
+				menu._clock = f * 0.7
+				menu._hero.queue_redraw()
+				await tree.process_frame
+		for egg in EasterEggs.MENU_EGGS:
+			menu._egg = egg
+			for f in 6:
+				menu._egg_t = EasterEggs.DURATION[egg] * f / 6.0
+				menu._hero.queue_redraw()
+				await tree.process_frame
+		menu._egg = ""
+		main.queue_free()
+	UiKit.costume = EasterEggs.costume()
