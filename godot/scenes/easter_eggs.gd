@@ -190,7 +190,8 @@ static func draw_costume(ci: CanvasItem, p: Vector2, r: float, kind: String) -> 
 static func heart(ci: CanvasItem, q: Vector2, s: float, col: Color) -> void:
 	ci.draw_circle(q + Vector2(-s * 0.5, 0), s * 0.55, col)
 	ci.draw_circle(q + Vector2(s * 0.5, 0), s * 0.55, col)
-	ci.draw_colored_polygon(PackedVector2Array([q + Vector2(-s * 1.02, s * 0.15), q + Vector2(s * 1.02, s * 0.15), q + Vector2(0, s * 1.25)]), col)
+	ci.draw_colored_polygon(PackedVector2Array([q + Vector2(-s * 1.02, s * 0.15), q + Vector2(s * 1.02, s * 0.15),
+			q + Vector2(0, s * 1.25)]), col)
 
 
 ## A Santa hat on Bob (December).

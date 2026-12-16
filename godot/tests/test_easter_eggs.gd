@@ -26,7 +26,8 @@ func test_costumes_follow_the_calendar() -> void:
 func test_easter_is_computed() -> void:
 	for want in [[2024, 3, 31], [2025, 4, 20], [2026, 4, 5], [2027, 3, 28], [2038, 4, 25], [2285, 3, 22]]:
 		var e := EasterEggs.easter_sunday(want[0])
-		check(e.month == want[1] and e.day == want[2], "Easter %d is %d/%d (got %d/%d)" % [want[0], want[2], want[1], e.day, e.month])
+		check(e.month == want[1] and e.day == want[2], "Easter %d is %d/%d (got %d/%d)" % [want[0], want[2], want[1],
+				e.day, e.month])
 	if EasterEggs.forced() == "":
 		check(_on(2027, 3, 26) == "easter" and _on(2027, 3, 29) == "easter", "Good Friday to Easter Monday")
 		check(_on(2027, 3, 25) == "" and _on(2027, 3, 30) == "", "not around it")
