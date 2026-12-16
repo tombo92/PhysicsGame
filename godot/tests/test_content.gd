@@ -38,6 +38,8 @@ const LEVEL_KEYS := {
 		"cups",
 		"clocks",
 		"gates",
+		"ropes",
+		"ponds",
 		"goal",
 	],
 	"bob": ["position", "velocity", "mass", "cup"],
@@ -64,6 +66,8 @@ const LEVEL_KEYS := {
 		"label",
 	],
 	"clocks": ["pivot", "length", "amplitude", "phase"],
+	"ropes": ["x0", "x1", "y", "pulses", "standing", "label"],
+	"ponds": ["rect", "sources", "wavelength", "deadly_above", "speed"],
 	"gates": ["rect", "period", "open_at", "open_for"],
 	"goal": ["rect", "max_speed"],
 	"solution": ["push", "duration"],
@@ -219,7 +223,7 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 	if goal is Dictionary:
 		out.append_array(_unknown(goal, "goal"))
 		out.append_array(_shape(goal, "rect", 4, "goal"))
-	for list in ["walls", "hazards", "force_zones", "wells", "cups", "clocks", "gates"]:
+	for list in ["walls", "hazards", "force_zones", "wells", "cups", "clocks", "gates", "ropes", "ponds"]:
 		for item: Variant in world.get(list, []):
 			if not item is Dictionary:
 				out.append("%s: every entry must be an object" % list)

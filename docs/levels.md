@@ -57,7 +57,18 @@ corner.
         "angular_velocity": 15, "launch": 2 }        // degrees, degrees/s; g = |gravity|
     ],
     "clocks": [{ "pivot": [3.5, 10], "length": 4, "amplitude": 8, "phase": 0 }],  // tick only
-    "gates":  [{ "rect": [13.6, 3, 0.6, 11], "period": 5.13, "open_at": 0.9, "open_for": 1.0 }]
+    "gates":  [{ "rect": [13.6, 3, 0.6, 11], "period": 5.13, "open_at": 0.9, "open_for": 1.0 }],
+
+    // Waves (chapter 6). A rope Bob stands on: height = y + travelling pulses
+    // (Gaussian, emitted every `every` s from one end) + an optional standing
+    // wave with a node at `node`. It only ever lifts Bob, never carries him.
+    "ropes": [{ "x0": 1, "x1": 16, "y": 2,
+      "pulses": [{ "from": "left", "amplitude": 4.6, "width": 3, "speed": 2.2, "every": 7, "first": 0.5 }],
+      "standing": { "amplitude": 1.3, "wavelength": 6, "period": 3.2, "phase": 0, "node": 2 } }],
+    // A pond with two coherent sources; deadly where the time-averaged
+    // intensity cos^2(pi * path difference / wavelength) is above deadly_above.
+    "ponds": [{ "rect": [0, 0, 24, 14], "sources": [[10, 1], [14, 1]], "wavelength": 2.6,
+      "deadly_above": 0.6, "speed": 2.0 }]
   },
 
   // Proof the level can be won; replayed by tests/test_levels.gd

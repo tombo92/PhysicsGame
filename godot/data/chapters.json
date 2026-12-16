@@ -173,6 +173,40 @@
           "text": "Bob decides he would also like to be a wobble. He practises."
         }
       ]
+    },
+    {
+      "id": "ch6_waves",
+      "domain": "wave",
+      "kicker": "Chapter 6 · Waves",
+      "title": "Making Waves",
+      "levels": [
+        "wave_01",
+        "wave_02",
+        "wave_03",
+        "wave_04"
+      ],
+      "intro": [
+        {
+          "scene": "flick",
+          "text": "Someone flicks the left end of a rope. A bump runs all the way to the far end. The rope itself stays where it is."
+        },
+        {
+          "scene": "meet",
+          "text": "Two bumps run at each other. Bob braces for a crash. They just add up, then walk on through each other. No apology."
+        },
+        {
+          "scene": "stand",
+          "text": "Shake a rope just right and the bumps stop travelling. The rope heaves in place, and some points don't move at all."
+        },
+        {
+          "scene": "ripples",
+          "text": "In a pond, two bobbing things make two sets of ripples. Where they meet, some places go wild and some go perfectly calm."
+        },
+        {
+          "scene": "wavebob",
+          "text": "Bob realises he has been wobbling for a whole chapter. He is a wave now. Mostly."
+        }
+      ]
     }
   ]
 }

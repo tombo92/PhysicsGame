@@ -15,6 +15,9 @@
       ["oscillation", "isochronism"],
       ["oscillation", "waves"],
       ["fields", "waves"],
+      ["waves", "superposition"],
+      ["superposition", "standing_wave"],
+      ["superposition", "interference"],
       ["waves", "optics"],
       ["waves", "quantum"]
     ]

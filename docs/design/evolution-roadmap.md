@@ -19,8 +19,8 @@ waves:
 | # | Chapter | Status | Effort | New engine features |
 |---|---|---|---|---|
 | 5 | **"Bob Wobbles"** — oscillations: spring, resonance, damping, isochronism | built (4 levels) | M | none (GDScript `wave` module, canvas drawing) |
-| 6 | **"Making Waves"** — pulses, superposition, standing waves, 2D interference → *Wave Bob* | next (4 levels) | M | none |
-| 7 | **"Bob Sees the Light"** — ray optics, the world gains colour → *Luminous Bob* | after that (6 levels) | M–L | one canvas_item shader (core) |
+| 6 | **"Making Waves"** — pulses, superposition, standing waves, 2D interference → *Wave Bob* | built (4 levels) | M | none |
+| 7 | **"Bob Sees the Light"** — ray optics, the world gains colour → *Luminous Bob* | next (6 levels) | M–L | one canvas_item shader (core) |
 
 The game-designer review had preferred light first, for the colour payoff;
 the spec order wins, and light now follows waves directly, which also puts
@@ -36,7 +36,8 @@ lazily loaded music, ~120–160 KB per chapter after the first tap).
 | 2 Up Is a Thing | 2D, gravity | mech_05–08 | Force-aware Bob |
 | 3 Bob Keeps a Budget | energy, work | mech_09–12 | Energy-aware Bob |
 | 4 Pulled From Everywhere | fields, wells, orbits | field_01–04 | Field-interacting Bob |
-| 5 Bob Wobbles | oscillations | osc_01–04 | (Wave Bob after ch6) |
+| 5 Bob Wobbles | oscillations | osc_01–04 | (unchanged) |
+| 6 Making Waves | waves | wave_01–04 | Wave Bob |
 
 The one control is the push joystick with a fuel budget. Every new chapter
 below keeps that control and adds **at most one new verb**, so a phone
@@ -127,21 +128,25 @@ middle, so the beat is heard, not only seen (sim-driven, 0 KB).
 - Music: a 3/4 waltz, 108 bpm, G major, 40 s, 119 KB, lazy as before.
 - Bob's form stays Field-interacting; Wave Bob comes with chapter 6.
 
-### Chapter 6 — "Making Waves" (waves) → Wave Bob
+### Chapter 6 — "Making Waves" (waves) → Wave Bob — built
 
-**Core mechanic.** A rope (1D medium) and later a pond (2D). Waves are
-analytic (sums of travelling pulses or sines), so the sim stays
-deterministic. Bob stands on the rope; it can only lift him straight up.
+Built in `godot/levels/wave_*` on the same `wave` module. A rope's height is
+an analytic sum of travelling Gaussian pulses and an optional standing
+wave; it supports Bob from below and only lifts him (no sideways carry,
+which is the point of the first level). Pulses are slow and wide enough
+(acceleration below g) that Bob rides them instead of being thrown. Ponds
+hold two coherent sources; the hazard is the time-averaged intensity
+cos²(π·Δr/λ), so calm lines hold still while the drawn ripples move.
 
-| Level | Setup | Aha |
-|---|---|---|
-| wave_01 Rope Lift | A source sends pulses along a rope; Bob stands under a ledge 4 units up | A wave moves along, the rope only goes up and down. The pulse lifts Bob onto the ledge |
-| wave_02 Two Bumps Meet | Pulses from both ends, one up, one down, over a spike pit; pulses ≥ 2× pit width; pit kills above 30 % amplitude | Where they overlap they add up: up + down = flat. Cross then (window ≥ 0.35 s) |
-| wave_03 Still Points | A rope driven at a fixed frequency makes a standing wave; spikes above the bellies; goal is a node (1.5 units, max_speed 0.5) | Nodes never move. Hop node to node |
-| wave_04 Quiet Spot | 2D: two circular sources; deadly where the time-averaged amplitude is high; calm band ≥ 1.5 units | Interference: calm lines exist. Bob follows one. Unlocks Wave Bob |
+| Level | Setup | Aha | Tolerance (measured) |
+|---|---|---|---|
+| wave_01 Rope Lift | Pulses from the left end every 7 s; ledge next to the rope's end | The bump travels, the rope only goes up and down; ride it up, push onto the ledge | 1.1 s per pulse |
+| wave_02 Two Bumps Meet | Pulses from both ends meet at x = 14 under a flag that one bump cannot reach | Heights add up where they meet (superposition) | stand within 1.7 m; fuel 8 |
+| wave_03 Still Points | Standing wave, spikes above the bellies, goal at a node (stop there) | Nodes never move; hop node to node when the next belly is low (a matched drift also works) | ≥ 0.5 s start window per hop |
+| wave_04 Quiet Spot | 2D pond with two buoys; rough water (time average > 0.6) kills | Interference: a calm line runs down to the flag. Unlocks Wave Bob | ±5° on a straight shot, steering allowed |
 
-- Engine: rope as a surface `y(x, t)` in the wave module (vertical support only), sources, a precomputed envelope for the 2D hazard (drawn as a static tint when `prefers-reduced-motion` is on).
-- Music: something rolling and tidal; sound: rope thrum pitched by frequency.
+- Music: a rolling 6/8 track, 92 bpm, E minor, 145 KB, lazy.
+- Intro beats: flick, meet, stand, ripples, wavebob.
 
 ### Chapter 7 — "Bob Sees the Light" (ray optics) → Luminous Bob
 
@@ -368,7 +373,7 @@ Effort in Claude threads (one thread ≈ the size of the ch3+ch4 thread:
 | 1 | Apply open game-designer feedback on ch1–4 (mech_07 before mech_06, fewer spikes in mech_08, show the energy budget in mech_09/10, no time limit in mech_01/02, field_01 without hazard) | S | High: first impression | none |
 | 2 | "Watch Bob figure it out" hint ghost after 3 fails (replays the stored solution) | S | High: nobody gets stuck | none, data exists |
 | 3 | **Ch5 Bob Wobbles** (oscillations) + wave module + cups — done | M | High: next trunk step | timing windows on laggy phones |
-| 4 | **Ch6 Making Waves** + Wave Bob form, then **Ch7 Bob Sees the Light** + OpticsModule + sockets + colour | M + M–L | Very high | rope support feel; aiming on touch |
+| 4 | **Ch6 Making Waves** + Wave Bob form — done; next **Ch7 Bob Sees the Light** + OpticsModule + sockets + colour | M + M–L | Very high | rope support feel; aiming on touch |
 | 5 | Stars (hidden until a chapter is done) + notebook/concept map | S–M | High retention for low cost | fair par values (use solver) |
 | 6 | Ch8 Bob Isn't Alone (multi-body) | M | Medium-high; unlocks thermo | collision determinism |
 | 7 | Lab with URL sharing | M | High (replayability, zero server cost) | placing objects on a phone |

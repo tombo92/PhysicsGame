@@ -43,6 +43,8 @@ func test_campaign_evolves_bob_chapter_by_chapter() -> void:
 		"ch2_up": "force_aware_bob",
 		"ch3_energy": "energy_aware_bob",
 		"ch4_fields": "field_interacting_bob",
+		"ch5_osc": "field_interacting_bob",
+		"ch6_waves": "wave_bob",
 	}
 	for ch in ChapterCatalog.load_default().chapters:
 		for id in ch.get("levels", []):
