@@ -1,0 +1,115 @@
+class_name BobForms
+extends RefCounted
+## The title screen's Bob looks like the form he has reached
+## (data/concept_graph.json "evolution"), so the picture and the
+## "Current form" card say the same thing. Each form gets one small idea:
+##   point_bob              sits there. No arrows, no plans.
+##   moving_bob             drifts, with his velocity arrow
+##   force_aware_bob        velocity and acceleration orbit him (smug)
+##   energy_aware_bob       bounces; a little budget bar trades height for speed
+##   field_interacting_bob  field lines lean in on him from all sides
+##   wave_bob               wobbles and sends out rings
+##   quantum_bob            is also, faintly, somewhere else
+##   theoretical_bob        sits on a symmetry axis with his mirror image
+## At t = 0 every form has Bob at the centre (the web loading screen
+## hands over there).
+
+const IDS := ["point_bob", "moving_bob", "force_aware_bob", "energy_aware_bob",
+	"field_interacting_bob", "wave_bob", "quantum_bob", "theoretical_bob"]
+
+
+static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: String) -> void:
+	var p := center
+	var look := Vector2(sin(t * 0.7), cos(t * 0.9) * 0.4)
+	var mood := "blink" if fmod(t, 3.4) < 0.12 else "normal"
+	var stretch := Vector2.ZERO
+	match form:
+		"point_bob":
+			p.y += sin(t * 1.2) * 3.0
+			look = Vector2.ZERO
+			UiKit.draw_glow(c, p, r * 3.5, Color(Palette.BOB_GLOW, 0.1))
+		"moving_bob":
+			var x := sin(t * 0.8) * r * 1.4
+			var v := cos(t * 0.8)
+			p += Vector2(x, sin(t * 2.0) * 4.0)
+			look = Vector2(signf(v), 0.0)
+			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
+			c.draw_line(center + Vector2(-r * 2.4, r * 1.25), center + Vector2(r * 2.4, r * 1.25), Color(Palette.TEXT_FAINT, 0.5), 2.0, true)
+			if absf(v) > 0.2:
+				var dir := Vector2(signf(v), 0.0)
+				UiKit.draw_arrow(c, p + dir * r * 1.1, p + dir * r * (1.1 + absf(v) * 1.3), Palette.VELOCITY, 3.0)
+		"energy_aware_bob":
+			# A bounce: height is a parabola in each 0.9 s hop, speed its slope.
+			var ph := fmod(t, 0.9) / 0.9
+			var h := 4.0 * ph * (1.0 - ph)
+			p.y -= h * r * 1.3
+			var land := 1.0 - clampf(minf(ph, 1.0 - ph) / 0.08, 0.0, 1.0)
+			stretch = Vector2(1, 0) * 0.18 * land
+			look = Vector2(0.6, 0)
+			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
+			c.draw_line(center + Vector2(-r * 1.6, r + 2), center + Vector2(r * 1.6, r + 2), Color(Palette.TEXT_FAINT, 0.6), 2.0, true)
+			_budget_bar(c, center + Vector2(r * 2.6, r), r, h)
+		"field_interacting_bob":
+			p.y += sin(t * 2.0) * 5.0
+			for i in 8:
+				var dir := Vector2.from_angle(TAU * i / 8.0 + t * 0.15)
+				var pull := 0.5 + 0.5 * sin(t * 2.2 + i * 0.8)
+				UiKit.draw_arrow(c, p + dir * r * 2.9, p + dir * r * (1.55 + 0.25 * (1.0 - pull)),
+					Color(Palette.FIELD, 0.3 + 0.35 * pull), 2.5)
+			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
+		"wave_bob":
+			for i in 3:
+				var k := fmod(t * 0.5 + i / 3.0, 1.0)
+				c.draw_arc(p, r * (1.2 + k * 2.6), 0.0, TAU, 48, Color(Palette.BOB_GLOW, 0.35 * (1.0 - k)), 2.0, true)
+			stretch = Vector2.from_angle(t * 3.0) * 0.12
+			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
+		"quantum_bob":
+			var ghost := p + Vector2(sin(t * 1.7) * r * 2.2, cos(t * 1.3) * r * 0.6)
+			ghost_bob(c, ghost, r * 0.9, 0.3 + 0.12 * sin(t * 9.0))
+			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
+		"theoretical_bob":
+			for y in range(-int(r * 2.4), int(r * 2.4), 10):
+				c.draw_line(center + Vector2(0, y), center + Vector2(0, y + 5), Color(Palette.TEXT_FAINT, 0.7), 1.5)
+			p.x -= r * 1.4
+			var mirror := Vector2(center.x * 2.0 - p.x, p.y)
+			ghost_bob(c, mirror, r, 0.45)
+		_:  # force_aware_bob, and the fallback for anything new
+			p.y += sin(t * 2.0) * 8.0
+			UiKit.draw_glow(c, p, 150.0, Color(Palette.BOB_GLOW, 0.14))
+			_orbit_arrows(c, p, t)
+			if fmod(t, 7.0) > 6.0:
+				mood = "happy"  # smug about it
+	UiKit.draw_bob(c, p, r, look, stretch, mood, 1.2)
+
+
+## Bob's two perception arrows orbit him, like thoughts he is having.
+static func _orbit_arrows(c: CanvasItem, p: Vector2, t: float) -> void:
+	for i in 2:
+		var a := t * 0.9 + PI * i
+		var col: Color = Palette.VELOCITY if i == 0 else Palette.ACCELERATION
+		var from := p + Vector2.from_angle(a) * 52.0
+		var to := p + Vector2.from_angle(a + 0.5) * 52.0
+		var mid := p + Vector2.from_angle(a + 0.25) * 52.0
+		c.draw_polyline(PackedVector2Array([from, mid, to]), Color(col, 0.75), 3.0, true)
+		var tangent := (to - mid).normalized()
+		c.draw_colored_polygon(PackedVector2Array([to + tangent * 8.0, to + Vector2(-tangent.y, tangent.x) * 6.0,
+			to - Vector2(-tangent.y, tangent.x) * 6.0]), Color(col, 0.75))
+
+
+## Height (orange) and speed (cyan) share one bar: the total never changes.
+static func _budget_bar(c: CanvasItem, foot: Vector2, r: float, height: float) -> void:
+	var tall := r * 2.4
+	var w := 8.0
+	var top := foot - Vector2(0, tall)
+	c.draw_rect(Rect2(top - Vector2(w * 0.5, 0), Vector2(w, tall)), Color(Palette.PANEL_EDGE, 0.9), false, 1.5)
+	var pe := tall * height
+	c.draw_rect(Rect2(foot - Vector2(w * 0.5, pe), Vector2(w, pe)), Color(Palette.ACCELERATION, 0.85))
+	c.draw_rect(Rect2(top - Vector2(w * 0.5, 0), Vector2(w, tall - pe)), Color(Palette.VELOCITY, 0.85))
+
+
+## A see-through Bob (a possibility, a mirror image, a ghost).
+static func ghost_bob(c: CanvasItem, p: Vector2, r: float, alpha: float) -> void:
+	UiKit.draw_glow(c, p, r * 2.4, Color(Palette.BOB_GLOW, 0.3 * alpha))
+	c.draw_circle(p, r, Color(Palette.BOB, alpha))
+	for side in [-1.0, 1.0]:
+		c.draw_circle(p + Vector2(side * r * 0.36, -r * 0.08), r * 0.13, Color(Palette.BOB_EYE, alpha * 1.4))

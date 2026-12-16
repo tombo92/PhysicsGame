@@ -8,12 +8,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Bob</title>
 <!--
-	Bob's web page (export preset: html/custom_html_shell). The loading
-	screen is plain HTML/CSS/SVG and the small script before bob.js, so it
-	shows with the page itself, before the engine downloads, and costs no
-	extra request. Bob rolls along the line as the real download progresses
-	(engine, then pack), hops when poked, and hands over to the menu's Bob:
-	the game calls window.bobHere() (scenes/main.gd) with where its Bob is.
+	Bob's page (preset html/custom_html_shell). The loading screen is the
+	inline HTML/CSS/SVG and script before bob.js: it shows at once and
+	costs no request. Bob follows the real download, hops when poked and
+	glides onto the menu's Bob (main.gd calls window.bobHere()).
 -->
 <style>
 html,body,#canvas{margin:0;padding:0;border:0}
@@ -40,6 +38,8 @@ body{color:#eef1f8;overflow:hidden;touch-action:none}
 .bob svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .arrow{position:absolute;left:0;top:0;height:2px;width:0;background:#4fd8ff;transform-origin:0 50%;opacity:0;border-radius:1px}
 .arrow::after{content:"";position:absolute;right:-5px;top:-4px;border:5px solid transparent;border-left:6px solid #4fd8ff;border-right:0}
+.bubble{position:absolute;left:0;top:0;padding:2px 9px;border-radius:10px;background:#161a28;border:1px solid #2c3450;color:#eef1f8;font:600 13px system-ui,sans-serif;white-space:nowrap;opacity:0;transition:opacity .3s}
+.bit{position:absolute;left:0;top:0;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff8ec;box-shadow:0 0 6px #ffe2a8}
 #line{max-width:min(86vw,340px);min-height:2.7em;margin:0;text-align:center;color:#98a2bd;transition:opacity .2s}
 #hint{position:absolute;bottom:max(6vh,env(safe-area-inset-bottom));margin:0;font-size:13px;color:#5f6a88;opacity:0;transition:opacity .6s}
 #status-notice{display:none;max-width:min(86vw,340px);margin:0;padding:1rem;border-radius:.6rem;background:#161a28;border:1px solid #ff4d5e;text-align:center}
@@ -57,7 +57,8 @@ body{color:#eef1f8;overflow:hidden;touch-action:none}
 <div class="track"></div><div class="trail"></div>
 <svg class="flag" viewBox="0 0 20 30" aria-hidden="true"><line x1="1.5" y1="1" x2="1.5" y2="30" stroke="#4ef0a0" stroke-width="1.6" stroke-linecap="round"/><path d="M2 2h14l-3 5 3 5H2z" fill="#4ef0a0"/></svg>
 <div class="arrow"></div>
-<div class="bob"><div class="glow"></div><svg viewBox="-1 -1 2 2" aria-hidden="true"><g class="body"><circle r="1" fill="#ffeecd"/><circle cx="-.08" cy="-.1" r=".86" fill="#fff8ec"/><circle cx="-.34" cy="-.4" r=".2" fill="#fff" opacity=".95"/></g><g class="eyes"><g transform="translate(-.36 -.08)"><ellipse rx=".11" ry=".15" fill="#1a1d2b"/><circle cx="-.03" cy="-.06" r=".045" fill="#fff"/></g><g transform="translate(.36 -.08)"><ellipse rx=".11" ry=".15" fill="#1a1d2b"/><circle cx="-.03" cy="-.06" r=".045" fill="#fff"/></g></g></svg></div>
+<div class="bob"><div class="glow"></div><svg viewBox="-1 -1 2 2" aria-hidden="true"><g class="body"><circle r="1" fill="#ffeecd"/><circle cx="-.08" cy="-.1" r=".86" fill="#fff8ec"/><circle cx="-.34" cy="-.4" r=".2" fill="#fff" opacity=".95"/></g><g class="eyes"><g transform="translate(-.36 -.08)"><ellipse rx=".11" ry=".15" fill="#1a1d2b"/><circle cx="-.03" cy="-.06" r=".045" fill="#fff"/></g><g transform="translate(.36 -.08)"><ellipse rx=".11" ry=".15" fill="#1a1d2b"/><circle cx="-.03" cy="-.06" r=".045" fill="#fff"/></g></g><g class="hat" display="none" transform="rotate(-7)"><path d="M-.62-.6H.62L.55-1.05.95-1.35.15-1.3z" fill="#d93a4a"/><rect x="-.72" y="-.76" width="1.44" height=".3" rx=".15" fill="#fff8ec"/><circle cx=".97" cy="-1.37" r=".18" fill="#fff8ec"/></g></svg></div>
+<div class="bubble"></div>
 </div>
 <p id="line" aria-live="off">Bob has no size, no shape and, frankly, no plans.</p>
 <p id="status-notice" role="alert"></p>
@@ -83,6 +84,36 @@ body{color:#eef1f8;overflow:hidden;touch-action:none}
 		'Bob checked. Space is still empty. Loading anyway.',
 		'Bob is rehearsing his first move. It is "right".',
 	];
+	// Easter eggs (also ?egg=hat|equation): a Santa hat from 1 to 26
+	// December; rarely (4 %, never on a first visit, only on a slow load)
+	// Bob does the maths wrong and comes apart for a moment.
+	const ask = (location.search.match(/[?&]egg=([a-z]+)/) || [])[1] || '';
+	const now = new Date(), bubble = $('.bubble');
+	function endEgg() {
+		eggT = -1; egg = '';
+		bubble.style.opacity = 0; $('.bob svg').style.opacity = 1;
+		bits.forEach((b) => b.remove()); bits = [];
+	}
+	function equation(dt, cx, cy) {
+		if (eggT < 0) {
+			if (t < 1.5 || (ask ? state === 'out' : state !== 'load' || p > 0.5)) { if (t > 1.6) egg = ''; return; }
+			eggT = 0; bubble.textContent = 'F = m\u00b7a'; bubble.style.opacity = 1;
+		}
+		eggT += dt;
+		bubble.style.transform = `translate(${cx}px,${cy - r * 3.1}px) translateX(-50%)`;
+		if (eggT > 1 && eggT < 1.3) bubble.textContent = 'F = m + a';
+		const k = calm ? 0 : (eggT - 1.3) / 1.1;
+		if (eggT > 1.3 && !bits.length) {
+			bubble.style.opacity = 0; $('.bob svg').style.opacity = 0;
+			for (let i = 0; i < 8; i++) bits.push(stage.appendChild(document.createElement('i')));
+			bits.forEach((b) => { b.className = 'bit'; });
+		}
+		bits.forEach((b, i) => {
+			const a = i * Math.PI / 4 + eggT, d = r * 2.4 * Math.sin(Math.PI * Math.min(1, Math.max(0, k)));
+			b.style.transform = `translate(${cx + Math.cos(a) * d}px,${cy + Math.sin(a) * d}px)`;
+		});
+		if (eggT > (calm ? 1.7 : 2.4)) { endEgg(); say('Bob is fine. Points cannot explode. Officially.'); lineAt = t; }
+	}
 	const POKED = 'Poking Bob does not make it faster. Bob appreciates it anyway.';
 	const ALMOST = [
 		'Almost there. Bob is pretending to be patient.',
@@ -90,8 +121,12 @@ body{color:#eef1f8;overflow:hidden;touch-action:none}
 		'Bob is warming up. Points do not have muscles, but still.',
 	];
 	let r = 20, w = 300, p = 0, x = 0, v = 0, y = 0, vy = 0, squash = 0, t = 0, last = 0;
-	let cheered = false, pokes = 0, lookX = 0, lookY = 0, mood = 'normal', deck = [], lineAt = 0, state = 'load';
+	let egg = '', eggT = -1, bits = [], cheered = false, pokes = 0, lookX = 0, lookY = 0, mood = 'normal', deck = [], lineAt = 0, state = 'load';
 
+	if (ask === 'hat' || (now.getMonth() === 11 && now.getDate() <= 26)) $('.hat').removeAttribute('display');
+	let veteran = false;
+	try { veteran = !!localStorage.getItem('bob-seen'); localStorage.setItem('bob-seen', 1); } catch (e) { /* private mode */ }
+	if (ask === 'equation' || (veteran && Math.random() < 0.04)) egg = 'equation';
 	function fit() {
 		const short = Math.min(innerWidth, innerHeight);
 		r = Math.round(Math.max(16, Math.min(26, short * 0.05)));
@@ -111,6 +146,7 @@ body{color:#eef1f8;overflow:hidden;touch-action:none}
 	function poke(e) {
 		if (state === 'out') return;
 		hint.style.opacity = 0;
+		if (eggT >= 0) endEgg();
 		const b = bob.getBoundingClientRect();
 		lookX = Math.max(-1, Math.min(1, (e.clientX - b.left - r) / (r * 4)));
 		lookY = Math.max(-1, Math.min(1, (e.clientY - b.top - r) / (r * 4)));
@@ -150,9 +186,10 @@ body{color:#eef1f8;overflow:hidden;touch-action:none}
 		const shut = mood === 'blink' || state === 'fail' || (!calm && t % 3.4 < 0.12);
 		const big = state === 'done' && !shut ? 1.3 : 1;
 		eyes.setAttribute('transform', `translate(${lookX * 0.2} ${lookY * 0.16}) scale(${big},${shut ? 0.15 : big})`);
-		if (state === 'load' && t - lineAt > (calm ? 4 : 3.2)) { lineAt = t; nextLine(); }
+		if (egg) equation(dt, x + r, base + y + idle);
+		if (state === 'load' && eggT < 0 && t - lineAt > (calm ? 4 : 3.2)) { lineAt = t; nextLine(); }
 		// The engine still compiles after the last byte: keep him company.
-		if (state === 'done' && t - lineAt > 3.2) { lineAt = t; ALMOST.push(ALMOST.shift()); say(ALMOST[0]); }
+		if (state === 'done' && eggT < 0 && t - lineAt > 3.2) { lineAt = t; ALMOST.push(ALMOST.shift()); say(ALMOST[0]); }
 		// He made it: one happy hop at the flag.
 		if (state === 'done' && !cheered && !calm && Math.abs(goal - x) < 2) { cheered = true; vy = -Math.sqrt(2 * 2200 * r * 1.6); squash = 0.25; }
 		if (t > 2.5 && !pokes && state === 'load') hint.style.opacity = 1;
@@ -164,6 +201,7 @@ body{color:#eef1f8;overflow:hidden;touch-action:none}
 	function handOff(fx, fy, fr) {
 		if (state === 'out') return;
 		state = 'out';
+		endEgg();
 		root.classList.add('out');
 		const c = document.getElementById('canvas').getBoundingClientRect();
 		const b = bob.getBoundingClientRect();
@@ -209,12 +247,13 @@ body{color:#eef1f8;overflow:hidden;touch-action:none}
 </script>
 <script src="bob.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"bob","experimentalVK":false,"fileSizes":{"bob.pck":222116,"bob.wasm":15079625},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"bob","experimentalVK":false,"fileSizes":{"bob.pck":232152,"bob.wasm":15079625},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
-	const loader = window.bobLoader;
+	// If the loading screen ever breaks, the game must still start.
+	const loader = window.bobLoader || { progress() {}, ready() { document.getElementById('status').remove(); }, fail: console.error };
 	function fail(err) {
 		console.error(err);
 		loader.fail(err instanceof Error ? err.message : typeof err === 'string' ? err : 'An unknown error occurred.');

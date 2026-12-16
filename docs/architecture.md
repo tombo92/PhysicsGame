@@ -208,6 +208,12 @@ display: the window's short side is always 520–800 logical pixels
   so he glides there before the page clears. No extra requests (the test
   `tests/test_web_shell.gd` keeps it small and self-contained); keep the
   `GODOT_CONFIG`/`bob.js` lines as they are, `router.py` rewrites them.
+- Title-screen Bob looks like his current form (`scenes/bob_forms.gd`, one
+  look per `evolution` stage in `data/concept_graph.json`; a new stage
+  needs a look, a test checks it). Easter eggs live in
+  `scenes/easter_eggs.gd` (menu: rare, once per session, input cancels;
+  Santa hat 1-26 Dec on every Bob) and in the loading screen (hat, the
+  wrong-equation egg). Force one with `?egg=hat|equation|sneeze|apple|ghost|pi`.
 - Slim engine: `web/` is exported with Bob's own web template,
   `engine/web_nothreads_release.zip` (15 MB wasm instead of 32 MB, 3 MB
   brotli), built from `engine/bob_engine.py` by `godot/tools/build_engine.sh`
