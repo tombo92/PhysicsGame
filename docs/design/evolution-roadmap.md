@@ -5,6 +5,11 @@
 > is built yet; it is the menu Tom picks the next chapters from.
 > Reviewed by the `game-designer` agent from tombo92/ai-toolchain (concept and
 > review pass); its findings are folded in and listed at the end.
+> Tiered difficulty (tier 2 "Bob Counts", tier 3 "Bob Proves") on top of
+> every chapter: [`tiers-roadmap.md`](tiers-roadmap.md). It amends two rules
+> here for tier 2/3 only: the glass "bend ratio" may become a dial, and the
+> "Hard Remix" (§4.4) becomes part of the tier-2 floors (tier 1 keeps one
+> remix per chapter).
 
 ## TL;DR — build these two next
 
