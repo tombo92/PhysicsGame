@@ -259,7 +259,8 @@ func _track_bob(delta: float) -> void:
 	if randf() < delta * 10.0:
 		var g := rect_to_screen(session.kernel.world.goal)
 		var start := Vector2(randf_range(g.position.x, g.end.x), g.end.y - randf() * g.size.y * 0.3)
-		_spawn(start, Vector2(randf_range(-8, 8), randf_range(-50, -25)), randf_range(0.8, 1.6), randf_range(1.0, 2.2), Palette.GOAL)
+		_spawn(start, Vector2(randf_range(-8, 8), randf_range(-50, -25)), randf_range(0.8, 1.6), randf_range(1.0, 2.2),
+				Palette.GOAL)
 
 
 func _touching_pad(p: Vector2) -> bool:
@@ -388,7 +389,8 @@ func _draw_grid(b: Rect2) -> void:
 func _draw_goal(r: Rect2, max_speed: float) -> void:
 	var sr := rect_to_screen(r)
 	var pulse := 0.5 + 0.5 * sin(_anim * 3.0)
-	UiKit.draw_glow(self, sr.get_center(), sr.size.length() * (0.75 + 0.1 * pulse), Color(Palette.GOAL, 0.10 + 0.05 * pulse))
+	UiKit.draw_glow(self, sr.get_center(), sr.size.length() * (0.75 + 0.1 * pulse), Color(Palette.GOAL,
+			0.10 + 0.05 * pulse))
 	_goal_box.bg_color = Color(Palette.GOAL, 0.10 + 0.06 * pulse)
 	_goal_box.draw(get_canvas_item(), sr)
 	UiKit.draw_flag(self, Vector2(sr.position.x + sr.size.x * 0.5 - 8.0, sr.position.y + 2.0), 30.0, Palette.GOAL, _anim)
@@ -428,8 +430,7 @@ func _draw_hazard(r: Rect2, bounds: Rect2) -> void:
 		if not thin:
 			for d in dirs.duplicate():
 				# Skip sides glued to the world's edge.
-				if (d == Vector2.UP and absf(r.end.y - bounds.end.y) < eps) or (d == Vector2.DOWN and absf(r.position.y - bounds.position.y) < eps) \
-						or (d == Vector2.LEFT and absf(r.position.x - bounds.position.x) < eps) or (d == Vector2.RIGHT and absf(r.end.x - bounds.end.x) < eps):
+				if _side_on_edge(r, d, bounds, eps):
 					dirs.erase(d)
 		elif r.size.x >= r.size.y:
 			dirs = [Vector2.UP]
@@ -438,6 +439,20 @@ func _draw_hazard(r: Rect2, bounds: Rect2) -> void:
 	var depth := minf(minf(sr.size.x, sr.size.y) * (1.0 if thin else 0.3), 0.8 * _scale)
 	for d in dirs:
 		_spike_row(sr, d, depth, flicker)
+
+
+## True when side `d` of `r` lies on the world's edge (no spikes there).
+static func _side_on_edge(r: Rect2, d: Vector2, bounds: Rect2, eps: float) -> bool:
+	match d:
+		Vector2.UP:
+			return absf(r.end.y - bounds.end.y) < eps
+		Vector2.DOWN:
+			return absf(r.position.y - bounds.position.y) < eps
+		Vector2.LEFT:
+			return absf(r.position.x - bounds.position.x) < eps
+		Vector2.RIGHT:
+			return absf(r.end.x - bounds.end.x) < eps
+	return false
 
 
 func _spike_row(sr: Rect2, d: Vector2, depth: float, flicker: float) -> void:
@@ -515,7 +530,8 @@ func _draw_well(well: Dictionary) -> void:
 			var tip := p - dir * len
 			draw_line(p, tip, Color(Palette.FIELD, a * 0.7), 2.0, true)
 			var nrm := Vector2(-dir.y, dir.x)
-			draw_polyline(PackedVector2Array([tip + dir * 6 + nrm * 5, tip, tip + dir * 6 - nrm * 5]), Color(Palette.FIELD, a), 2.0, true)
+			draw_polyline(PackedVector2Array([tip + dir * 6 + nrm * 5, tip, tip + dir * 6 - nrm * 5]),
+					Color(Palette.FIELD, a), 2.0, true)
 	# Ripples falling inwards.
 	for i in 3:
 		var k := fposmod(_anim * 0.35 + i / 3.0, 1.0)
@@ -675,5 +691,6 @@ func _draw_gate(wave: WaveModule, i: int) -> void:
 	_wall_box.draw(get_canvas_item(), rr)
 	# A light that fills up as the gate's next opening gets close.
 	var k := 1.0 - wave.gate_wait(i) / float(g.period)
-	var bar := Rect2(rr.position + Vector2(rr.size.x * 0.25, rr.size.y * (1.0 - k)), Vector2(rr.size.x * 0.5, rr.size.y * k))
+	var bar := Rect2(rr.position + Vector2(rr.size.x * 0.25, rr.size.y * (1.0 - k)),
+		Vector2(rr.size.x * 0.5, rr.size.y * k))
 	draw_rect(bar, Color(Palette.FIELD, 0.25 + 0.35 * k))

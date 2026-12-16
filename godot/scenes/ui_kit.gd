@@ -15,8 +15,9 @@ const SIZE_HERO := 96
 ## Minimum touch target, logical pixels (~44 CSS px on a phone).
 const TOUCH := 60.0
 
-## Santa hat on every Bob (December, see EasterEggs).
-static var santa_hat := false
+## What every Bob wears today: "", "hat", "easter", "valentine",
+## "halloween" (see EasterEggs).
+static var costume := ""
 static var _fonts := {}
 static var _glow: Texture2D
 static var _vignette: Texture2D
@@ -69,7 +70,8 @@ static func vignette_texture() -> Texture2D:
 
 
 static func draw_glow(ci: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
-	ci.draw_texture_rect(glow_texture(), Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, color)
+	ci.draw_texture_rect(glow_texture(), Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false,
+			color)
 
 
 static func box(bg: Color, radius := 18, border := Color(0, 0, 0, 0), border_w := 0, margin := 16.0) -> StyleBoxFlat:
@@ -286,8 +288,8 @@ static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
 			ci.draw_arc(m, r * 0.16, 0.2, PI - 0.2, 10, Palette.BOB_EYE, w, true)
 		else:
 			ci.draw_circle(m, r * 0.09, Palette.BOB_EYE)
-	if santa_hat:
-		EasterEggs.draw_hat(ci, p, r)
+	if costume != "":
+		EasterEggs.draw_costume(ci, p, r, costume)
 
 
 static func draw_arrow(ci: CanvasItem, from: Vector2, to: Vector2, color: Color, width: float) -> void:

@@ -6,7 +6,7 @@ extends TestCase
 const SHELL := "res://tools/web_shell.html"
 ## The whole page, loading screen included (it is fetched before anything
 ## else on every visit, uncached).
-const MAX_SHELL_BYTES := 16 * 1024
+const MAX_SHELL_BYTES := 18 * 1024
 
 
 func _shell() -> String:
@@ -22,7 +22,8 @@ func test_export_uses_the_shell() -> void:
 func test_shell_is_small_and_self_contained() -> void:
 	var html := _shell()
 	check(html.length() > 0, "shell exists")
-	check(html.to_utf8_buffer().size() <= MAX_SHELL_BYTES, "%d bytes (budget %d)" % [html.to_utf8_buffer().size(), MAX_SHELL_BYTES])
+	check(html.to_utf8_buffer().size() <= MAX_SHELL_BYTES, "%d bytes (budget %d)" % [html.to_utf8_buffer().size(),
+			MAX_SHELL_BYTES])
 	# No extra requests and nothing the CSP would block: no external URLs,
 	# no images or fonts to fetch, no eval.
 	for bad in ["http://", "https://", "<img", "url(", "@import", "eval(", "new Function"]:

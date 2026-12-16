@@ -1,6 +1,8 @@
 extends SceneTree
 ## Headless test runner.
 ##   godot --headless --path godot -s tests/run_tests.gd
+##   godot --headless --path godot -s tests/run_tests.gd -- test_layout  (only suites
+##   whose file name contains one of the words after --)
 ## Exits non-zero if any test fails. Add new files to SUITES.
 
 const SUITES := [
@@ -12,10 +14,12 @@ const SUITES := [
 	"res://tests/test_progress.gd",
 	"res://tests/test_input.gd",
 	"res://tests/test_chapters.gd",
+	"res://tests/test_content.gd",
 	"res://tests/test_audio.gd",
 	"res://tests/test_web_shell.gd",
 	"res://tests/test_easter_eggs.gd",
 	"res://tests/test_smoke.gd",
+	"res://tests/test_layout.gd",
 ]
 
 
@@ -52,7 +56,10 @@ func _init() -> void:
 func _run() -> void:
 	var passed := 0
 	var failed := 0
+	var only := OS.get_cmdline_user_args()
 	for path in SUITES:
+		if not only.is_empty() and not Array(only).any(func(w: String) -> bool: return w in path):
+			continue
 		var script: GDScript = load(path)
 		if script == null or not script.can_instantiate():
 			print("FAIL  %s: could not load" % path)

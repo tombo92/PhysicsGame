@@ -1,0 +1,272 @@
+extends TestCase
+## Strict checks on the game's data files. LevelData and ChapterCatalog
+## read JSON leniently (a misspelt key falls back to its default, a short
+## array becomes a zero rect), which keeps the game running but hides
+## typos: a wall without "restitution" because it was spelt "restitusion"
+## still loads. These tests catch that before a player does.
+
+## Allowed keys per object in a level file (docs/levels.md).
+const LEVEL_KEYS := {
+	"level":
+	[
+		"id",
+		"domain",
+		"title",
+		"dimensions",
+		"objectives",
+		"concepts",
+		"math_unlock",
+		"physics_unlock",
+		"modules",
+		"story",
+		"rules",
+		"world",
+		"solution",
+	],
+	"story": ["intro", "hint", "win", "fail_hazard", "fail_time"],
+	"rules": ["push_force", "fuel", "time_limit"],
+	"world":
+	[
+		"bounds",
+		"bounds_restitution",
+		"gravity",
+		"bob",
+		"walls",
+		"hazards",
+		"force_zones",
+		"wells",
+		"cups",
+		"clocks",
+		"gates",
+		"goal",
+	],
+	"bob": ["position", "velocity", "mass", "cup"],
+	"walls": ["rect", "restitution"],
+	"hazards": ["rect"],
+	"force_zones": ["rect", "field", "label"],
+	"wells": ["center", "strength", "core", "deadly", "label"],
+	"cups":
+	[
+		"type",
+		"anchor",
+		"base",
+		"axis",
+		"amplitude",
+		"period",
+		"phase",
+		"pivot",
+		"length",
+		"angle",
+		"angular_velocity",
+		"launch",
+		"damping",
+		"hop",
+		"label",
+	],
+	"clocks": ["pivot", "length", "amplitude", "phase"],
+	"gates": ["rect", "period", "open_at", "open_for"],
+	"goal": ["rect", "max_speed"],
+	"solution": ["push", "duration"],
+}
+const CHAPTER_KEYS := ["id", "domain", "kicker", "title", "levels", "intro"]
+const BEAT_KEYS := ["scene", "text"]
+## A one-push level must forgive a phone player's timing: around the
+## recorded push there must be a winning window at least twice this wide
+## (see ai-toolchain skills/game-content, step 3).
+const TIMING_SLACK := 0.1
+
+
+func test_level_files_use_only_known_keys_and_types() -> void:
+	for path in LevelCatalog.level_paths():
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if not d is Dictionary:
+			check(false, "%s: not a JSON object" % path)
+			continue
+		for e in _level_problems(d):
+			check(false, "%s: %s" % [path.get_file(), e])
+
+
+func test_schema_check_catches_typos() -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LevelCatalog.level_paths()[0]))
+	d.world.goal["max_sped"] = 1.0
+	d.world.bob.position = [1]
+	d["rules"] = {"fuel": "lots"}
+	var problems := _level_problems(d)
+	check(problems.size() == 3, "typo, short vector and string number found: %s" % [problems])
+
+
+func test_index_matches_the_level_files() -> void:
+	var listed := {}
+	for path in LevelCatalog.level_paths():
+		check(not listed.has(path), "%s is listed twice in index.json" % path)
+		listed[path] = true
+		var level := LevelData.load_file(path)
+		check(
+			path.get_file().begins_with(level.id + "_"),
+			"%s: file name should start with its id '%s_'" % [path.get_file(), level.id]
+		)
+	for f in DirAccess.get_files_at(LevelCatalog.LEVEL_DIR):
+		if f.ends_with(".json") and f != "index.json":
+			check(
+				listed.has(LevelCatalog.LEVEL_DIR + f),
+				"levels/%s is not in index.json, so nobody can play it" % f
+			)
+
+
+func test_chapters_use_only_known_keys() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ChapterCatalog.PATH))
+	check(parsed is Dictionary and (parsed as Dictionary).keys() == ["chapters"], "chapters.json: {chapters: [...]}")
+	if not parsed is Dictionary:
+		return
+	for ch: Variant in parsed.get("chapters", []):
+		if not ch is Dictionary:
+			check(false, "chapters.json: a chapter is not an object")
+			continue
+		var id := str(ch.get("id", "?"))
+		_only_keys(ch, CHAPTER_KEYS, "chapter " + id)
+		check(DomainRegistry.is_implemented(str(ch.get("domain", ""))), "%s: domain '%s' has no module" % [id,
+				ch.get("domain")])
+		check(ch.get("levels") is Array and not ch.levels.is_empty(), "%s: needs levels" % id)
+		for beat: Variant in ch.get("intro", []):
+			check(beat is Dictionary, "%s: a beat is not an object" % id)
+			if beat is Dictionary:
+				_only_keys(beat, BEAT_KEYS, "chapter %s beat" % id)
+
+
+func test_chapters_follow_the_level_order() -> void:
+	# The menu lists levels in index order and groups them by chapter; a
+	# chapter whose levels are not one run in that order would split up.
+	var order := PackedStringArray()
+	for l in LevelCatalog.load_all():
+		order.append(l.id)
+	var flat := PackedStringArray()
+	for ch in ChapterCatalog.load_default().chapters:
+		for l: Variant in ch.get("levels", []):
+			flat.append(str(l))
+	check(flat == order, "chapters list the levels in index order: %s vs %s" % [flat, order])
+
+
+func test_one_push_levels_forgive_timing() -> void:
+	for l in LevelCatalog.load_all():
+		if l.solution.size() != 1:
+			continue  # multi-step plans come from the autopilot; see game-content
+		var base := float(l.solution[0].duration)
+		var window := _winning_window(l, base)
+		check(
+			window.y - window.x >= 2.0 * TIMING_SLACK - 1e-6,
+			(
+				"%s: only pushes of %.2f-%.2f s win (recorded %.2f s); a phone needs a %.1f s window"
+				% [l.id, window.x, window.y, base, 2.0 * TIMING_SLACK]
+			)
+		)
+
+
+## The run of push durations around `base` that still win, in 0.02 s
+## steps, searched up to 3 * TIMING_SLACK either side.
+func _winning_window(l: LevelData, base: float) -> Vector2:
+	var step := 0.02
+	var reach := int(3.0 * TIMING_SLACK / step)
+	var lo := base
+	var hi := base
+	for dir: int in [-1, 1]:
+		for i in range(1, reach + 1):
+			var d: float = base + dir * i * step
+			var plan: Array = [l.solution[0].duplicate()]
+			plan[0].duration = d
+			if LevelSession.new(l).run_solution(plan) != LevelSession.State.WON:
+				break
+			if dir < 0:
+				lo = d
+			else:
+				hi = d
+	return Vector2(lo, hi)
+
+
+## Problems with a level dictionary, as readable strings.
+func _level_problems(d: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	out.append_array(_unknown(d, "level"))
+	for key in ["id", "domain", "title"]:
+		if not d.get(key) is String:
+			out.append("'%s' must be a string" % key)
+	for key in ["objectives", "concepts", "math_unlock", "physics_unlock", "modules"]:
+		if d.has(key) and not _strings(d[key]):
+			out.append("'%s' must be a list of strings" % key)
+	var story: Variant = d.get("story", {})
+	if story is Dictionary:
+		out.append_array(_unknown(story, "story"))
+		if not _strings(story.get("intro", [])):
+			out.append("story.intro must be a list of strings")
+	var rules: Variant = d.get("rules", {})
+	if rules is Dictionary:
+		out.append_array(_unknown(rules, "rules"))
+		for key: String in rules:
+			if not _number(rules[key]):
+				out.append("rules.%s must be a number" % key)
+	var world: Variant = d.get("world", {})
+	if not world is Dictionary:
+		out.append("'world' must be an object")
+		return out
+	out.append_array(_unknown(world, "world"))
+	out.append_array(_shape(world, "bounds", 4, "world"))
+	out.append_array(_shape(world, "gravity", 2, "world"))
+	var bob: Variant = world.get("bob", {})
+	if bob is Dictionary:
+		out.append_array(_unknown(bob, "bob"))
+		out.append_array(_shape(bob, "position", 2, "bob"))
+		out.append_array(_shape(bob, "velocity", 2, "bob"))
+	var goal: Variant = world.get("goal", {})
+	if goal is Dictionary:
+		out.append_array(_unknown(goal, "goal"))
+		out.append_array(_shape(goal, "rect", 4, "goal"))
+	for list in ["walls", "hazards", "force_zones", "wells", "cups", "clocks", "gates"]:
+		for item: Variant in world.get(list, []):
+			if not item is Dictionary:
+				out.append("%s: every entry must be an object" % list)
+				continue
+			out.append_array(_unknown(item, list))
+			out.append_array(_shape(item, "rect", 4, list))
+			out.append_array(_shape(item, "field", 2, list))
+			out.append_array(_shape(item, "center", 2, list))
+			for vec in ["anchor", "base", "axis", "pivot"]:
+				out.append_array(_shape(item, vec, 2, list))
+	for step: Variant in d.get("solution", []):
+		if not step is Dictionary:
+			out.append("solution: every step must be an object")
+			continue
+		out.append_array(_unknown(step, "solution"))
+		out.append_array(_shape(step, "push", 2, "solution"))
+		if not _number(step.get("duration")):
+			out.append("solution: duration must be a number")
+	return out
+
+
+func _unknown(d: Dictionary, kind: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for key: Variant in d:
+		if str(key) not in LEVEL_KEYS[kind]:
+			out.append("unknown key '%s' in %s (typo? allowed: %s)" % [key, kind, ", ".join(LEVEL_KEYS[kind])])
+	return out
+
+
+func _only_keys(d: Dictionary, allowed: Array, where: String) -> void:
+	for key: Variant in d:
+		check(str(key) in allowed, "%s: unknown key '%s' (allowed: %s)" % [where, key, ", ".join(allowed)])
+
+
+## An optional key that, when present, must be a list of `n` numbers.
+static func _shape(d: Dictionary, key: String, n: int, where: String) -> PackedStringArray:
+	if not d.has(key):
+		return PackedStringArray()
+	var v: Variant = d[key]
+	if v is Array and v.size() == n and (v as Array).all(_number):
+		return PackedStringArray()
+	return PackedStringArray(["%s.%s must be %d numbers, got %s" % [where, key, n, JSON.stringify(v)]])
+
+
+static func _number(v: Variant) -> bool:
+	return v is float or v is int
+
+
+static func _strings(v: Variant) -> bool:
+	return v is Array and (v as Array).all(func(s: Variant) -> bool: return s is String)

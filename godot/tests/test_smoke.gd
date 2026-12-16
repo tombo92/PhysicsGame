@@ -2,9 +2,11 @@ extends TestCase
 ## Boot the real scenes headless and play a few frames, so script errors in
 ## the UI layer show up in CI and not on a phone.
 
+const MAIN_SCENE := "res://scenes/main.tscn"
+
 
 func test_menu_and_every_level_screen_build() -> void:
-	var main: Control = load("res://scenes/main.tscn").instantiate()
+	var main: Control = load(MAIN_SCENE).instantiate()
 	tree.root.add_child(main)
 	await tree.process_frame
 	check(main.levels.size() >= 8, "levels loaded: %d" % main.levels.size())
@@ -24,7 +26,7 @@ func test_menu_and_every_level_screen_build() -> void:
 
 func test_first_level_of_a_chapter_opens_with_its_intro() -> void:
 	Settings.forget_intros()
-	var main: Control = load("res://scenes/main.tscn").instantiate()
+	var main: Control = load(MAIN_SCENE).instantiate()
 	tree.root.add_child(main)
 	await tree.process_frame
 	main.play(0)

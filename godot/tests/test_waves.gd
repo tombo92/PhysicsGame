@@ -81,7 +81,7 @@ func test_pushing_against_the_motion_damps() -> void:
 func test_gate_blocks_until_it_opens() -> void:
 	var l := _level({"type": "spring", "anchor": [5, 10], "axis": [1, 0], "amplitude": 0, "period": 3},
 		{"bob": {"position": [10, 10]}, "gravity": [0, 0],
-		 "gates": [{"rect": [12, 0, 1, 20], "period": 4, "open_at": 2, "open_for": 1}]})
+		"gates": [{"rect": [12, 0, 1, 20], "period": 4, "open_at": 2, "open_for": 1}]})
 	var s := LevelSession.new(l)
 	var w := s.waves()
 	check(not w.gate_open(0), "closed at the start")

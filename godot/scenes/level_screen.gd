@@ -429,7 +429,8 @@ func _build_ui() -> void:
 	_speech_more.draw.connect(func():
 		# A bouncing "more" chevron.
 		var c := _speech_more.size * 0.5 + Vector2(sin(_clock * 6.0) * 3.0, 0)
-		_speech_more.draw_polyline(PackedVector2Array([c + Vector2(-4, -8), c + Vector2(4, 0), c + Vector2(-4, 8)]), Palette.ACCENT, 3.0, true)
+		_speech_more.draw_polyline(PackedVector2Array([c + Vector2(-4, -8), c + Vector2(4, 0), c + Vector2(-4, 8)]),
+				Palette.ACCENT, 3.0, true)
 		face.queue_redraw())
 	row.add_child(_speech_more)
 
@@ -526,4 +527,5 @@ func _draw_drag_hint() -> void:
 	var f := UiKit.font(600)
 	var txt := "drag to push"
 	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SIZE_SMALL).x
-	_hint.draw_string(f, start + Vector2(55.0 - w * 0.5, 54), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SIZE_SMALL, Color(Palette.TEXT, 0.7 * fade))
+	_hint.draw_string(f, start + Vector2(55.0 - w * 0.5, 54), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SIZE_SMALL,
+			Color(Palette.TEXT, 0.7 * fade))

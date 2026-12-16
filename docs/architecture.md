@@ -224,8 +224,10 @@ display: the window's short side is always 520–800 logical pixels
   look per `evolution` stage in `data/concept_graph.json`; a new stage
   needs a look, a test checks it). Easter eggs live in
   `scenes/easter_eggs.gd` (menu: rare, once per session, input cancels;
-  Santa hat 1-26 Dec on every Bob) and in the loading screen (hat, the
-  wrong-equation egg). Force one with `?egg=hat|equation|sneeze|apple|ghost|pi`.
+  costumes on every Bob: Santa hat 1-26 Dec, bunny ears Good Friday to
+  Easter Monday (computed), hearts 14 Feb, witch hat 31 Oct) and in the
+  loading screen (same costumes, the wrong-equation egg). Force one with
+  `?egg=hat|easter|valentine|halloween|equation|sneeze|apple|ghost|pi`.
 - Slim engine: `web/` is exported with Bob's own web template,
   `engine/web_nothreads_release.zip` (15 MB wasm instead of 32 MB, 3 MB
   brotli), built from `engine/bob_engine.py` by `godot/tools/build_engine.sh`

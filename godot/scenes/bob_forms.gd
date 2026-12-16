@@ -34,7 +34,8 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 			p += Vector2(x, sin(t * 2.0) * 4.0)
 			look = Vector2(signf(v), 0.0)
 			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
-			c.draw_line(center + Vector2(-r * 2.4, r * 1.25), center + Vector2(r * 2.4, r * 1.25), Color(Palette.TEXT_FAINT, 0.5), 2.0, true)
+			c.draw_line(center + Vector2(-r * 2.4, r * 1.25), center + Vector2(r * 2.4, r * 1.25),
+					Color(Palette.TEXT_FAINT, 0.5), 2.0, true)
 			if absf(v) > 0.2:
 				var dir := Vector2(signf(v), 0.0)
 				UiKit.draw_arrow(c, p + dir * r * 1.1, p + dir * r * (1.1 + absf(v) * 1.3), Palette.VELOCITY, 3.0)
@@ -47,7 +48,8 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 			stretch = Vector2(1, 0) * 0.18 * land
 			look = Vector2(0.6, 0)
 			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
-			c.draw_line(center + Vector2(-r * 1.6, r + 2), center + Vector2(r * 1.6, r + 2), Color(Palette.TEXT_FAINT, 0.6), 2.0, true)
+			c.draw_line(center + Vector2(-r * 1.6, r + 2), center + Vector2(r * 1.6, r + 2),
+					Color(Palette.TEXT_FAINT, 0.6), 2.0, true)
 			_budget_bar(c, center + Vector2(r * 2.6, r), r, h)
 		"field_interacting_bob":
 			p.y += sin(t * 2.0) * 5.0
