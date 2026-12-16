@@ -89,3 +89,40 @@ func test_gate_blocks_until_it_opens() -> void:
 	s.run_solution([{"push": [1, 0], "duration": 1.5}], 0.0)
 	check(s.bob.position.x < 12.0, "a closed gate is a wall")
 	check(w.gate_open(0, 2.5) and not w.gate_open(0, 3.5) and w.gate_open(0, 6.2), "open for 1 s every 4 s")
+
+
+func _rope_level(rope: Dictionary) -> LevelData:
+	return LevelData.from_dict({"id": "r", "domain": "wave", "title": "r",
+		"modules": ["mechanics", "wave"], "rules": {"push_force": 1},
+		"world": {"bounds": [0, 0, 30, 15], "gravity": [0, -6], "bob": {"position": [10, 2.15]},
+			"ropes": [rope], "goal": {"rect": [0, 13, 1, 1]}}})
+
+
+func test_pulse_travels_but_rope_only_lifts_bob() -> void:
+	var l := _rope_level({"x0": 0, "x1": 30, "y": 2,
+		"pulses": [{"from": "left", "amplitude": 2, "width": 3, "speed": 2, "every": 100, "first": 0}]})
+	var s := LevelSession.new(l)
+	var w := s.waves()
+	near(w.rope_height(0, 0.0, 0.0), 4.0, 1e-4, "the pulse starts at the left end")
+	near(w.rope_height(0, 10.0, 5.0), 4.0, 1e-4, "and is at x = 10 five seconds later")
+	var top := 0.0
+	for i in int(8.0 / LevelSession.DT):
+		s._step()
+		top = maxf(top, s.bob.position.y)
+	check(top > 3.8, "the pulse lifts Bob (top %.2f)" % top)
+	near(s.bob.position.x, 10.0, 1e-4, "but never carries him sideways")
+
+
+func test_standing_wave_nodes_stay_still() -> void:
+	var l := _rope_level({"x0": 0, "x1": 30, "y": 2,
+		"standing": {"amplitude": 1.5, "wavelength": 6, "period": 2, "node": 1}})
+	var w := LevelSession.new(l).waves()
+	for t in [0.0, 0.3, 0.77, 1.5]:
+		near(w.rope_height(0, 4.0, t), 2.0, 1e-4, "a node (x = 1 + 3) does not move at t=%s" % t)
+	near(absf(w.rope_height(0, 2.5, 0.0) - 2.0), 1.5, 1e-4, "a belly swings the full amplitude")
+
+
+func test_pond_is_calm_where_paths_differ_by_half_a_wavelength() -> void:
+	var pond := {"sources": [Vector2(0, 0), Vector2(4, 0)], "wavelength": 2.0}
+	near(WorldGeometry.pond_intensity(pond, Vector2(2, 5)), 1.0, 1e-6, "equal paths: strong")
+	near(WorldGeometry.pond_intensity(pond, Vector2(1.5, 0)), 0.0, 1e-6, "paths 1.5 and 2.5: calm")

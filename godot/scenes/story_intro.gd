@@ -15,7 +15,8 @@ const SCENES: Array[String] = ["void", "spark", "wake", "line", "nudge", "flag",
 	"bored", "up", "fall", "spikes", "arc",
 	"sandwich", "heavy", "cannon", "bounce", "budget",
 	"flow", "well", "orbit", "tug", "feel",
-	"springy", "repeat", "pump", "tick", "wobble"]
+	"springy", "repeat", "pump", "tick", "wobble",
+	"flick", "meet", "stand", "ripples", "wavebob"]
 const TYPE_SPEED := 42.0  # characters per second
 const TITLE_SECONDS := 2.2
 
@@ -783,3 +784,79 @@ func _scene_tick(c: Vector2, u: float, t: float) -> void:
 
 func _scene_wobble(c: Vector2, u: float, t: float) -> void:
 	BobForms.draw_hero(_stage, c, u * 0.55, t, "wave_bob")
+
+
+# ── Chapter 6: waves ────────────────────────────────────────────────────
+
+## A rope across the stage whose height (in units of u, up positive) is
+## shape(x in -1..1).
+func _rope(c: Vector2, u: float, half: float, shape: Callable) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 81:
+		var k := -1.0 + 2.0 * i / 80.0
+		pts.append(c + Vector2(k * half, -float(shape.call(k)) * u))
+	_stage.draw_polyline(pts, Color(Palette.TRAIL, 0.15), 8.0, true)
+	_stage.draw_polyline(pts, Color(Palette.TEXT_DIM, 0.95), 3.0, true)
+	return pts
+
+
+static func _bump(k: float, centre: float, width: float) -> float:
+	var q := (k - centre) / width
+	return exp(-q * q)
+
+
+func _scene_flick(c: Vector2, u: float, t: float) -> void:
+	var half := _stage.size.x * 0.4
+	var centre := -1.0 + fposmod(t * 0.45, 2.6) - 0.15
+	_rope(c, u, half, func(k: float) -> float: return 1.6 * _bump(k, centre, 0.13))
+	_bob(c - Vector2(half + u * 0.2, 0), u, Vector2.RIGHT, "wow" if centre > -0.6 else "normal")
+	# A little dot painted on the rope only goes up and down.
+	var dot_k := 0.35
+	var dot := c + Vector2(dot_k * half, -1.6 * _bump(dot_k, centre, 0.13) * u)
+	_stage.draw_circle(dot, u * 0.16, Palette.ACCELERATION)
+
+
+func _scene_meet(c: Vector2, u: float, t: float) -> void:
+	var half := _stage.size.x * 0.4
+	var x := fposmod(t * 0.4, 1.8) - 0.9
+	var d := (x + 0.9) * 1.1
+	var shape := func(k: float) -> float: return _bump(k, -1.0 + d, 0.13) + _bump(k, 1.0 - d, 0.13)
+	_rope(c, u * 1.3, half, shape)
+	var top := float(shape.call(0.0))
+	_bob(c - Vector2(0, (1.3 * top + 0.6) * u), u, Vector2.ZERO, "wow" if top > 1.2 else "normal")
+
+
+func _scene_stand(c: Vector2, u: float, t: float) -> void:
+	var half := _stage.size.x * 0.4
+	_rope(c, u, half, func(k: float) -> float: return 1.4 * sin(k * PI * 2.0) * cos(t * 3.0))
+	# The still points: little glowing markers that never move.
+	for n in 5:
+		var k := -1.0 + n * 0.5
+		var p := c + Vector2(k * half, 0)
+		UiKit.draw_glow(_stage, p, u * 0.7, Color(Palette.GOAL, 0.25))
+		_stage.draw_circle(p, u * 0.12, Palette.GOAL)
+	_bob(c + Vector2(-0.5 * half, -u * 0.6), u, Vector2.RIGHT, "happy")
+
+
+func _scene_ripples(c: Vector2, u: float, t: float) -> void:
+	var a := c + Vector2(-u * 1.6, u * 2.2)
+	var b := c + Vector2(u * 1.6, u * 2.2)
+	var lam := u * 1.3
+	for src in [a, b]:
+		for n in 6:
+			var r := fposmod(t * u * 1.2, lam) + n * lam
+			_stage.draw_arc(src, r, PI, TAU, 40, Color(Palette.FIELD, 0.4 * (1.0 - n / 6.0)), 2.0, true)
+		_stage.draw_circle(src, u * 0.2, Palette.FIELD)
+	# The calm lines, where the two sets of ripples always cancel.
+	for side in [-1.0, 1.0]:
+		var pts := PackedVector2Array()
+		for i in 12:
+			var y := c.y + u * 2.0 - i * u * 0.5
+			var dy := c.y + u * 2.2 - y
+			pts.append(Vector2(c.x + side * (u * 0.65 + dy * 0.28), y))
+		_stage.draw_polyline(pts, Color(Palette.GOAL, 0.55), 3.0, true)
+	_bob(c + Vector2(u * 0.65 + u * 1.7 * 0.28, -u * 0.3), u * 0.8, Vector2.DOWN, "wow")
+
+
+func _scene_wavebob(c: Vector2, u: float, t: float) -> void:
+	BobForms.draw_hero(_stage, c, u * 0.6, t, "wave_bob")

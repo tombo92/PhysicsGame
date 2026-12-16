@@ -19,6 +19,10 @@
     "osc_01_boing.json",
     "osc_02_swing.json",
     "osc_03_calm.json",
-    "osc_04_same_beat.json"
+    "osc_04_same_beat.json",
+    "wave_01_rope_lift.json",
+    "wave_02_two_bumps.json",
+    "wave_03_still_points.json",
+    "wave_04_quiet_spot.json"
   ]
 }

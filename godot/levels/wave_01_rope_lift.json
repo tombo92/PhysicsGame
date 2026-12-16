@@ -1,0 +1,125 @@
+{
+  "id": "wave_01",
+  "domain": "wave",
+  "title": "Rope Lift",
+  "dimensions": 2,
+  "objectives": [
+    "get onto the ledge"
+  ],
+  "concepts": [
+    "waves",
+    "propagation"
+  ],
+  "math_unlock": [
+    "travelling_shapes"
+  ],
+  "physics_unlock": [
+    "wave_pulse"
+  ],
+  "modules": [
+    "mechanics",
+    "wave"
+  ],
+  "story": {
+    "intro": [
+      "A long rope. Something keeps flicking its left end, and a bump runs all the way along.",
+      "The ledge is too high to jump. Bob wonders if the bump would give him a lift."
+    ],
+    "hint": "Stand near the ledge and wait. When the bump lifts Bob to the top, push right.",
+    "win": "The bump travelled the whole rope, but the rope itself only went up and down. A wave moves the shape, not the stuff. Bob got a free lift out of it.",
+    "fail_hazard": "Bob stepped off the rope. Ropes don't extend. Again!"
+  },
+  "rules": {
+    "push_force": 2.5,
+    "fuel": 4,
+    "time_limit": 0
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      12
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        6,
+        2.15
+      ]
+    },
+    "ropes": [
+      {
+        "x0": 1,
+        "x1": 16.3,
+        "y": 2,
+        "pulses": [
+          {
+            "from": "left",
+            "amplitude": 4.6,
+            "width": 3.0,
+            "speed": 2.2,
+            "every": 7,
+            "first": 0.5
+          }
+        ]
+      }
+    ],
+    "walls": [
+      {
+        "rect": [
+          16.3,
+          0.6,
+          7.7,
+          5.0
+        ],
+        "restitution": 0.2
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          0,
+          0,
+          16.3,
+          0.6
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        17.2,
+        5.6,
+        3,
+        2.5
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.0
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 5.3
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.0
+    }
+  ]
+}
