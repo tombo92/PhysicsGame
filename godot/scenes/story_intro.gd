@@ -14,7 +14,8 @@ signal finished
 const SCENES: Array[String] = ["void", "spark", "wake", "line", "nudge", "flag",
 	"bored", "up", "fall", "spikes", "arc",
 	"sandwich", "heavy", "cannon", "bounce", "budget",
-	"flow", "well", "orbit", "tug", "feel"]
+	"flow", "well", "orbit", "tug", "feel",
+	"springy", "repeat", "pump", "tick", "wobble"]
 const TYPE_SPEED := 42.0  # characters per second
 const TITLE_SECONDS := 2.2
 
@@ -676,3 +677,103 @@ func _scene_feel(c: Vector2, u: float, t: float) -> void:
 	_heavy_thing(w2, u * 0.6, t + 1.0)
 	UiKit.draw_glow(_stage, c, u * (1.6 + 0.4 * sin(t * 4.0)), Color(Palette.BOB_GLOW, 0.35 * a))
 	_bob(c, u, Vector2.UP, "happy")
+
+
+# ── Chapter 5: oscillations ─────────────────────────────────────────────
+
+func _spring_cup(base: Vector2, p: Vector2, u: float, with_bob := true, look := Vector2.ZERO, mood := "normal") -> void:
+	UiKit.draw_spring(_stage, base, p - Vector2(u * 0.75, 0), u * 0.7, Color(Palette.TEXT_DIM, 0.8))
+	_stage.draw_rect(Rect2(base - Vector2(u * 0.3, u * 0.8), Vector2(u * 0.3, u * 1.6)), Palette.WALL_TOP)
+	UiKit.draw_cup(_stage, p + Vector2(0, u * 0.18), u * 0.75, Vector2.UP, Palette.BOB_GLOW)
+	if with_bob:
+		_bob(p, u, look, mood)
+
+
+func _scene_springy(c: Vector2, u: float, t: float) -> void:
+	var base := c - Vector2(u * 5.0, 0)
+	var x := sin(t * 2.4) * u * 1.8 * clampf(t / 0.6, 0.0, 1.0)
+	var p := c + Vector2(x, 0)
+	# Bob drops into the cup, then rides along.
+	var fall := clampf(1.0 - t / 0.5, 0.0, 1.0)
+	_spring_cup(base, p, u, false)
+	var bp := p - Vector2(0, u * 3.0 * fall * fall)
+	_bob(bp, u, Vector2(signf(cos(t * 2.4)), 0) if t > 0.6 else Vector2.DOWN, "wow" if t > 0.6 else "normal",
+		Vector2(0, 0.15) if fall > 0.0 else Vector2.ZERO)
+
+
+func _scene_repeat(c: Vector2, u: float, t: float) -> void:
+	# The cup above, and its position over time drawn below as a curve.
+	var w := 2.4
+	var top := c - Vector2(0, u * 1.4)
+	var x := sin(t * w) * u * 1.8
+	_spring_cup(top - Vector2(u * 5.0, 0), top + Vector2(x, 0), u, true, Vector2(signf(cos(t * w)), 0))
+	var y0 := c.y + u * 1.9
+	var left := c.x - u * 4.5
+	var pts := PackedVector2Array()
+	var span := u * 9.0
+	for i in 90:
+		var k := i / 89.0
+		var tt := t - (1.0 - k) * 4.0
+		pts.append(Vector2(left + k * span, y0 - sin(tt * w) * u * 0.9))
+	_stage.draw_polyline(pts, Color(Palette.TRAIL, 0.6), 3.0, true)
+	# One period, marked between two equal crests.
+	var period := TAU / w
+	var k0 := 1.0 - fposmod(t - PI * 0.5 / w, period) / 4.0
+	for j in 2:
+		var kx := k0 - j * period / 4.0
+		if kx >= 0.0 and kx <= 1.0:
+			var px := left + kx * span
+			_stage.draw_line(Vector2(px, y0 - u * 1.2), Vector2(px, y0 + u * 1.0), Color(Palette.FIELD, 0.5), 2.0)
+	if k0 - period / 4.0 >= 0.0:
+		var a := left + (k0 - period / 4.0) * span
+		var b := left + k0 * span
+		UiKit.draw_arrow(_stage, Vector2(a, y0 + u * 1.2), Vector2(b, y0 + u * 1.2), Color(Palette.FIELD, 0.8), 2.5)
+		_text(Vector2((a + b) * 0.5, y0 + u * 1.85), "T", int(u * 0.5), Palette.FIELD)
+
+
+func _scene_pump(c: Vector2, u: float, t: float) -> void:
+	# A swing grows with pushes in time, then calms with pushes against it.
+	var pivot := c - Vector2(0, u * 2.6)
+	var length := u * 3.6
+	var w := 2.2
+	var grow := clampf(t / 2.8, 0.0, 1.0)
+	var calm := clampf((t - 3.4) / 2.2, 0.0, 1.0)
+	var amp := 0.12 + 0.75 * grow - 0.8 * calm
+	amp = maxf(0.05, amp)
+	var ang := amp * sin(t * w)
+	var p := pivot + Vector2(sin(ang), cos(ang)) * length
+	UiKit.draw_rod(_stage, pivot, p, Color(Palette.TEXT_DIM, 0.7))
+	UiKit.draw_cup(_stage, p + Vector2(0, u * 0.18), u * 0.75, Vector2.UP, Palette.BOB_GLOW)
+	var dir := Vector2(signf(cos(t * w)), 0)
+	if t < 3.0 or t > 3.4:
+		var along := t < 3.0
+		var arrow_dir := dir if along else -dir
+		var col := Palette.ACCELERATION if along else Palette.VELOCITY
+		UiKit.draw_arrow(_stage, p - arrow_dir * u * 1.7, p - arrow_dir * u * 0.8, col, 4.0)
+	_bob(p, u, dir, "wow" if t < 3.2 else "normal")
+
+
+func _scene_tick(c: Vector2, u: float, t: float) -> void:
+	# Same rope length, big and small swing, same beat.
+	var w := 2.0
+	var length := u * 3.2
+	for i in 2:
+		var pivot := c + Vector2((-1.0 if i == 0 else 1.0) * u * 2.6, -u * 2.2)
+		var amp := 0.75 if i == 0 else 0.12
+		var ang := amp * sin(t * w)
+		var p := pivot + Vector2(sin(ang), cos(ang)) * length
+		var col := Palette.TEXT_DIM if i == 0 else Palette.FIELD
+		UiKit.draw_rod(_stage, pivot, p, Color(col, 0.7))
+		var flash := clampf(1.0 - absf(fposmod(t * w / PI + 0.5, 1.0) - 0.5) * 8.0, 0.0, 1.0)
+		if i == 0:
+			UiKit.draw_cup(_stage, p + Vector2(0, u * 0.18), u * 0.75, Vector2.UP, Palette.BOB_GLOW)
+			_bob(p, u, Vector2(signf(cos(t * w)), 0), "happy" if flash > 0.3 else "normal")
+		else:
+			UiKit.draw_glow(_stage, p, u * (0.8 + 0.8 * flash), Color(Palette.FIELD, 0.2 + 0.4 * flash))
+			_stage.draw_circle(p, u * 0.25, Palette.FIELD)
+		if flash > 0.0:
+			_text(pivot - Vector2(0, u * 0.4), "tick", int(u * 0.45), Color(Palette.FIELD, flash))
+
+
+func _scene_wobble(c: Vector2, u: float, t: float) -> void:
+	BobForms.draw_hero(_stage, c, u * 0.55, t, "wave_bob")

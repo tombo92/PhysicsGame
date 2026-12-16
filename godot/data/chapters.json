@@ -139,6 +139,40 @@
           "text": "Bob can feel the whole field now, every arrow at once. He has never felt so pulled."
         }
       ]
+    },
+    {
+      "id": "ch5_osc",
+      "domain": "wave",
+      "kicker": "Chapter 5 · Oscillations",
+      "title": "Bob Wobbles",
+      "levels": [
+        "osc_01",
+        "osc_02",
+        "osc_03",
+        "osc_04"
+      ],
+      "intro": [
+        {
+          "scene": "springy",
+          "text": "Bob lands in a cup on a spring. It springs back. Then it does it again. And again."
+        },
+        {
+          "scene": "repeat",
+          "text": "Nobody is pushing. It just keeps going, and every trip takes exactly as long as the last one. Bob finds this deeply suspicious."
+        },
+        {
+          "scene": "pump",
+          "text": "Push along at the right moment and it swings higher. Push against it and it calms down, sulking."
+        },
+        {
+          "scene": "tick",
+          "text": "Next to him a tiny pendulum ticks. Bob swings big, it swings small. They still tick together. Rude, but punctual."
+        },
+        {
+          "scene": "wobble",
+          "text": "Bob decides he would also like to be a wobble. He practises."
+        }
+      ]
     }
   ]
 }

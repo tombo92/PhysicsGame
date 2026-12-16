@@ -71,6 +71,10 @@ func _ready() -> void:
 	_view.bonked.connect(func(strength: float):
 		Sfx.play("bonk", lerpf(1.2, 0.8, strength))
 		Sfx.haptic(int(8 + 14 * strength)))
+	_view.hopped.connect(func():
+		Sfx.play("whoosh", 1.3)
+		Sfx.haptic(12))
+	_view.ticked.connect(_on_ticked)
 	_view.boinged.connect(func(strength: float):
 		Sfx.play("boing", lerpf(0.9, 1.15, strength))
 		Sfx.haptic(int(10 + 10 * strength)))
@@ -143,6 +147,12 @@ func _play_running_sounds() -> void:
 		if left <= TICK_SECONDS and left > 0 and left != _last_tick:
 			Sfx.play("tick", 1.0 + 0.08 * (TICK_SECONDS - left))
 		_last_tick = left
+
+
+## The clock pendulum ticks low, Bob's own swing ticks high: when they
+## line up the player hears the beat (chapter 5).
+func _on_ticked(clock: bool) -> void:
+	Sfx.play("tick", 0.62 if clock else 0.95)
 
 
 func _restart() -> void:

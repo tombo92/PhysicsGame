@@ -1,0 +1,356 @@
+{
+  "id": "osc_03",
+  "domain": "wave",
+  "title": "Calm Down",
+  "dimensions": 2,
+  "objectives": [
+    "bring the cup to rest at the flag"
+  ],
+  "concepts": [
+    "oscillation",
+    "damping"
+  ],
+  "math_unlock": [
+    "opposites"
+  ],
+  "physics_unlock": [
+    "damping"
+  ],
+  "modules": [
+    "mechanics",
+    "wave"
+  ],
+  "story": {
+    "intro": [
+      "This spring is having a moment. Back, forth, back, forth, nearly into the spikes every time.",
+      "The flag only counts if Bob arrives calmly. Bob has learned to push along. Maybe there's an opposite."
+    ],
+    "hint": "Push against the cup's motion: left while it moves right, right while it moves left. Ease off as it slows.",
+    "win": "Pushing against the motion takes energy out of a swing. Engineers call it damping; it's why cars don't bounce down the road forever. Bob calls it manners.",
+    "fail_hazard": "Bob pushed along instead of against. The spring loved it. The spikes loved it more. Again!",
+    "fail_time": "Still wobbling. Push against the cup every time it turns. Again!"
+  },
+  "rules": {
+    "push_force": 1.6,
+    "fuel": -1,
+    "time_limit": 30
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      10
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        17,
+        4
+      ],
+      "cup": 0
+    },
+    "cups": [
+      {
+        "type": "spring",
+        "anchor": [
+          12,
+          4
+        ],
+        "base": [
+          5.2,
+          4
+        ],
+        "axis": [
+          1,
+          0
+        ],
+        "amplitude": 5,
+        "period": 3,
+        "phase": 90,
+        "hop": false
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          17.6,
+          2.6,
+          0.6,
+          2.8
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        11.2,
+        3.2,
+        1.6,
+        1.6
+      ],
+      "max_speed": 0.5
+    },
+    "walls": [
+      {
+        "rect": [
+          4.6,
+          3.2,
+          0.6,
+          1.6
+        ],
+        "restitution": 0.3
+      }
+    ]
+  },
+  "solution": [
+    {
+      "duration": 0.01,
+      "push": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.5,
+        0.0
+      ]
+    },
+    {
+      "duration": 1.47,
+      "push": [
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.5,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        -0.5,
+        0.0
+      ]
+    },
+    {
+      "duration": 1.47,
+      "push": [
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        -0.75,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        -0.25,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.5,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.75,
+        0.0
+      ]
+    },
+    {
+      "duration": 1.46,
+      "push": [
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.5,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        -0.5,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        -0.75,
+        0.0
+      ]
+    },
+    {
+      "duration": 1.45,
+      "push": [
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        -0.75,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        -0.5,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        -0.25,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.5,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.75,
+        0.0
+      ]
+    },
+    {
+      "duration": 1.42,
+      "push": [
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.75,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.02,
+      "push": [
+        0.5,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.02,
+      "push": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.02,
+      "push": [
+        -0.25,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.01,
+      "push": [
+        -0.5,
+        0.0
+      ]
+    },
+    {
+      "duration": 0.03,
+      "push": [
+        -0.75,
+        0.0
+      ]
+    },
+    {
+      "duration": 1.32,
+      "push": [
+        -1.0,
+        0.0
+      ]
+    }
+  ]
+}

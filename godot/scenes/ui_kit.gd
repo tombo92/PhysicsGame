@@ -314,3 +314,32 @@ static func draw_flag(ci: CanvasItem, foot: Vector2, height: float, color: Color
 		var u := float(i) / 6.0
 		pts.append(top + Vector2(u * w * 0.92, h + sin(t * 5.0 - u * 3.0) * u * 3.0))
 	ci.draw_colored_polygon(pts, color)
+
+
+## A coil spring from `a` to `b`, `width` px across, drawn as a zigzag.
+static func draw_spring(ci: CanvasItem, a: Vector2, b: Vector2, width: float, color: Color, coils := 9) -> void:
+	var d := b - a
+	if d.length() < 1.0:
+		return
+	var n := Vector2(-d.y, d.x).normalized() * width * 0.5
+	var pts := PackedVector2Array([a, a + d * 0.06])
+	for i in coils * 2:
+		var k := 0.06 + 0.88 * (i + 0.5) / float(coils * 2)
+		pts.append(a + d * k + n * (1.0 if i % 2 == 0 else -1.0))
+	pts.append(a + d * 0.94)
+	pts.append(b)
+	ci.draw_polyline(pts, color, 2.5, true)
+
+
+## The cup Bob rides in: a bowl of radius r around p, opening towards `up`
+## (a screen-space direction).
+static func draw_cup(ci: CanvasItem, p: Vector2, r: float, up: Vector2, color: Color) -> void:
+	var a0 := (-up).angle()
+	ci.draw_arc(p, r, a0 - PI * 0.42, a0 + PI * 0.42, 20, Color(color, 0.25), r * 0.5, true)
+	ci.draw_arc(p, r, a0 - PI * 0.5, a0 + PI * 0.5, 24, color, 3.0, true)
+
+
+## A pendulum rod with its pivot.
+static func draw_rod(ci: CanvasItem, pivot: Vector2, end: Vector2, color: Color, width := 2.5) -> void:
+	ci.draw_line(pivot, end, color, width, true)
+	ci.draw_circle(pivot, width * 2.2, color)

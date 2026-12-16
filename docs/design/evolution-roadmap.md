@@ -6,23 +6,22 @@
 > Reviewed by the `game-designer` agent from tombo92/ai-toolchain (concept and
 > review pass); its findings are folded in and listed at the end.
 
-## TL;DR — build these two next
+## TL;DR — what comes next
 
-| # | Chapter | Why now | Effort | New engine features |
+Tom decided (2026-12-16) to follow the spec ladder, oscillations before
+waves:
+
+| # | Chapter | Status | Effort | New engine features |
 |---|---|---|---|---|
-| 5 | **"Bob Sees the Light"** — ray optics, the world gains colour → *Luminous Bob* | The spec's key visual moment (§5 optics rule) after 16 monochrome levels; the biggest "wow" we can deliver without 3D; a fresh verb (aiming a beam) instead of more pushing; rays are cheap 2D math and physically need no waves | M–L (3–4 threads) | none for rays; one canvas_item shader for colour grading (core, already in the slim engine) |
-| 6 | **"Bob Wobbles"** — oscillations and waves → *Wave Bob* | Next trunk step of the spec ladder; placed right before wave optics (Prism Bob), where interference pays off; WaveModule is pure GDScript + line drawing | M (2–3 threads) | none (canvas drawing, GDScript) |
+| 5 | **"Bob Wobbles"** — oscillations: spring, resonance, damping, isochronism | built (4 levels) | M | none (GDScript `wave` module, canvas drawing) |
+| 6 | **"Making Waves"** — pulses, superposition, standing waves, 2D interference → *Wave Bob* | next (4 levels) | M | none |
+| 7 | **"Bob Sees the Light"** — ray optics, the world gains colour → *Luminous Bob* | after that (6 levels) | M–L | one canvas_item shader (core) |
 
-The game-designer review recommended light *before* waves (the spec ladder
-has Wave Bob first). Light first needs one data change: split the concept
-graph edge `waves → optics` into `fields → rays` and `waves + rays →
-wave_optics`. If Tom prefers the spec order, both chapters work swapped.
-
-Both keep the first load where it is: data + GDScript + synthesised sfx +
-lazily loaded music (~150 KB each, after the first tap). Neither needs an
-engine rebuild. Each is **6 levels** (chapters 1–4 have 4; 8–9 would be a
-pacing jump). Momentum/collisions ("Bob Isn't Alone") is the best third
-pick because it builds the multi-body code that thermodynamics needs later.
+The game-designer review had preferred light first, for the colour payoff;
+the spec order wins, and light now follows waves directly, which also puts
+wave optics (Prism Bob) right after both. None of the three needs an engine
+rebuild or adds to the first load (data + GDScript + synthesised sfx +
+lazily loaded music, ~120–160 KB per chapter after the first tap).
 
 ## 1. Where Bob is today
 
@@ -32,6 +31,7 @@ pick because it builds the multi-body code that thermodynamics needs later.
 | 2 Up Is a Thing | 2D, gravity | mech_05–08 | Force-aware Bob |
 | 3 Bob Keeps a Budget | energy, work | mech_09–12 | Energy-aware Bob |
 | 4 Pulled From Everywhere | fields, wells, orbits | field_01–04 | Field-interacting Bob |
+| 5 Bob Wobbles | oscillations | osc_01–04 | (Wave Bob after ch6) |
 
 The one control is the push joystick with a fuel budget. Every new chapter
 below keeps that control and adds **at most one new verb**, so a phone
@@ -50,8 +50,9 @@ Point → Moving → Force-aware → Energy-aware → Field-interacting
                                                    │
              ┌──────────────────────┬──────────────┼───────────────────┐
              ▼                      ▼              ▼                   ▼
-      Luminous Bob ──► Wave Bob     Social Bob ──► Warm Bob      Spinning Bob
-      (ch5, colour)    (ch6)        (momentum)     (thermo)      (rotation, gets a size)
+  (ch5 oscillations)
+      Wave Bob ──► Luminous Bob     Social Bob ──► Warm Bob      Spinning Bob
+      (ch6)        (ch7, colour)    (momentum)     (thermo)      (rotation, gets a size)
              │            │                          │                 │
              └─────► Prism Bob (wave optics) ◄── Charged Bob (EM)      ▼
                           │                                      Deep Bob (3D, ?engine=3d)
@@ -62,7 +63,7 @@ Point → Moving → Force-aware → Energy-aware → Field-interacting
                      Theoretical Bob (symmetry, rule editing)
 ```
 
-| Form | Earned by | Look (ink and moonlight → colour after ch6) | New verb / ability | Voice shift |
+| Form | Earned by | Look (ink and moonlight → colour after ch7) | New verb / ability | Voice shift |
 |---|---|---|---|---|
 | Luminous Bob | `light`, `reflection` | Bob's warm glow becomes a real light source: he casts rays; first colour (amber only, then the full spectrum from the prism) | **Shine**: in a lamp socket the stick aims a beam instead of pushing | discovers adjectives for colours, overuses them |
 | Wave Bob | `waves` | a faint ring around Bob that ripples when he pushes; after 2 s standing still he idles with a gentle wobble (cosmetic, no new verb) | none new: timing pushes with oscillations is the skill | starts counting in rhythm: "one, two, wob-ble" |
@@ -83,7 +84,7 @@ verb *is* the push (throwing pebbles, tucking in by pushing towards the
 axle). A chapter that cannot do that needs a UI decision first.
 
 The trunk (Wave → Quantum → Theoretical) matches the spec; Luminous Bob
-moves in front of Wave Bob (see TL;DR). Branches can be
+follows Wave Bob, as in the spec (see TL;DR). Branches can be
 reordered freely; the recommended order is in §5.
 
 ## 3. Chapter designs
@@ -93,7 +94,51 @@ hidden math ability (§7), difficulty curve, intro beats, sound, engine needs.
 Level ids follow the existing pattern (`<domain>_NN`). Levels marked ★ are
 the chapter's "signature" level (the one we screenshot).
 
-### Chapter 5 — "Bob Sees the Light" (ray optics) → Luminous Bob
+### Chapter 5 — "Bob Wobbles" (oscillations) → built
+
+Tom's decision (2026-12-16): follow the spec ladder, and oscillations come
+before waves, so the old combined chapter is split in two chapters of 4
+levels each, like chapters 1–4. Built in `godot/levels/osc_*` with the
+`wave` module (`godot/sim/modules/wave_module.gd`).
+
+**Core mechanic.** Bob rides **cups**: a cup on a spring or a pendulum. One
+stick, two meanings that never mix: the sideways part of a push pumps or
+brakes the cup, and a push up (≥ 0.8) held 0.15 s hops Bob out. Both
+oscillators are linear (spring, small-angle pendulum), so the period never
+depends on the swing size and solutions replay exactly. Clocks are small
+pendulums that only tick; gates are walls that open once per period.
+The clock ticks low and Bob's own cup ticks high whenever they pass the
+middle, so the beat is heard, not only seen (sim-driven, 0 KB).
+
+| Level | Setup | Aha | Window (measured) |
+|---|---|---|---|
+| osc_01 Boing, Forever | Spring cup, flag above one end of the trip, floor spikes | The motion repeats; wait for the cup to come under the flag, hop | ≥ 0.6 s, several per 4 s period |
+| osc_02 Swing Set | Pendulum cup at rest, weak push (1.2 N), flag high to the side | Small pushes in time build a big swing: resonance | hop window 0.6 s; pump timing ±0.25 s |
+| osc_03 Calm Down | Spring cup swinging 5 m next to spikes, flag in the middle, must stop there | Pushing against the motion takes energy out: damping | continuous (no timing), 30 s limit |
+| osc_04 Same Beat | Pendulum + clock pendulum of the same length; gate opens on the clock's beat; flag behind it | A wide swing takes as long as a tiny one: Bob's ticks stay on the clock's beat | hop window 0.4 s, every 5.1 s |
+
+- Hidden math: repetition, rhythm, opposites, periodic functions (win cards mention the period T).
+- Intro beats: springy, repeat (position over time as a curve with T marked), pump (grow, then calm), tick (big and small swing, same beat), wobble.
+- Music: a 3/4 waltz, 108 bpm, G major, 40 s, 119 KB, lazy as before.
+- Bob's form stays Field-interacting; Wave Bob comes with chapter 6.
+
+### Chapter 6 — "Making Waves" (waves) → Wave Bob
+
+**Core mechanic.** A rope (1D medium) and later a pond (2D). Waves are
+analytic (sums of travelling pulses or sines), so the sim stays
+deterministic. Bob stands on the rope; it can only lift him straight up.
+
+| Level | Setup | Aha |
+|---|---|---|
+| wave_01 Rope Lift | A source sends pulses along a rope; Bob stands under a ledge 4 units up | A wave moves along, the rope only goes up and down. The pulse lifts Bob onto the ledge |
+| wave_02 Two Bumps Meet | Pulses from both ends, one up, one down, over a spike pit; pulses ≥ 2× pit width; pit kills above 30 % amplitude | Where they overlap they add up: up + down = flat. Cross then (window ≥ 0.35 s) |
+| wave_03 Still Points | A rope driven at a fixed frequency makes a standing wave; spikes above the bellies; goal is a node (1.5 units, max_speed 0.5) | Nodes never move. Hop node to node |
+| wave_04 Quiet Spot | 2D: two circular sources; deadly where the time-averaged amplitude is high; calm band ≥ 1.5 units | Interference: calm lines exist. Bob follows one. Unlocks Wave Bob |
+
+- Engine: rope as a surface `y(x, t)` in the wave module (vertical support only), sources, a precomputed envelope for the 2D hazard (drawn as a static tint when `prefers-reduced-motion` is on).
+- Music: something rolling and tidal; sound: rope thrum pitched by frequency.
+
+### Chapter 7 — "Bob Sees the Light" (ray optics) → Luminous Bob
 
 **Core mechanic.** The world is dark ink. Bob finds **lamp sockets**: while
 he sits in one, the joystick aims a beam instead of pushing him (no drift,
@@ -145,50 +190,7 @@ there is room for them.
 - **Engine needs:** `OpticsModule` (GDScript): ray casting against segments and polygons, reflection/refraction, ≤ 16 bounces per beam per frame. Colour: a `world_colour` value in progress, a `canvas_item` shader on the backdrop blending from the ink palette to the coloured one (core Godot, no rebuild), and a saturation knob in `Palette`. Sockets are a new input mode in `LevelSession`, not a new control.
 - **Risks:** aiming precision on phones (snap + detents above); colour must not weaken goal/danger readability.
 
-### Chapter 6 — "Bob Wobbles" (oscillations and waves) → Wave Bob
-
-**Core mechanic.** Springs, pendulums and ropes that oscillate on their
-own. Bob's push is deliberately weak; he wins by *timing*. To keep one
-stick unambiguous, Bob rides oscillators in a **cup**: sideways pushes pump
-the swing, and only a push ≥ 0.8 along the cup's opening, held 0.15 s,
-throws him out.
-
-**Timing rules.** Every timing window ≥ 0.4 s (measured with the near-miss
-sweep from the `game-content` skill). Beats come from a sim-driven synth
-tick (0 KB, always in phase); music only sets the mood, because web audio
-latency (50–200 ms) and lazy loading would break any sync. Deadly zones use
-the time-averaged amplitude envelope, never the instantaneous ripple, and
-are drawn as a static tint when `prefers-reduced-motion` is on.
-
-**New world objects.** `springs` (anchor, rest length, k), `pendulums`,
-`cups` (attach Bob to either), `strings` (1D wave medium drawn as a line),
-`sources` (frequency, amplitude, phase).
-
-| Level | Setup | Aha |
-|---|---|---|
-| wave_01 Boing, Forever | Bob in a cup on a spring under a ledge | The motion repeats on its own. Throw out (push ≥ 0.5 upwards) while the cup is in its top 20 % of travel: a ≥ 0.4 s window with a ~2 s period |
-| wave_02 Swing Set | Bob in a pendulum cup, flag high to the side; a tick on each swing | Small pushes in time beat one big push (resonance) |
-| wave_03 Same Swing, Any Size ★ | Bob picks how wide to swing his pendulum; a clock pendulum next to it keeps time; a bridge appears for 0.5 s at each clock beat | The period does not depend on the swing size (small angles): Bob sees his arrivals stay in step, then crosses |
-| wave_04 Rope Lift | A long string; a source sends pulses; Bob stands on the rope under a ledge 4 units up (25 % of the short side) | A wave moves along; the rope only goes up and down. The pulse lifts Bob straight up onto the ledge |
-| wave_05 Two Bumps Meet | Two sources send pulses towards each other over a spike pit; pulses ≥ 2× pit width; the pit kills only above 30 % amplitude | Crest meets trough and the rope goes flat; cross in that moment (window ≥ 0.35 s) |
-| wave_06 Quiet Spot | 2D: two circular sources fill the arena; deadly where the averaged amplitude is high; the calm band ≥ 1.5 units wide; the goal is a node, 1.5 units, max_speed 0.5 | Interference: a calm line exists, Bob follows it. Unlocks Wave Bob |
-
-Damping ("pushing off-beat takes energy out") is left out: it mirrors
-mech_12. Standing waves on a tuned string go to Prism Bob, without a dial.
-
-- **Hidden math:** functions (sin as "the shape of a wobble"), period and frequency as arithmetic, phase as an angle. One win card shows `x(t) = A·sin(ωt)` as Bob's smug note.
-- **Difficulty curve:** 01–02 forgiving, 03 the signature insight, 04–05 one rope each, 06 the 2D finale. Time limits only from 05 on.
-- **Intro beats (deadpan):**
-  1. "Bob lands on something springy. It springs back. Then it does it again. And again."
-  2. "Nothing is pushing. It just… keeps going. Bob finds this deeply suspicious."
-  3. "Bob pushes at the right moment and it goes higher. At the wrong moment, it sulks."
-  4. "Bob shakes one end of a rope. The shake leaves. The rope stays. Where did it go?"
-  5. "Bob decides he would also like to be a wobble. He practises."
-- **Sound/music:** the spring/pendulum hum pitch follows its frequency (Sfx synth). Music: a 3/4 waltz loop, marimba-ish, ~100 bpm, mood only.
-- **Engine needs:** `WaveModule` (GDScript): spring/pendulum forces, cups as constraints, a 1D string as an analytic sum of travelling pulses, 2D ripples as an analytic sum of radial sines with a precomputed envelope for drawing and hazards. `draw_polyline` with a few hundred points. No rebuild; analytic waves keep the sim deterministic for solution replay.
-- **Risks:** timing levels feel like rhythm games on laggy phones (windows ≥ 0.4 s, sim-driven ticks).
-
-### Chapter 7 — "Bob Isn't Alone" (momentum and collisions) → Social Bob
+### Chapter 8 — "Bob Isn't Alone" (momentum and collisions) → Social Bob
 
 **Core mechanic.** Other bodies (pucks, rocks, a sleepy "Rob") that Bob can
 hit. Momentum transfers; Bob can also throw mass to push himself (rocket).
@@ -208,7 +210,7 @@ hit. Momentum transfers; Bob can also throw mass to push himself (rocket).
 - Sound: pool-ball clacks with pitch by mass; music: a lazy jazz-trio loop.
 - Engine: multi-particle collisions in `SimKernel` (circle–circle, impulse), deterministic. GDScript fine up to ~50 bodies. Builds the base for thermo.
 
-### Chapter 8 — "Bob Gets Hot" (thermodynamics) → Warm Bob
+### Chapter 9 — "Bob Gets Hot" (thermodynamics) → Warm Bob
 
 **Core mechanic.** Temperature is jiggle: crowds of tiny particles. Bob
 heats or cools an area (new verb) to open valves, stir mixtures, run a tiny
@@ -227,7 +229,7 @@ engine.
 - Sound: crackle density follows temperature; music: low drone that warms up (filter opens) with temperature.
 - Engine: 100–300 particles with a spatial hash in GDScript, or an analytic diffusion grid drawn as a texture. **Risk:** GDScript on low-end phones; budget 200 particles at 60 Hz and measure on the web build first. The slim engine has no `noise` module; heat shimmer comes from a small shader or own value noise.
 
-### Chapter 9 — "Bob Gets a Size" (rotation) → Spinning Bob
+### Chapter 10 — "Bob Gets a Size" (rotation) → Spinning Bob
 
 **Core mechanic.** Bob stops being a point: he gets a radius, rolls and
 spins. Angular momentum: tuck in to spin faster.
@@ -244,7 +246,7 @@ spins. Angular momentum: tuck in to spin faster.
 - Hidden math: radians and angles, cross product as "turning push".
 - Engine: rigid-disc dynamics in GDScript; drawing a rotating stripe. No rebuild. Pairs well as the bridge into 3D (gyroscopes).
 
-### Chapter 10 — "Another Direction" (3D) → Deep Bob — needs `?engine=3d`
+### Chapter 11 — "Another Direction" (3D) → Deep Bob — needs `?engine=3d`
 
 **Core mechanic.** Same push, a third axis. Short, orbit-heavy chapter that
 reuses ch4 ideas in 3D (inclined orbits, a well you can pass *over*).
@@ -259,12 +261,12 @@ reuses ch4 ideas in 3D (inclined orbits, a well you can pass *over*).
 | deep_06 Gyroscope | Spin from ch9 keeps an axis fixed in space |
 
 - Hidden math: vectors in 3D, projections (linear algebra).
-- Engine: the chapter loads `/game/bob?engine=3d` (separate wasm, +0.5 MB brotli over the 2D engine, downloaded only when a player reaches ch10; progress is in IndexedDB and carries over). The transition is a page reload: reuse the Bob loading screen with a chapter-specific line ("Bob is unpacking a third direction…"). Own sim stays (no Godot physics needed). Camera: fixed orbit camera with one-finger drag; no free-look on phones.
+- Engine: the chapter loads `/game/bob?engine=3d` (separate wasm, +0.5 MB brotli over the 2D engine, downloaded only when a player reaches ch11; progress is in IndexedDB and carries over). The transition is a page reload: reuse the Bob loading screen with a chapter-specific line ("Bob is unpacking a third direction…"). Own sim stays (no Godot physics needed). Camera: fixed orbit camera with one-finger drag; no free-look on phones.
 - **Risks:** 3D readability on phones (depth cues: shadows, ground grid, Bob's drop line); a second engine to keep building in CI; and the reload is the only moment the game re-downloads ~3.5 MB.
 
 ### Later chapters (sketches, 6 levels each)
 
-**Ch11 "Opposites Attract" (EM) → Charged Bob.** Verb: flip charge.
+**Ch12 "Opposites Attract" (EM) → Charged Bob.** Verb: flip charge.
 Levels: charged pucks repel; flip to be pulled; field lines between plates
 (ch4 callback); a moving charge curves in a magnetic field (circle); speed
 selector (only one speed passes); a coil that makes current when Bob falls
@@ -272,13 +274,13 @@ through (induction door). Math: sign arithmetic, cross product. Engine:
 point charges = wells with sign; magnetic force term in the kernel.
 Colour: red/blue charge tint (needs ch6).
 
-**Ch12 "Prism Bob" (wave optics).** Lens on a 5-stop rail (focus), corner
+**Ch13 "Prism Bob" (wave optics).** Lens on a 5-stop rail (focus), corner
 reflector, standing waves on a string at fixed drive (goal = node), double slit with light; thin-film
 rainbows (phase shift verb); diffraction grating sorts colours; polarisers
 as gates; interference-colour lock. Reuses WaveModule + OpticsModule; the
 interference pattern is a shader over the analytic intensity.
 
-**Ch13 "Speed Limit" (relativity-lite) → Swift Bob.** Light speed as a
+**Ch14 "Speed Limit" (relativity-lite) → Swift Bob.** Light speed as a
 hard cap you approach but never reach; moving clocks tick slow (a door
 timer that is shorter for Bob); Doppler colour (blue ahead/red behind)
 identifies which receiver is moving; length contraction lets Bob fit
@@ -286,7 +288,7 @@ through a gap only at high speed; "simultaneous" flashes disagree. Math:
 ratios, square roots, γ as Bob's "squish factor". Keep it playful and
 honest: no twin paradox lectures.
 
-**Ch14 "Probably Bob" (quantum) → Quantum Bob.** Bob spreads out (verb:
+**Ch15 "Probably Bob" (quantum) → Quantum Bob.** Bob spreads out (verb:
 spread / look). Tunneling through a thin wall with a probability shown as
 glow; double slit with Bob himself; looking collapses him into one place
 (use it to stop on a flag); energy levels in a box (only some bounce
@@ -296,7 +298,7 @@ so solutions still replay; levels must be winnable with high probability,
 not luck (≥ 90 % with the stored seed sweep). Math: probability, complex
 phase as colour (ch6/12 hue).
 
-**Ch15 "Bob Rewrites the Rules" (theoretical) → Theoretical Bob.**
+**Ch16 "Bob Rewrites the Rules" (theoretical) → Theoretical Bob.**
 Verb: edit one rule per level (flip gravity, mirror the world, change
 frame). Noether: a level that is the same when shifted conserves momentum,
 Bob proves it by finding the one level that is not; frame shifting turns a
@@ -360,21 +362,21 @@ Effort in Claude threads (one thread ≈ the size of the ch3+ch4 thread:
 |---|---|---|---|---|
 | 1 | Apply open game-designer feedback on ch1–4 (mech_07 before mech_06, fewer spikes in mech_08, show the energy budget in mech_09/10, no time limit in mech_01/02, field_01 without hazard) | S | High: first impression | none |
 | 2 | "Watch Bob figure it out" hint ghost after 3 fails (replays the stored solution) | S | High: nobody gets stuck | none, data exists |
-| 3 | **Ch5 Bob Sees the Light** + OpticsModule + sockets + colour system | M–L | Very high: the signature visual moment | aiming on touch; goal/danger readability |
-| 4 | **Ch6 Bob Wobbles** + WaveModule + cups + Wave Bob form | M | High: next trunk step | timing windows on laggy phones |
+| 3 | **Ch5 Bob Wobbles** (oscillations) + wave module + cups — done | M | High: next trunk step | timing windows on laggy phones |
+| 4 | **Ch6 Making Waves** + Wave Bob form, then **Ch7 Bob Sees the Light** + OpticsModule + sockets + colour | M + M–L | Very high | rope support feel; aiming on touch |
 | 5 | Stars (hidden until a chapter is done) + notebook/concept map | S–M | High retention for low cost | fair par values (use solver) |
-| 6 | Ch7 Bob Isn't Alone (multi-body) | M | Medium-high; unlocks thermo | collision determinism |
+| 6 | Ch8 Bob Isn't Alone (multi-body) | M | Medium-high; unlocks thermo | collision determinism |
 | 7 | Lab with URL sharing | M | High (replayability, zero server cost) | placing objects on a phone |
-| 8 | Ch9 rotation → Ch10 3D (engine=3d) | L | High wow, high cost | 3D readability, second engine in CI, reload |
-| 9 | Ch8 thermo | M | Medium | GDScript particle performance on phones |
+| 8 | Ch10 rotation → Ch11 3D (engine=3d) | L | High wow, high cost | 3D readability, second engine in CI, reload |
+| 9 | Ch9 thermo | M | Medium | GDScript particle performance on phones |
 | 10 | Daily puzzle, remixes, achievements | S each | Medium | generator quality |
-| 11 | Ch11 EM, Ch12 wave optics, Ch13 relativity, Ch14 quantum, Ch15 theoretical | M each | Story payoff | scope creep; keep each to 6 levels |
+| 11 | Ch12 EM, Ch13 wave optics, Ch14 relativity, Ch15 quantum, Ch16 theoretical | M each | Story payoff | scope creep; keep each to 6 levels |
 
 **Guard rails for every item** (from the toolchain's `game-content` and
 `web-perf` skills): one new concept per level, a stored solution and a
 "doing nothing loses" test, a near-miss sweep for phone tolerance, no first
 load regression (size-budget tests), music only after the first tap,
-no engine rebuild unless the chapter truly needs it (only ch10 does).
+no engine rebuild unless the chapter truly needs it (only ch11, 3D, does).
 
 ## 6. Game-designer review (folded in)
 
@@ -382,7 +384,7 @@ One review pass by the `game-designer` agent (tombo92/ai-toolchain) on the
 first draft found 8 MUST and 9 SHOULD issues; all are applied above:
 
 - No tap and no second button exist (floating stick only): wave_01 wins by
-  a timed push, Shine became lamp sockets, Ch5's tuning dial and Snell
+  a timed push, Shine became lamp sockets, the old waves chapter's tuning dial and the Snell
   slider were dropped.
 - Levels that did not need the player (wave_04 "any size", light_04 corner
   reflector) or taught the wrong idea (surfing a wave) were redesigned or
@@ -391,4 +393,4 @@ first draft found 8 MUST and 9 SHOULD issues; all are applied above:
   snap; receivers with glyphs; colour only from the prism on.
 - 6 levels per chapter instead of 8–9; no time star; stars hidden on the
   first run; timing from sim ticks, not music.
-- Verdict: light before waves (adopted, with the spec order as fallback).
+- Verdict: light before waves. Tom chose the spec order instead (oscillations, waves, light), and oscillations became their own chapter.

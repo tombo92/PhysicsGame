@@ -13,7 +13,7 @@ func test_every_level_is_valid_and_unique() -> void:
 		check(l.is_valid(), "%s: %s" % [path, "; ".join(l.errors)])
 		check(not seen.has(l.id), "%s: duplicate id %s" % [path, l.id])
 		seen[l.id] = true
-		check(l.domain == "mechanics", "%s: MVP levels are mechanics" % path)
+		check(DomainRegistry.is_implemented(l.domain), "%s: domain %s is not implemented" % [path, l.domain])
 		check(not l.intro_lines().is_empty(), "%s: Bob should say something" % path)
 		check(l.line("win") != "", "%s: needs a win line" % path)
 
