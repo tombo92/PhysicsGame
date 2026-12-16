@@ -66,6 +66,15 @@ func show_menu() -> void:
 			_swap(func(): play(i)))
 	menu.intro_chosen.connect(func(ch: Dictionary): _swap(func(): show_intro(ch, -1)))
 	_set_screen(menu)
+	Music.play(_menu_track())
+
+
+## The menu plays the music of the chapter the player is up to.
+func _menu_track() -> String:
+	for l in levels:
+		if not GameProgress.model.is_completed(l.id):
+			return str(chapters.chapter_for(l.id).get("id", ""))
+	return str(chapters.chapters[-1].get("id", "")) if not chapters.chapters.is_empty() else ""
 
 
 ## Start a level. The first level of a chapter opens with the chapter's
@@ -77,6 +86,7 @@ func play(index: int, with_intro := true) -> void:
 		if not Settings.has_seen(str(ch.get("id", ""))):
 			show_intro(ch, index)
 			return
+	Music.play(str(chapters.chapter_for(level.id).get("id", "")))
 	var screen := LevelScreen.new()
 	screen.setup(level, index + 1 < levels.size(), index)
 	screen.finished.connect(func(next: bool):
@@ -89,6 +99,7 @@ func play(index: int, with_intro := true) -> void:
 
 ## Play a chapter intro, then the level `then_play` (or the menu if -1).
 func show_intro(ch: Dictionary, then_play: int) -> void:
+	Music.play(str(ch.get("id", "")))
 	var intro := StoryIntro.new()
 	intro.chapter = ch
 	intro.finished.connect(func():

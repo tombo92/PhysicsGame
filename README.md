@@ -24,8 +24,11 @@ Two things live in this repo:
 
 - **The Godot game** in [`godot/`](godot) — the real game, built to the
   [master design spec](docs/design/master-spec.md) for Web, iOS, Android
-  and desktop. The MVP has Bob as a point mass, 1D and 2D motion, velocity
-  and acceleration, force puzzles and obstacles across eight levels.
+  and desktop. Four chapters and sixteen levels so far: life on a line
+  (velocity, acceleration), up and gravity (forces, obstacles), energy
+  (inertia, trajectories, bounces, work) and fields (flows, inverse-square
+  wells, orbits, superposition), each with an animated story intro and
+  its own music.
   Architecture: [`docs/architecture.md`](docs/architecture.md); level
   format: [`docs/levels.md`](docs/levels.md).
 - **The web build** in [`web/`](web) — the Godot game exported for

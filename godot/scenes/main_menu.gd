@@ -106,17 +106,41 @@ func _build_corner_buttons(parent: Control) -> void:
 	holder.add_child(bar)
 	if OS.has_feature("web") and not OS.has_feature("web_ios"):
 		bar.add_child(IconButton.make("fullscreen", _toggle_fullscreen, "Full screen"))
-	var sound: IconButton
-	sound = IconButton.make("sound_on" if Settings.sound_on else "sound_off", func():
-		Settings.set_sound(not Settings.sound_on)
-		sound.set_icon("sound_on" if Settings.sound_on else "sound_off"), "Sound")
+	var music := IconButton.make("music_on", _toggle_music, "Music")
+	bar.add_child(music)
+	var sound := IconButton.make("sound_on", _toggle_sound, "Sound and vibration")
 	bar.add_child(sound)
+	# The music button follows both switches: with sound off, music is off too.
+	var sync := func():
+		sound.set_icon("sound_on" if Settings.sound_on else "sound_off")
+		music.set_icon("music_on" if Music.enabled() else "music_off")
+		music.modulate.a = 1.0 if Settings.sound_on else 0.45
+	Settings.changed.connect(sync)
+	tree_exiting.connect(func(): Settings.changed.disconnect(sync))
+	sync.call()
 	var place := func():
 		bar.size = bar.get_combined_minimum_size()
 		bar.position = Vector2(holder.size.x - bar.size.x - 14.0, 14.0)
 	holder.resized.connect(place)
 	bar.minimum_size_changed.connect(place)
 	place.call_deferred()
+
+
+func _toggle_music() -> void:
+	if not Settings.sound_on:
+		# Asking for music while everything is muted means "sound on, please".
+		Settings.set_music(true)
+		Settings.set_sound(true)
+	else:
+		Settings.set_music(not Settings.music_on)
+	if Music.enabled():
+		Sfx.play("toggle")
+
+
+func _toggle_sound() -> void:
+	Settings.set_sound(not Settings.sound_on)
+	if Settings.sound_on:
+		Sfx.play("toggle")
 
 
 func _toggle_fullscreen() -> void:

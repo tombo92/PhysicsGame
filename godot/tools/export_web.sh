@@ -50,6 +50,14 @@ for f in bob.wasm bob.js bob.pck 3d/bob.wasm 3d/bob.js; do
 done
 gzip -9 -n -f "$OUT/bob.wasm"
 [ -f "$OUT/3d/bob.wasm" ] && gzip -9 -n -f "$OUT/3d/bob.wasm"
+# Chapter music is not part of the Godot project (godot/music/ has a
+# .gdignore), so it never lands in the .pck: the first load stays small,
+# and the export does not depend on how the file system orders the
+# imported tracks. The game fetches music_<chapter>.ogg from next to the
+# page once the player taps.
+for f in "$HERE"/music/*.ogg; do
+	cp "$f" "$OUT/music_$(basename "$f")"
+done
 # Godot writes these even with the PWA off; the homeserver does not serve them.
 rm -f "$OUT"/bob.manifest.json "$OUT"/bob.service.worker.js "$OUT"/bob.offline.html
 echo "Web build written to $OUT"

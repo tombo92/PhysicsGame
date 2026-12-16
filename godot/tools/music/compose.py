@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""Compose Bob's chapter music: one short, seamless loop per chapter.
+
+Everything here is original and generated from code (no samples, no
+recordings), so the tracks are ours to license: CC0, see
+godot/music/LICENSE.md. Re-running this script with the same numpy
+gives the same audio; the .ogg files are committed so the game build never
+needs numpy or ffmpeg. godot/music/ has a .gdignore: Godot never imports
+the tracks, so they stay out of bob.pck.
+
+    python3 godot/tools/music/compose.py            # all tracks
+    python3 godot/tools/music/compose.py ch3_energy  # one track
+
+Needs numpy and ffmpeg with libvorbis. Output: godot/music/<id>.ogg
+(mono, 32 kHz, Vorbis q0: small enough to fetch lazily on a phone).
+"""
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+import wave
+from pathlib import Path
+
+import numpy as np
+
+RATE = 32000
+OUT = Path(__file__).resolve().parents[2] / "music"
+NOTE_NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+
+
+def midi(name: str) -> int:
+    """'C4' -> 60, 'F#3' -> 54, 'Bb2' -> 46."""
+    n = NOTE_NAMES[name[0]]
+    rest = name[1:]
+    while rest and rest[0] in "#b":
+        n += 1 if rest[0] == "#" else -1
+        rest = rest[1:]
+    return n + 12 * (int(rest) + 1)
+
+
+def hz(m: float) -> float:
+    return 440.0 * 2.0 ** ((m - 69) / 12.0)
+
+
+# ── Instruments: each returns a mono float array for one note ─────────────
+
+def _env(n: int, attack: float, decay: float) -> np.ndarray:
+    t = np.arange(n) / RATE
+    a = np.clip(t / max(attack, 1e-4), 0.0, 1.0)
+    return a * np.exp(-t / decay)
+
+
+def kalimba(f: float, dur: float, vel: float) -> np.ndarray:
+    n = int((dur + 1.6) * RATE)
+    t = np.arange(n) / RATE
+    tone = (np.sin(2 * np.pi * f * t)
+            + 0.35 * np.sin(2 * np.pi * f * 2.0 * t) * np.exp(-t * 6)
+            + 0.18 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 18))  # metal tine overtone
+    return tone * _env(n, 0.004, 0.55) * vel
+
+
+def pluck(f: float, dur: float, vel: float) -> np.ndarray:
+    """A short, bright, rounded pluck (marimba-ish)."""
+    n = int((dur + 0.5) * RATE)
+    t = np.arange(n) / RATE
+    tone = np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 4.0 * t) * np.exp(-t * 30)
+    return tone * _env(n, 0.002, 0.16) * vel
+
+
+def bell(f: float, dur: float, vel: float) -> np.ndarray:
+    n = int((dur + 2.5) * RATE)
+    t = np.arange(n) / RATE
+    tone = (np.sin(2 * np.pi * f * t) + 0.4 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t * 2.5)
+            + 0.2 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 5))
+    return tone * _env(n, 0.003, 1.1) * vel
+
+
+def pad(f: float, dur: float, vel: float) -> np.ndarray:
+    """Soft chord pad: detuned sines with a slow swell and release."""
+    rel = 1.2
+    n = int((dur + rel) * RATE)
+    t = np.arange(n) / RATE
+    tone = np.zeros(n)
+    for det, amp in ((-0.06, 1.0), (0.0, 0.8), (0.07, 1.0), (12.0, 0.18)):
+        ff = f * 2 ** (det / 12.0)
+        tone += amp * np.sin(2 * np.pi * ff * t + det * 7.0)
+    swell = np.clip(t / 0.9, 0.0, 1.0)
+    release = np.clip((dur + rel - t) / rel, 0.0, 1.0)
+    return tone * swell * release * vel * 0.35
+
+
+def bass(f: float, dur: float, vel: float) -> np.ndarray:
+    n = int((dur + 0.2) * RATE)
+    t = np.arange(n) / RATE
+    tone = np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2 * t) + 0.12 * np.sin(2 * np.pi * f * 3 * t)
+    body = np.clip(t / 0.01, 0.0, 1.0) * np.exp(-t / max(dur * 0.9, 0.08))
+    release = np.clip((dur + 0.2 - t) / 0.2, 0.0, 1.0)
+    return tone * body * release * vel
+
+
+def boing_bass(f: float, dur: float, vel: float) -> np.ndarray:
+    """Bass that bends up into the note: a little springy."""
+    n = int((dur + 0.15) * RATE)
+    t = np.arange(n) / RATE
+    bend = f * (1.0 - 0.25 * np.exp(-t * 28))
+    phase = 2 * np.pi * np.cumsum(bend) / RATE
+    tone = np.sin(phase) + 0.25 * np.sin(2 * phase)
+    return tone * _env(n, 0.006, max(dur * 0.7, 0.1)) * vel
+
+
+def kick(_f: float, _dur: float, vel: float) -> np.ndarray:
+    n = int(0.35 * RATE)
+    t = np.arange(n) / RATE
+    f = 45 + 90 * np.exp(-t * 30)
+    return np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-t * 11) * vel
+
+
+def _noise(n: int, seed: int) -> np.ndarray:
+    return np.random.default_rng(seed).uniform(-1.0, 1.0, n)
+
+
+def hat(_f: float, _dur: float, vel: float) -> np.ndarray:
+    n = int(0.06 * RATE)
+    noise = np.diff(_noise(n + 1, 7))  # first difference = crude high-pass
+    return noise * np.exp(-np.arange(n) / RATE * 70) * vel * 0.5
+
+
+def shaker(_f: float, _dur: float, vel: float) -> np.ndarray:
+    n = int(0.09 * RATE)
+    t = np.arange(n) / RATE
+    noise = np.diff(_noise(n + 1, 11))
+    return noise * np.clip(t / 0.02, 0, 1) * np.exp(-t * 45) * vel * 0.35
+
+
+def clap(_f: float, _dur: float, vel: float) -> np.ndarray:
+    n = int(0.25 * RATE)
+    t = np.arange(n) / RATE
+    noise = np.diff(_noise(n + 1, 3))
+    bursts = sum(np.exp(-np.clip(t - d, 0, None) * 120) * (t >= d) for d in (0.0, 0.011, 0.023))
+    return noise * (bursts * 0.5 + np.exp(-t * 18) * 0.5) * vel * 0.5
+
+
+INSTRUMENTS = {"kalimba": kalimba, "pluck": pluck, "bell": bell, "pad": pad, "bass": bass,
+               "boing": boing_bass, "kick": kick, "hat": hat, "shaker": shaker, "clap": clap}
+
+
+# ── Mixing helpers ────────────────────────────────────────────────────────
+
+def render(events, length_s: float, sends: dict[str, float], reverb_s: float, delay=None) -> np.ndarray:
+    """Mix (start_s, dur_s, midi, instrument, vel) events into a loop.
+
+    Everything that rings past the end wraps round to the start, and the
+    reverb is a circular convolution, so the loop has no seam.
+    """
+    n = int(round(length_s * RATE))
+    dry = np.zeros(n)
+    wet_in = np.zeros(n)
+    echo_in = np.zeros(n)
+    for start, dur, m, inst, vel in events:
+        note = INSTRUMENTS[inst](hz(m) if m else 0.0, dur, vel)
+        i0 = int(round(start * RATE)) % n
+        idx = (i0 + np.arange(note.size)) % n
+        np.add.at(dry, idx, note)
+        np.add.at(wet_in, idx, note * sends.get(inst, 0.0))
+        if delay and inst in delay["insts"]:
+            np.add.at(echo_in, idx, note)
+    out = dry
+    if delay:
+        # Feedback echo, circular: a few decaying taps.
+        step = int(round(delay["time"] * RATE))
+        for k in range(1, 6):
+            out = out + np.roll(echo_in, step * k) * delay["feedback"] ** k
+            wet_in = wet_in + np.roll(echo_in, step * k) * delay["feedback"] ** k * 0.5
+    # Reverb: exponentially decaying noise impulse response, low-passed.
+    ir_n = min(n, int(reverb_s * RATE))
+    t = np.arange(ir_n) / RATE
+    ir = _noise(ir_n, 5) * np.exp(-t * 6.9 / reverb_s)
+    ir = np.convolve(ir, np.ones(6) / 6, mode="same")
+    ir[: int(0.012 * RATE)] *= np.linspace(0, 1, int(0.012 * RATE))
+    ir /= np.sqrt(np.sum(ir ** 2)) + 1e-9
+    wet = np.real(np.fft.ifft(np.fft.fft(wet_in) * np.fft.fft(ir, n)))
+    out = out + wet * 0.55
+    # Gentle low-pass to take the edge off, then normalise with headroom.
+    out = np.real(np.fft.ifft(np.fft.fft(out) * _lowpass_response(n, 7000.0)))
+    out = np.tanh(out / (np.max(np.abs(out)) + 1e-9) * 1.3) / np.tanh(1.3)
+    return out * 0.6
+
+
+def _lowpass_response(n: int, cutoff: float) -> np.ndarray:
+    freqs = np.abs(np.fft.fftfreq(n, 1.0 / RATE))
+    return 1.0 / np.sqrt(1.0 + (freqs / cutoff) ** 4)
+
+
+def chord(names: str) -> list[int]:
+    return [midi(x) for x in names.split()]
+
+
+# ── The tracks ────────────────────────────────────────────────────────────
+
+def track_ch1_line():
+    """Life on a Line: sparse, curious kalimba over a soft pad. 84 bpm, C major."""
+    bpm = 84
+    beat = 60.0 / bpm
+    prog = [chord("C3 E3 G3 B3"), chord("A2 C3 E3 G3"), chord("F2 A2 C3 E3"), chord("G2 B2 D3 E3")]
+    melody = [  # (beat in the 4-bar phrase, note, length in beats)
+        (0, "E5", 1), (1.5, "G5", 0.5), (2, "A5", 1.5), (4, "G5", 1), (5, "E5", 1), (6, "C5", 2),
+        (8, "D5", 1), (9.5, "E5", 0.5), (10, "G5", 1), (11, "A5", 1), (12, "G5", 3),
+        (16, "E5", 1), (17, "D5", 0.5), (17.5, "C5", 0.5), (18, "A4", 2), (20, "C5", 1), (21, "D5", 1),
+        (22, "E5", 2), (24, "D5", 1.5), (25.5, "C5", 0.5), (26, "D5", 1), (27, "G4", 1), (28, "C5", 3)]
+    ev = []
+    for rep in range(2):
+        off = rep * 32
+        for i, ch in enumerate(prog * 2):
+            b = off + i * 4
+            if i % 2 == 0:
+                for m in ch:
+                    ev.append((b * beat, 8 * beat - 0.2, m + 12, "pad", 0.5))
+            ev.append((b * beat, 1.8 * beat, ch[0] - 12 + 12, "bass", 0.55))
+            ev.append(((b + 2.5) * beat, 1.2 * beat, ch[0] + 12 - 12, "bass", 0.35))
+        for b, n, d in melody:
+            # The second time round, every other note jumps up an octave: same tune, more curious.
+            m = midi(n) + (12 if rep == 1 and int(b) % 4 == 2 else 0)
+            ev.append(((off + b) * beat, d * beat, m, "kalimba", 0.42))
+        for b in range(32):
+            if b % 2 == 1:
+                ev.append(((off + b + 0.5) * beat, 0.1, 0, "shaker", 0.18))
+    return render(ev, 64 * beat, {"pad": 0.6, "kalimba": 0.5, "bass": 0.1, "shaker": 0.2}, 2.4,
+                  delay={"time": beat * 0.75, "feedback": 0.32, "insts": {"kalimba"}})
+
+
+def track_ch2_up():
+    """Up Is a Thing: a bouncier groove, plucks and a hopping bass. 100 bpm, D dorian."""
+    bpm = 100
+    beat = 60.0 / bpm
+    prog = [chord("D3 F3 A3 C4 E4"), chord("G2 B2 E3 F3 A3"), chord("D3 F3 A3 C4 E4"), chord("C3 E3 G3 B3 D4")]
+    arp = [0, 2, 1, 3, 2, 4, 3, 1]
+    hook = [(0, "A4", 0.5), (0.75, "C5", 0.5), (1.5, "D5", 1), (3, "E5", 0.5), (3.5, "D5", 0.5),
+            (4, "C5", 1), (5, "A4", 1.5), (8, "F5", 0.5), (8.75, "E5", 0.5), (9.5, "D5", 1), (11, "C5", 0.5),
+            (11.5, "A4", 0.5), (12, "D5", 2.5)]
+    ev = []
+    for bar in range(16):
+        ch = prog[(bar // 2) % 4]
+        b0 = bar * 4
+        if bar % 2 == 0:
+            for m in ch[:4]:
+                ev.append((b0 * beat, 8 * beat - 0.2, m + 12, "pad", 0.3))
+        for k in range(8):
+            ev.append(((b0 + k * 0.5) * beat, 0.4 * beat, ch[arp[k] % len(ch)] + 12, "pluck", 0.22 + 0.06 * (k % 2 == 0)))
+        root = ch[0] - 12
+        for b, m, d in ((0, root, 0.75), (1.5, root, 0.4), (2, root + 7, 0.75), (3, root + 12, 0.4), (3.5, root + 10, 0.4)):
+            ev.append(((b0 + b) * beat, d * beat, m, "bass", 0.55))
+        for b in (0, 2):
+            ev.append(((b0 + b) * beat, 0.2, 0, "kick", 0.55))
+        for b in range(4):
+            ev.append(((b0 + b + 0.5) * beat, 0.05, 0, "hat", 0.22))
+    for rep in range(4):
+        if rep in (1, 3):
+            for b, n, d in hook:
+                ev.append(((rep * 16 + b) * beat, d * beat, midi(n), "kalimba", 0.4))
+    return render(ev, 64 * beat, {"pad": 0.5, "pluck": 0.35, "kalimba": 0.45, "hat": 0.1}, 1.8,
+                  delay={"time": beat * 0.5, "feedback": 0.25, "insts": {"kalimba"}})
+
+
+def track_ch3_energy():
+    """Bob Keeps a Budget: springy and playful, boing bass and claps. 112 bpm, F major."""
+    bpm = 112
+    beat = 60.0 / bpm
+    prog = [chord("F3 A3 C4 E4"), chord("D3 F3 A3 C4"), chord("Bb2 D3 F3 A3"), chord("C3 E3 G3 Bb3")]
+    tune = [(0, "C5", 0.5), (0.5, "F5", 0.5), (1, "A5", 0.5), (1.5, "G5", 0.5), (2, "F5", 1), (3.5, "C5", 0.5),
+            (4, "D5", 0.5), (4.5, "F5", 0.5), (5, "A5", 1), (6, "C6", 1.5), (8, "Bb5", 0.5), (8.5, "A5", 0.5),
+            (9, "G5", 0.5), (9.5, "F5", 0.5), (10, "D5", 1), (12, "E5", 0.5), (12.5, "G5", 0.5), (13, "C6", 1),
+            (14, "Bb5", 0.5), (14.5, "G5", 1.5)]
+    ev = []
+    for bar in range(16):
+        ch = prog[bar % 4]
+        b0 = bar * 4
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.15, m + 12, "pad", 0.22))
+        root = ch[0] - 12
+        for b, m in ((0, root), (0.75, root), (1.5, root + 12), (2, root + 7), (3, root + 12), (3.5, root + 7)):
+            ev.append(((b0 + b) * beat, 0.35 * beat, m, "boing", 0.6))
+        for k in range(4):
+            # Off-beat chord stabs, like a spring that won't sit still.
+            ev.append(((b0 + k + 0.5) * beat, 0.25 * beat, ch[1] + 12, "pluck", 0.2))
+            ev.append(((b0 + k + 0.5) * beat, 0.25 * beat, ch[3] + 12, "pluck", 0.16))
+        ev.append((b0 * beat, 0.2, 0, "kick", 0.6))
+        ev.append(((b0 + 2) * beat, 0.2, 0, "kick", 0.5))
+        for b in (1, 3):
+            ev.append(((b0 + b) * beat, 0.2, 0, "clap", 0.45))
+        for b in range(8):
+            ev.append(((b0 + b * 0.5) * beat, 0.05, 0, "hat", 0.14 + 0.08 * (b % 2)))
+    for rep in range(4):
+        if rep != 0:
+            for b, n, d in tune:
+                ev.append(((rep * 16 + b) * beat, d * beat, midi(n), "kalimba" if rep != 2 else "bell", 0.4))
+    return render(ev, 64 * beat, {"pad": 0.5, "kalimba": 0.4, "bell": 0.6, "pluck": 0.25, "clap": 0.25}, 1.6,
+                  delay={"time": beat * 0.75, "feedback": 0.22, "insts": {"bell", "kalimba"}})
+
+
+def track_ch4_fields():
+    """Pulled From Everywhere: wide and floaty, bells orbiting over a deep pad. 76 bpm, A minor."""
+    bpm = 76
+    beat = 60.0 / bpm
+    prog = [chord("A2 E3 B3 C4"), chord("F2 C3 E3 B3"), chord("C3 G3 B3 E4"), chord("E2 B2 D3 G3")]
+    ev = []
+    pattern = [0, 1, 2, 3, 2, 1, 3, 2]
+    for bar in range(16):
+        ch = prog[(bar // 2) % 4]
+        b0 = bar * 4
+        if bar % 2 == 0:
+            for m in ch:
+                ev.append((b0 * beat, 8 * beat, m + 12, "pad", 0.55))
+            ev.append((b0 * beat, 7.5 * beat, ch[0] - 12, "bass", 0.5))
+        for k in range(8):
+            # An arpeggio that circles the chord, like something in orbit.
+            octave = 24 if (bar + k) % 5 else 36
+            ev.append(((b0 + k * 0.5) * beat, 0.45 * beat, ch[pattern[k]] + octave, "bell", 0.13 + 0.05 * (k == 0)))
+    motif = [(0, "E5", 2), (2, "B4", 1), (3, "C5", 1), (4, "D5", 3), (8, "C5", 2), (10, "G4", 1), (11, "A4", 1),
+             (12, "B4", 3.5)]
+    for rep in (1, 3):
+        for b, n, d in motif:
+            ev.append(((rep * 16 + b) * beat, d * beat, midi(n), "kalimba", 0.38))
+    return render(ev, 64 * beat, {"pad": 0.8, "bell": 0.7, "kalimba": 0.6, "bass": 0.1}, 3.5,
+                  delay={"time": beat * 0.75, "feedback": 0.45, "insts": {"bell"}})
+
+
+TRACKS = {
+    "ch1_line": track_ch1_line,
+    "ch2_up": track_ch2_up,
+    "ch3_energy": track_ch3_energy,
+    "ch4_fields": track_ch4_fields,
+}
+
+
+def write_ogg(samples: np.ndarray, path: Path) -> None:
+    pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2")
+    with tempfile.TemporaryDirectory() as tmp:
+        wav_path = Path(tmp) / "t.wav"
+        with wave.open(str(wav_path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(RATE)
+            w.writeframes(pcm.tobytes())
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav_path),
+                        "-c:a", "libvorbis", "-q:a", "0", "-map_metadata", "-1",
+                        "-fflags", "+bitexact", "-flags:a", "+bitexact", str(path)], check=True)
+
+
+def main(argv: list[str]) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name in argv or list(TRACKS):
+        samples = TRACKS[name]()
+        path = OUT / f"{name}.ogg"
+        write_ogg(samples, path)
+        print(f"{path.name}: {len(samples) / RATE:.1f} s, {path.stat().st_size / 1024:.0f} KB")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
