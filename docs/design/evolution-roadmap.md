@@ -374,7 +374,6 @@ Effort in Claude threads (one thread ≈ the size of the ch3+ch4 thread:
 | 9 | Ch8 thermo | M | Medium | GDScript particle performance on phones |
 | 10 | Daily puzzle, remixes, achievements | S each | Medium | generator quality |
 | 11 | Ch11 EM, Ch12 wave optics, Ch13 relativity, Ch14 quantum, Ch15 theoretical | M each | Story payoff | scope creep; keep each to 6 levels |
-| 12 | **Difficulty tiers**: every level continues for upper school, then university, with more mathematics up to solving equations (plan: [`difficulty-tiers.md`](difficulty-tiers.md)) | M–L | High: Tom's ask, the game grows with the player | one-stick input for number answers; tier 2 timing on phones |
 
 **Guard rails for every item** (from the toolchain's `game-content` and
 `web-perf` skills): one new concept per level, a stored solution and a
