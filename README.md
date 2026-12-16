@@ -58,7 +58,7 @@ CI runs all of these; each one exists because a bug once got past us.
 | Godot tests | see above | logic, levels winnable and forgiving, data typos (`test_content.gd`), screens that do not fit a phone (`test_layout.gd`) |
 | Lint | `cd godot && gdlint $(git ls-files '*.gd')` | style, unused variables (config: `godot/.gdlintrc`, `pip install gdtoolkit`) |
 | CSP | `python3 tests/web/check_csp.py` | `JavaScriptBridge.eval`, `eval()`, foreign hosts: anything the live page's CSP blocks |
-| Web build | `godot/tools/export_web.sh` | a stale `web/` (CI re-exports and compares) |
+| Web build | `godot/tools/export_web.sh` | the export fails or the slim engine misses something (CI exports on every run; the result is what the browser checks play) |
 | Browser | `python3 tests/web/smoke.py` | the real build under the homeserver's CSP on an upright and a sideways phone: engine starts, no CSP violation or console error, music only after a tap |
 | Levels in the browser | `python3 tests/web/play_levels.py --chapter ch6_waves` (or level ids) | a level that breaks only in the slim web engine (e.g. a deprecated call like `Image.create`): seeds the save, plays the chapter intro and the level's solution plan, reports console errors, screenshots in /tmp/bob-levels. Run it for every new or changed level. |
 
@@ -67,12 +67,18 @@ After a deploy, run the browser check against the live site:
 when the live CSP header differs from `tests/web/homeserver_csp.txt`.
 Setup: `pip install -r tests/web/requirements.txt && python -m playwright install chromium`.
 
-### Parallel branches and web/
+### web/ is built by CI, not by pull requests
 
-`web/` is generated and marked binary (`.gitattributes`), so two branches
-that both change the game always conflict there. Do not pick a side:
-resolve the other conflicts, then run `godot/tools/resolve_web_conflict.sh`,
-which re-exports and stages `web/`. The branch merged second rebuilds.
+`web/` is generated. A pull request must not change it (the `web-guard` job
+fails otherwise): after a merge to main, CI exports the game, runs the
+browser check on that build and commits `web/` to main as
+`chore(web): export of <sha>`. The homeserver pins that commit through its
+own bump pull request, so nobody merges, exports or resolves conflicts in
+`web/` by hand. This is why parallel branches no longer conflict there.
+
+For a local look run `godot/tools/export_web.sh` (not committed). If an old
+branch still carries `web/` changes: `git checkout origin/main -- web`
+(or `godot/tools/resolve_web_conflict.sh` during a merge).
 
 ## Running the browser intro
 

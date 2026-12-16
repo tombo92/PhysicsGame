@@ -210,7 +210,9 @@ display: the window's short side is always 520–800 logical pixels
   in the repo.
 - Web build: `godot/tools/export_web.sh` writes `web/` (PWA off; `bob.wasm`,
   `bob.js` and `bob.pck` also as `.br`, the wasm as `.gz`). The export is
-  deterministic and CI fails if `web/` is stale.
+  deterministic. Pull requests do not commit `web/`: after a merge CI exports
+  it, runs the browser check and commits it to main (`publish-web` job); the
+  homeserver bot then opens a pin-bump pull request (ADR-020 there).
 - Loading screen: the page is Godot's export with our own shell,
   `godot/tools/web_shell.html` (preset `html/custom_html_shell`). Its
   loader is inline HTML/CSS/SVG plus a small script that runs before
