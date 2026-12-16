@@ -15,6 +15,8 @@ const SIZE_HERO := 96
 ## Minimum touch target, logical pixels (~44 CSS px on a phone).
 const TOUCH := 60.0
 
+## Santa hat on every Bob (December, see EasterEggs).
+static var santa_hat := false
 static var _fonts := {}
 static var _glow: Texture2D
 static var _vignette: Texture2D
@@ -284,6 +286,8 @@ static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
 			ci.draw_arc(m, r * 0.16, 0.2, PI - 0.2, 10, Palette.BOB_EYE, w, true)
 		else:
 			ci.draw_circle(m, r * 0.09, Palette.BOB_EYE)
+	if santa_hat:
+		EasterEggs.draw_hat(ci, p, r)
 
 
 static func draw_arrow(ci: CanvasItem, from: Vector2, to: Vector2, color: Color, width: float) -> void:

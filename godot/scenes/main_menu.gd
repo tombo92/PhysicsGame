@@ -18,6 +18,17 @@ const HERO_BOB_RADIUS := 30.0
 
 var _clock := 0.0
 var _hero: Control
+var _form := "point_bob"
+var _blurb: Label
+var _blurb_text := ""
+## Easter egg (EasterEggs): which one plays, for how long, and the idle
+## time before the title screen rolls the dice once.
+var _egg := ""
+var _egg_t := 0.0
+var _line_t := 0.0
+var _idle := 0.0
+var _egg_wait := randf_range(6.0, 12.0)
+var _egg_rolled := false
 
 
 func _ready() -> void:
@@ -31,8 +42,59 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_tick_egg(delta)
 	if is_instance_valid(_hero):
 		_hero.queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_pressed():
+		_idle = 0.0
+		if _egg != "":
+			_end_egg()
+
+
+func _tick_egg(delta: float) -> void:
+	if _line_t > 0.0:
+		_line_t -= delta
+		if _line_t <= 0.0 and is_instance_valid(_blurb):
+			_blurb.text = _blurb_text
+	if _egg != "":
+		_egg_t += delta
+		if _egg_t >= EasterEggs.DURATION.get(_egg, 0.0):
+			_egg = ""
+		return
+	if _egg_rolled:
+		return
+	_idle += delta
+	if not EasterEggs.used and _clock < 0.5 and EasterEggs.pi_day() and _blurb != null:
+		EasterEggs.used = true
+		_egg_rolled = true
+		_say(EasterEggs.LINES.pi)
+		return
+	if _idle < _egg_wait:
+		return
+	_egg_rolled = true
+	var veteran := levels.any(func(l: LevelData) -> bool: return GameProgress.model.is_completed(l.id))
+	_egg = EasterEggs.pick_menu_egg(randf(), randf(), veteran)
+	if _egg != "":
+		EasterEggs.used = true
+		_egg_t = 0.0
+		_say(EasterEggs.LINES[_egg])
+
+
+## An egg's line stands on the "Current form" card for a moment.
+func _say(text: String) -> void:
+	if is_instance_valid(_blurb):
+		_blurb.text = text
+		_line_t = EasterEggs.LINE_SECONDS
+
+
+func _end_egg() -> void:
+	_egg = ""
+	_line_t = 0.0
+	if is_instance_valid(_blurb):
+		_blurb.text = _blurb_text
 
 
 func _maybe_rebuild() -> void:
@@ -173,6 +235,7 @@ func _build_hero(col: VBoxContainer) -> void:
 	col.add_child(sub)
 
 	var stage := GameProgress.current_stage()
+	_form = str(stage.get("id", "point_bob"))
 	var form := PanelContainer.new()
 	form.add_theme_stylebox_override("panel", UiKit.box(Color(Palette.PANEL, 0.7), 18, Palette.PANEL_EDGE, 1, 14))
 	form.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -191,6 +254,8 @@ func _build_hero(col: VBoxContainer) -> void:
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	blurb.custom_minimum_size.x = 260
 	fcol.add_child(blurb)
+	_blurb = blurb
+	_blurb_text = blurb.text
 
 	var next := _next_level()
 	var play := UiKit.button("Play" if next == 0 and not GameProgress.model.is_completed(levels[0].id) else "Continue",
@@ -206,22 +271,11 @@ func _build_hero(col: VBoxContainer) -> void:
 
 
 func _draw_hero(c: Control) -> void:
-	var p := c.size * 0.5 + Vector2(0, sin(_clock * 2.0) * 8.0)
-	UiKit.draw_glow(c, p, 150.0, Color(Palette.BOB_GLOW, 0.14))
-	# Bob's two perception arrows orbit him, like thoughts he is having.
-	for i in 2:
-		var a := _clock * 0.9 + PI * i
-		var col: Color = Palette.VELOCITY if i == 0 else Palette.ACCELERATION
-		var from := p + Vector2.from_angle(a) * 52.0
-		var to := p + Vector2.from_angle(a + 0.5) * 52.0
-		var mid := p + Vector2.from_angle(a + 0.25) * 52.0
-		c.draw_polyline(PackedVector2Array([from, mid, to]), Color(col, 0.75), 3.0, true)
-		var tangent := (to - mid).normalized()
-		c.draw_colored_polygon(PackedVector2Array([to + tangent * 8.0, to + Vector2(-tangent.y, tangent.x) * 6.0,
-			to - Vector2(-tangent.y, tangent.x) * 6.0]), Color(col, 0.75))
-	var look := Vector2(sin(_clock * 0.7), cos(_clock * 0.9) * 0.4)
-	var mood := "blink" if fmod(_clock, 3.4) < 0.12 else "normal"
-	UiKit.draw_bob(c, p, HERO_BOB_RADIUS, look, Vector2.ZERO, mood, 1.2)
+	var center := c.size * 0.5
+	if _egg != "":
+		EasterEggs.draw_menu_egg(c, center, HERO_BOB_RADIUS, _egg_t, _egg)
+	else:
+		BobForms.draw_hero(c, center, HERO_BOB_RADIUS, _clock, _form)
 
 
 func _build_levels(col: VBoxContainer) -> void:
