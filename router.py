@@ -77,6 +77,9 @@ _PLAY_MIME = {
     ".wasm": "application/wasm",
     ".pck": "application/octet-stream",
     ".png": "image/png",
+    # Chapter music (music_<chapter>.ogg), fetched by the game after the
+    # first tap. Already compressed, so served as stored.
+    ".ogg": "audio/ogg",
 }
 
 # Pre-compressed copies written by godot/tools/export_web.sh, best first.
