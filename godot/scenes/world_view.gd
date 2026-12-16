@@ -1,21 +1,30 @@
 class_name WorldView
 extends Control
 ## Draws a LevelSession: the mechanics perception layer (trail, velocity
-## and acceleration arrows) on top of the level geometry. Pure view: it
+## and acceleration arrows) on top of the level geometry, plus all the
+## juice: glow, particles, squash and stretch, screen shake. Pure view: it
 ## never changes the simulation.
 ##
 ## The world is fitted into whatever rectangle the view gets, so the same
-## level reads on a phone in landscape, a browser tab or a desktop window.
+## level reads on a phone in portrait or landscape, a browser tab or a
+## desktop window.
 
-const MARGIN := 28.0
-const TRAIL_SECONDS := 2.5
-const TRAIL_SAMPLE := 1.0 / 30.0
+const MARGIN := 22.0
+const TRAIL_SECONDS := 2.0
+const TRAIL_SAMPLE := 1.0 / 40.0
 ## Arrow length in metres per unit of velocity / acceleration.
 const V_SCALE := 0.35
 const A_SCALE := 0.45
+## A velocity change bigger than this within one frame is a collision.
+const BONK_DV := 1.5
+const MAX_PARTICLES := 260
+
+signal bonked(strength: float)
 
 var session: LevelSession
 var show_vectors := true
+## Bob's face; the level screen sets it for wins and losses.
+var mood := "normal"
 
 var _scale := 40.0
 var _origin := Vector2.ZERO
@@ -23,11 +32,54 @@ var _trail: Array[Vector2] = []
 var _trail_clock := 0.0
 var _anim := 0.0
 var _blink := 0.0
+var _shake := 0.0
+var _shake_offset := Vector2.ZERO
+var _squash := 0.0  # impact wobble, decays
+var _squash_dir := Vector2.RIGHT
+var _last_velocity := Vector2.ZERO
+var _bob_visible := true
+var _emit_clock := 0.0
+var _fx: Control
+var _panel_box: StyleBoxFlat
+var _wall_box: StyleBoxFlat
+var _goal_box: StyleBoxFlat
+var _hazard_box: StyleBoxFlat
+var _zone_box: StyleBoxFlat
+# Particles: position, velocity (px/s), life left, life total, size, colour.
+var _parts: Array[Dictionary] = []
+var _rings: Array[Dictionary] = []
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = false
 	resized.connect(_fit)
+	_fx = Control.new()
+	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_fx.material = add
+	_fx.draw.connect(_draw_fx)
+	add_child(_fx)
+
+	_panel_box = UiKit.box(Palette.WORLD, 14, Palette.BOUNDS, 2, 0)
+	_panel_box.shadow_color = Color(0, 0, 0, 0.45)
+	_panel_box.shadow_size = 24
+	_panel_box.shadow_offset = Vector2(0, 8)
+	_wall_box = UiKit.box(Palette.WALL, 6, Palette.WALL_EDGE, 0, 0)
+	_wall_box.border_width_top = 3
+	_wall_box.border_color = Palette.WALL_TOP
+	_wall_box.shadow_color = Color(0, 0, 0, 0.4)
+	_wall_box.shadow_size = 8
+	_wall_box.shadow_offset = Vector2(0, 5)
+	_goal_box = UiKit.box(Color(Palette.GOAL, 0.12), 10, Palette.GOAL, 2, 0)
+	_goal_box.shadow_color = Color(Palette.GOAL, 0.35)
+	_goal_box.shadow_size = 16
+	_hazard_box = UiKit.box(Color(Palette.HAZARD_DARK, 0.85), 4, Color(Palette.HAZARD, 0.5), 1, 0)
+	_hazard_box.shadow_color = Color(Palette.HAZARD, 0.25)
+	_hazard_box.shadow_size = 12
+	_zone_box = UiKit.box(Color(Palette.FIELD, 0.08), 10, Color(Palette.FIELD, 0.35), 1, 0)
 
 
 func set_session(s: LevelSession) -> void:
@@ -39,23 +91,45 @@ func set_session(s: LevelSession) -> void:
 func clear_trail() -> void:
 	_trail.clear()
 	_trail_clock = 0.0
-
-
-func _process(delta: float) -> void:
-	_anim += delta
-	_blink -= delta
-	if _blink < -3.0 - randf() * 3.0:
-		_blink = 0.12
+	_bob_visible = true
+	mood = "normal"
 	if session != null:
-		_trail_clock += delta
-		if _trail_clock >= TRAIL_SAMPLE:
-			_trail_clock = 0.0
-			_trail.append(session.bob.position)
-			var max_points := int(TRAIL_SECONDS / TRAIL_SAMPLE)
-			while _trail.size() > max_points:
-				_trail.pop_front()
-	queue_redraw()
+		_last_velocity = session.bob.velocity
 
+
+# ── Effects the level screen triggers ──────────────────────────────────
+
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
+func celebrate() -> void:
+	mood = "happy"
+	var p := to_screen(session.bob.position)
+	_rings.append({"p": p, "t": 0.0, "life": 0.7, "color": Palette.GOAL, "r": 160.0})
+	_rings.append({"p": p, "t": -0.12, "life": 0.7, "color": Palette.BOB_GLOW, "r": 110.0})
+	for i in 70:
+		var a := randf() * TAU
+		var sp := randf_range(80.0, 420.0)
+		var col: Color = [Palette.GOAL, Palette.BOB_GLOW, Palette.VELOCITY, Color.WHITE][i % 4]
+		_spawn(p, Vector2(cos(a), sin(a)) * sp + Vector2(0, -120), randf_range(0.6, 1.3), randf_range(2.0, 5.0), col)
+
+
+func pop() -> void:
+	## Bob met a spike. He pops into sparks and comes back on restart.
+	mood = "dead"
+	_bob_visible = false
+	var p := to_screen(session.bob.position)
+	_rings.append({"p": p, "t": 0.0, "life": 0.45, "color": Palette.HAZARD, "r": 90.0})
+	for i in 40:
+		var a := randf() * TAU
+		var sp := randf_range(60.0, 360.0)
+		var col: Color = Palette.HAZARD if i % 3 == 0 else Palette.BOB_GLOW
+		_spawn(p, Vector2(cos(a), sin(a)) * sp, randf_range(0.4, 0.9), randf_range(2.0, 4.5), col)
+	shake(14.0)
+
+
+# ── Layout ──────────────────────────────────────────────────────────────
 
 func _fit() -> void:
 	if session == null:
@@ -67,9 +141,14 @@ func _fit() -> void:
 	_origin = (size - used) * 0.5
 
 
+## The world rectangle on screen, in this control's coordinates.
+func world_rect() -> Rect2:
+	return rect_to_screen(session.kernel.world.bounds) if session != null else Rect2()
+
+
 func to_screen(p: Vector2) -> Vector2:
 	var b := session.kernel.world.bounds
-	return Vector2(_origin.x + (p.x - b.position.x) * _scale, _origin.y + (b.end.y - p.y) * _scale)
+	return Vector2(_origin.x + (p.x - b.position.x) * _scale, _origin.y + (b.end.y - p.y) * _scale) + _shake_offset
 
 
 func rect_to_screen(r: Rect2) -> Rect2:
@@ -77,78 +156,256 @@ func rect_to_screen(r: Rect2) -> Rect2:
 	return Rect2(tl, r.size * _scale)
 
 
+# ── Simulation of the effects ──────────────────────────────────────────
+
+func _process(delta: float) -> void:
+	_anim += delta
+	_blink -= delta
+	if _blink < -2.5 - randf() * 3.0:
+		_blink = 0.12
+	_shake = maxf(0.0, _shake - delta * 40.0)
+	_shake_offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
+	_squash = move_toward(_squash, 0.0, delta * 2.5)
+	if session != null:
+		_track_bob(delta)
+	_step_particles(delta)
+	queue_redraw()
+	_fx.queue_redraw()
+
+
+func _track_bob(delta: float) -> void:
+	var bob := session.bob
+	if session.state == LevelSession.State.PLAYING:
+		var dv := bob.velocity - _last_velocity
+		if dv.length() > BONK_DV:
+			var strength := clampf(dv.length() / 8.0, 0.2, 1.0)
+			_squash = 0.35 * strength
+			_squash_dir = Vector2(dv.x, -dv.y).normalized()
+			shake(4.0 * strength)
+			var p := to_screen(bob.position)
+			for i in int(6 + 10 * strength):
+				var a := Vector2(-_squash_dir.y, _squash_dir.x) * randf_range(-1, 1) + _squash_dir * randf_range(0.2, 0.8)
+				_spawn(p, a * randf_range(60, 200), randf_range(0.2, 0.5), randf_range(1.5, 3.0), Palette.BOB_GLOW)
+			bonked.emit(strength)
+		# Push exhaust: little puffs blown out opposite the push.
+		var push := session.current_push()
+		if push != Vector2.ZERO:
+			_emit_clock += delta * (20.0 + 60.0 * push.length())
+			var dir := Vector2(-push.x, push.y).normalized()
+			var p := to_screen(bob.position)
+			var r := _bob_radius()
+			while _emit_clock >= 1.0:
+				_emit_clock -= 1.0
+				var spread := Vector2(-dir.y, dir.x) * randf_range(-0.35, 0.35)
+				_spawn(p + dir * r, (dir + spread) * randf_range(90, 180) * (0.5 + push.length()),
+					randf_range(0.25, 0.5), randf_range(1.5, 3.5), Palette.ACCELERATION.lerp(Palette.BOB_GLOW, randf()))
+	_last_velocity = bob.velocity
+
+	_trail_clock += delta
+	if _trail_clock >= TRAIL_SAMPLE and _bob_visible:
+		_trail_clock = 0.0
+		_trail.append(bob.position)
+		var max_points := int(TRAIL_SECONDS / TRAIL_SAMPLE)
+		while _trail.size() > max_points:
+			_trail.pop_front()
+	# The goal breathes out a few sparkles.
+	if randf() < delta * 10.0:
+		var g := rect_to_screen(session.kernel.world.goal)
+		var start := Vector2(randf_range(g.position.x, g.end.x), g.end.y - randf() * g.size.y * 0.3)
+		_spawn(start, Vector2(randf_range(-8, 8), randf_range(-50, -25)), randf_range(0.8, 1.6), randf_range(1.0, 2.2), Palette.GOAL)
+
+
+func _spawn(p: Vector2, v: Vector2, life: float, sz: float, color: Color) -> void:
+	if _parts.size() >= MAX_PARTICLES:
+		_parts.pop_front()
+	_parts.append({"p": p, "v": v, "life": life, "total": life, "size": sz, "color": color})
+
+
+func _step_particles(delta: float) -> void:
+	var i := _parts.size() - 1
+	while i >= 0:
+		var q: Dictionary = _parts[i]
+		q.life -= delta
+		if q.life <= 0.0:
+			_parts.remove_at(i)
+		else:
+			q.p += q.v * delta
+			q.v *= pow(0.12, delta)  # drag
+		i -= 1
+	i = _rings.size() - 1
+	while i >= 0:
+		_rings[i].t += delta
+		if _rings[i].t >= _rings[i].life:
+			_rings.remove_at(i)
+		i -= 1
+
+
+func _bob_radius() -> float:
+	return clampf(session.bob.radius * _scale, 11.0, 18.0)
+
+
+# ── Drawing ─────────────────────────────────────────────────────────────
+
 func _draw() -> void:
 	if session == null:
 		return
 	var w := session.kernel.world
 	var screen_bounds := rect_to_screen(w.bounds)
-	draw_rect(screen_bounds, Palette.PANEL)
+	_panel_box.draw(get_canvas_item(), screen_bounds)
 	_draw_grid(w.bounds)
 	for zone in w.force_zones:
 		_draw_field_zone(zone.rect, zone.field, zone.label)
 	if w.gravity != Vector2.ZERO:
-		_draw_gravity_hint(w.bounds, w.gravity)
+		_draw_gravity_hint(w.bounds, w.gravity, w.goal)
 	_draw_goal(w.goal, w.goal_max_speed)
 	for h in w.hazards:
-		_draw_hazard(h)
+		_draw_hazard(h, w.bounds)
 	for wall in w.walls:
-		var r := rect_to_screen(wall.rect)
-		draw_rect(r, Palette.WALL)
-		draw_rect(r, Palette.WALL_EDGE, false, 2.0)
-	draw_rect(screen_bounds, Palette.BOUNDS, false, 2.0)
+		_wall_box.draw(get_canvas_item(), rect_to_screen(wall.rect))
 	_draw_trail()
-	_draw_bob()
+	if _bob_visible:
+		_draw_bob()
 	_draw_stick()
+
+
+func _draw_fx() -> void:
+	# Additive layer: light that adds up where it overlaps.
+	for q in _parts:
+		var k: float = q.life / q.total
+		var c: Color = q.color
+		c.a = k
+		var s: float = q.size * (0.4 + 0.6 * k)
+		_fx.draw_circle(q.p, s, c)
+		UiKit.draw_glow(_fx, q.p, s * 4.0, Color(c, k * 0.25))
+	for ring in _rings:
+		var u: float = ring.t / ring.life
+		if u < 0.0:
+			continue
+		var e := 1.0 - pow(1.0 - u, 3.0)
+		_fx.draw_arc(ring.p, ring.r * e, 0, TAU, 48, Color(ring.color, (1.0 - u) * 0.8), 4.0 * (1.0 - u) + 1.0, true)
+	if session != null and _trail.size() >= 2:
+		# A soft light trail along Bob's path.
+		var n := _trail.size()
+		for i in range(1, n):
+			var a := float(i) / n
+			_fx.draw_line(to_screen(_trail[i - 1]), to_screen(_trail[i]), Color(Palette.TRAIL, 0.10 * a), 2.0 + 8.0 * a, true)
 
 
 func _draw_grid(b: Rect2) -> void:
 	var step := 1.0 if _scale >= 18.0 else 5.0
-	var x := ceilf(b.position.x / step) * step
-	while x <= b.end.x:
-		draw_line(to_screen(Vector2(x, b.position.y)), to_screen(Vector2(x, b.end.y)), Palette.GRID)
-		x += step
 	if session.level.dimensions == 2:
-		var y := ceilf(b.position.y / step) * step
-		while y <= b.end.y:
-			draw_line(to_screen(Vector2(b.position.x, y)), to_screen(Vector2(b.end.x, y)), Palette.GRID)
-			y += step
+		# A dot grid: reads as "space with coordinates" without the noise of lines.
+		var x := ceilf(b.position.x / step) * step
+		while x <= b.end.x:
+			var y := ceilf(b.position.y / step) * step
+			while y <= b.end.y:
+				var major := is_equal_approx(fmod(x, 5.0), 0.0) and is_equal_approx(fmod(y, 5.0), 0.0)
+				draw_circle(to_screen(Vector2(x, y)), 2.2 if major else 1.3, Palette.GRID * Color(1, 1, 1, 2.0 if major else 1.0))
+				y += step
+			x += step
 	else:
-		# 1D: a track along the line Bob lives on.
+		# 1D: a glowing rail with tick marks: the line Bob lives on.
 		var yt := session.level.bob_start.y
-		draw_line(to_screen(Vector2(b.position.x, yt)), to_screen(Vector2(b.end.x, yt)), Color(1, 1, 1, 0.18), 2.0)
+		var a := to_screen(Vector2(b.position.x, yt))
+		var e := to_screen(Vector2(b.end.x, yt))
+		draw_line(a, e, Color(Palette.FIELD, 0.12), 10.0)
+		draw_line(a, e, Color(0.8, 0.85, 1.0, 0.45), 2.0)
+		var x := ceilf(b.position.x / step) * step
+		while x <= b.end.x:
+			var p := to_screen(Vector2(x, yt))
+			var major := is_equal_approx(fmod(x, 5.0), 0.0)
+			var h := 9.0 if major else 4.0
+			draw_line(p - Vector2(0, h), p + Vector2(0, h), Palette.GRID * Color(1, 1, 1, 2.5 if major else 1.4), 1.5)
+			x += step
 
 
 func _draw_goal(r: Rect2, max_speed: float) -> void:
 	var sr := rect_to_screen(r)
-	var pulse := 0.12 + 0.06 * sin(_anim * 3.0)
-	draw_rect(sr, Color(Palette.GOAL, pulse))
-	draw_rect(sr, Palette.GOAL, false, 2.0)
-	# A little flag.
-	var pole := Vector2(sr.position.x + sr.size.x * 0.5, sr.position.y + 4.0)
-	var top := pole + Vector2(0, -26)
-	draw_line(pole, top, Palette.GOAL, 2.0)
-	draw_colored_polygon(PackedVector2Array([top, top + Vector2(16, 5), top + Vector2(0, 10)]), Palette.GOAL)
+	var pulse := 0.5 + 0.5 * sin(_anim * 3.0)
+	UiKit.draw_glow(self, sr.get_center(), sr.size.length() * (0.75 + 0.1 * pulse), Color(Palette.GOAL, 0.10 + 0.05 * pulse))
+	_goal_box.bg_color = Color(Palette.GOAL, 0.10 + 0.06 * pulse)
+	_goal_box.draw(get_canvas_item(), sr)
+	UiKit.draw_flag(self, Vector2(sr.position.x + sr.size.x * 0.5 - 8.0, sr.position.y + 2.0), 30.0, Palette.GOAL, _anim)
 	if max_speed >= 0.0:
-		_label(Vector2(sr.position.x, sr.end.y + 16), "stop here", Palette.GOAL)
+		var below := sr.end.y + 20.0
+		var pos := Vector2(sr.position.x + 4.0, below)
+		if below > world_rect().end.y - 4.0:
+			pos = Vector2(sr.end.x + 8.0, sr.end.y - 6.0)  # no room below: beside it
+			if pos.x + 70.0 > world_rect().end.x:
+				pos.x = sr.position.x - 76.0
+		_label(pos, "stop here", Palette.GOAL)
 
 
-func _draw_hazard(r: Rect2) -> void:
+func _draw_hazard(r: Rect2, bounds: Rect2) -> void:
 	var sr := rect_to_screen(r)
-	draw_rect(sr, Color(Palette.HAZARD, 0.25))
-	# Spikes along every edge read as "don't" in any language.
-	var n := maxi(2, int(sr.size.x / 14.0))
-	var w := sr.size.x / n
+	var flicker := 0.85 + 0.15 * sin(_anim * 7.0 + sr.position.x)
+	UiKit.draw_glow(self, sr.get_center(), maxf(sr.size.x, sr.size.y) * 0.8, Color(Palette.HAZARD, 0.10 * flicker))
+	# Spikes point away from the wall they grow on, so a strip on the floor
+	# points up, one on the ceiling points down, and so on.
+	var eps := 0.01
+	var dirs: Array[Vector2] = []
+	if absf(r.position.y - bounds.position.y) < eps:
+		dirs.append(Vector2.UP)
+	if absf(r.end.y - bounds.end.y) < eps:
+		dirs.append(Vector2.DOWN)
+	if absf(r.position.x - bounds.position.x) < eps:
+		dirs.append(Vector2.RIGHT)
+	if absf(r.end.x - bounds.end.x) < eps:
+		dirs.append(Vector2.LEFT)
+	var thin := minf(r.size.x, r.size.y) <= 1.0
+	if dirs.is_empty() or not thin:
+		# A free-floating block or a big chunk: a slab with spikes on all
+		# open sides.
+		if not thin:
+			_hazard_box.draw(get_canvas_item(), sr.grow(-minf(sr.size.x, sr.size.y) * 0.22))
+		dirs = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]
+		if not thin:
+			for d in dirs.duplicate():
+				# Skip sides glued to the world's edge.
+				if (d == Vector2.UP and absf(r.end.y - bounds.end.y) < eps) or (d == Vector2.DOWN and absf(r.position.y - bounds.position.y) < eps) \
+						or (d == Vector2.LEFT and absf(r.position.x - bounds.position.x) < eps) or (d == Vector2.RIGHT and absf(r.end.x - bounds.end.x) < eps):
+					dirs.erase(d)
+		elif r.size.x >= r.size.y:
+			dirs = [Vector2.UP]
+		else:
+			dirs = [Vector2.RIGHT]
+	var depth := minf(minf(sr.size.x, sr.size.y) * (1.0 if thin else 0.3), 0.8 * _scale)
+	for d in dirs:
+		_spike_row(sr, d, depth, flicker)
+
+
+func _spike_row(sr: Rect2, d: Vector2, depth: float, flicker: float) -> void:
+	var along_x := d.y != 0.0
+	var length := sr.size.x if along_x else sr.size.y
+	var n := maxi(2, int(length / 13.0))
+	var w := length / n
+	var base_col := Color(Palette.HAZARD_DARK, 0.95)
+	var tip_col := Color(Palette.HAZARD.lightened(0.15), flicker)
 	for i in n:
-		var x0 := sr.position.x + i * w
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(x0, sr.end.y), Vector2(x0 + w * 0.5, sr.position.y), Vector2(x0 + w, sr.end.y)]),
-			Color(Palette.HAZARD, 0.8))
+		var a: Vector2
+		var b: Vector2
+		var tip: Vector2
+		# The tip sits on the edge the spikes face; the base is depth inside.
+		if along_x:
+			var x0 := sr.position.x + i * w
+			var tip_y := sr.position.y if d == Vector2.UP else sr.end.y
+			var base_y := tip_y + depth if d == Vector2.UP else tip_y - depth
+			a = Vector2(x0, base_y)
+			b = Vector2(x0 + w, base_y)
+			tip = Vector2(x0 + w * 0.5, tip_y)
+		else:
+			var y0 := sr.position.y + i * w
+			var tip_x := sr.end.x if d == Vector2.RIGHT else sr.position.x
+			var base_x := tip_x - depth if d == Vector2.RIGHT else tip_x + depth
+			a = Vector2(base_x, y0)
+			b = Vector2(base_x, y0 + w)
+			tip = Vector2(tip_x, y0 + w * 0.5)
+		draw_polygon(PackedVector2Array([a, tip, b]), PackedColorArray([base_col, tip_col, base_col]))
 
 
 func _draw_field_zone(r: Rect2, field: Vector2, label: String) -> void:
 	var sr := rect_to_screen(r)
-	draw_rect(sr, Color(Palette.FIELD, 0.10))
-	draw_rect(sr, Color(Palette.FIELD, 0.35), false, 1.0)
+	_zone_box.draw(get_canvas_item(), sr)
 	if field == Vector2.ZERO:
 		return
 	# Chevrons drifting along the field show its direction and strength.
@@ -156,7 +413,7 @@ func _draw_field_zone(r: Rect2, field: Vector2, label: String) -> void:
 	var spacing := 1.6 * _scale
 	var drift := fmod(_anim * field.length() * 0.6 * _scale, spacing)
 	var normal := Vector2(-dir.y, dir.x)
-	var inner := sr.grow(-6.0)
+	var inner := sr.grow(-8.0)
 	if inner.size.x <= 0.0 or inner.size.y <= 0.0:
 		return
 	var cols := int(sr.size.length() / spacing) + 2
@@ -166,53 +423,68 @@ func _draw_field_zone(r: Rect2, field: Vector2, label: String) -> void:
 			var p := center + dir * (i * spacing + drift) + normal * (j * spacing)
 			if not inner.has_point(p):
 				continue
-			var c := Color(Palette.FIELD, 0.45)
-			draw_line(p - dir * 6 + normal * 5, p, c, 2.0)
-			draw_line(p - dir * 6 - normal * 5, p, c, 2.0)
+			# Fade in and out at the edges of the zone.
+			var edge := minf(minf(p.x - inner.position.x, inner.end.x - p.x), minf(p.y - inner.position.y, inner.end.y - p.y))
+			var c := Color(Palette.FIELD, 0.55 * clampf(edge / 20.0, 0.0, 1.0))
+			draw_polyline(PackedVector2Array([p - dir * 7 + normal * 6, p, p - dir * 7 - normal * 6]), c, 2.5, true)
 	if label != "":
-		_label(sr.position + Vector2(6, 16), label, Color(Palette.FIELD, 0.9))
+		_label(sr.position + Vector2(8, 20), label, Color(Palette.FIELD, 0.9))
 
 
-func _draw_gravity_hint(b: Rect2, g: Vector2) -> void:
+func _draw_gravity_hint(b: Rect2, g: Vector2, goal: Rect2) -> void:
 	var sb := rect_to_screen(b)
-	var p := sb.position + Vector2(sb.size.x - 26, 26)
+	# Top-right unless the goal lives there; then top-left.
+	var p := sb.position + Vector2(sb.size.x - 24, 30)
+	if rect_to_screen(goal).grow(40).has_point(p - Vector2(40, 0)):
+		p = sb.position + Vector2(98, 30)
 	var dir := Vector2(g.x, -g.y).normalized()
-	_arrow(p - dir * 12, p + dir * 12, Palette.TEXT_DIM, 2.0)
-	_label(p + Vector2(-60, 4), "gravity", Palette.TEXT_DIM)
+	var bounce := sin(_anim * 3.0) * 3.0
+	UiKit.draw_arrow(self, p - dir * (12 - bounce), p + dir * (12 + bounce), Palette.TEXT_DIM, 2.5)
+	_label(p + Vector2(-78, 6), "gravity", Palette.TEXT_DIM)
 
 
 func _draw_trail() -> void:
 	if _trail.size() < 2:
 		return
-	for i in range(1, _trail.size()):
-		var a := float(i) / _trail.size()
-		draw_line(to_screen(_trail[i - 1]), to_screen(_trail[i]), Color(Palette.TRAIL, Palette.TRAIL.a * a), 2.0)
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	for i in _trail.size():
+		pts.append(to_screen(_trail[i]))
+		cols.append(Color(Palette.TRAIL, 0.55 * float(i) / _trail.size()))
+	draw_polyline_colors(pts, cols, 2.0, true)
 
 
 func _draw_bob() -> void:
 	var bob := session.bob
 	var p := to_screen(bob.position)
-	var r := maxf(10.0, bob.radius * _scale)
-	draw_circle(p, r * 2.6, Palette.BOB_GLOW)
-	draw_circle(p, r, Palette.BOB)
-	# Bob is a point, but a point with eyes. They look where he is going.
-	var look := Vector2(bob.velocity.x, -bob.velocity.y)
+	var r := _bob_radius()
+	var vel := Vector2(bob.velocity.x, -bob.velocity.y)
+	var look := vel
 	if look.length() < 0.2:
-		look = Vector2(session.current_push().x, -session.current_push().y)
-	look = look.normalized() * r * 0.25 if look != Vector2.ZERO else Vector2.ZERO
-	var eye_h := 1.0 if _blink > 0.0 else r * 0.28
-	for side in [-1.0, 1.0]:
-		var e := p + Vector2(side * r * 0.36, -r * 0.12) + look
-		draw_rect(Rect2(e - Vector2(r * 0.12, eye_h * 0.5), Vector2(r * 0.24, eye_h)), Palette.BACKGROUND)
-	if show_vectors:
+		var push := session.current_push()
+		look = Vector2(push.x, -push.y)
+	# Stretch along the motion, plus a wobble after hitting something.
+	var stretch := vel.normalized() * clampf(vel.length() * 0.025, 0.0, 0.3) if vel.length() > 0.5 else Vector2.ZERO
+	if _squash > 0.0:
+		var wob := sin((0.35 - _squash) * 40.0) * _squash
+		stretch = Vector2(-_squash_dir.y, _squash_dir.x) * absf(wob) + stretch * 0.3
+	var face := mood
+	if face == "normal" and _blink > 0.0:
+		face = "blink"
+	if face == "normal" and session.state == LevelSession.State.PLAYING and vel.length() > 9.0:
+		face = "wow"
+	UiKit.draw_bob(self, p, r, look, stretch, face)
+	if show_vectors and session.state != LevelSession.State.LOST:
 		if bob.velocity.length() > 0.05:
 			var tip := to_screen(bob.position + bob.velocity * V_SCALE)
-			_arrow(p, tip, Palette.VELOCITY, 3.0)
-			_label(tip + Vector2(6, -6), "v", Palette.VELOCITY)
+			if tip.distance_to(p) > r + 4.0:
+				UiKit.draw_arrow(self, p + (tip - p).normalized() * r, tip, Palette.VELOCITY, 4.0)
+				_tag(tip + (tip - p).normalized() * 14.0, "v", Palette.VELOCITY)
 		if bob.acceleration.length() > 0.05:
 			var tip_a := to_screen(bob.position + bob.acceleration * A_SCALE)
-			_arrow(p, tip_a, Palette.ACCELERATION, 3.0)
-			_label(tip_a + Vector2(6, 14), "a", Palette.ACCELERATION)
+			if tip_a.distance_to(p) > r + 4.0:
+				UiKit.draw_arrow(self, p + (tip_a - p).normalized() * r, tip_a, Palette.ACCELERATION, 4.0)
+				_tag(tip_a + (tip_a - p).normalized() * 14.0, "a", Palette.ACCELERATION)
 
 
 func _draw_stick() -> void:
@@ -220,23 +492,23 @@ func _draw_stick() -> void:
 		return
 	var a := BobInput.pointer_anchor - global_position
 	var c := BobInput.pointer_current - global_position
-	var radius := BobInput.STICK_RADIUS * maxf(0.5, get_viewport_rect().size.y / 720.0)
-	draw_arc(a, radius, 0, TAU, 48, Color(1, 1, 1, 0.15), 2.0)
+	var radius := BobInput.stick_radius()
+	draw_circle(a, radius, Color(1, 1, 1, 0.05))
+	draw_arc(a, radius, 0, TAU, 64, Color(1, 1, 1, 0.22), 2.5, true)
 	var reach := (c - a).limit_length(radius)
-	draw_line(a, a + reach, Palette.PUSH, 3.0)
-	draw_circle(a + reach, 10.0, Palette.PUSH)
-
-
-func _arrow(from: Vector2, to: Vector2, color: Color, width: float) -> void:
-	var d := to - from
-	if d.length() < 2.0:
-		return
-	draw_line(from, to, color, width)
-	var n := d.normalized()
-	var head := minf(10.0, d.length() * 0.5)
-	draw_colored_polygon(PackedVector2Array([
-		to, to - n * head + Vector2(-n.y, n.x) * head * 0.55, to - n * head - Vector2(-n.y, n.x) * head * 0.55]), color)
+	var k := reach.length() / radius
+	if reach.length() > 4.0:
+		UiKit.draw_arrow(self, a, a + reach, Color(Palette.ACCELERATION, 0.4 + 0.5 * k), 5.0)
+	UiKit.draw_glow(self, a + reach, 44.0, Color(Palette.ACCELERATION, 0.25 * k))
+	draw_circle(a + reach, 22.0, Color(1, 1, 1, 0.18))
+	draw_circle(a + reach, 15.0, Color(1, 1, 1, 0.7))
 
 
 func _label(pos: Vector2, text: String, color: Color) -> void:
-	draw_string(get_theme_default_font(), pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, color)
+	draw_string(UiKit.font(600), pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color)
+
+
+## A tiny pill-backed letter for the v and a arrows, readable on any background.
+func _tag(center: Vector2, text: String, color: Color) -> void:
+	draw_circle(center, 10.0, Color(Palette.WORLD, 0.85))
+	draw_string(UiKit.font(700), center + Vector2(-5, 6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, color)

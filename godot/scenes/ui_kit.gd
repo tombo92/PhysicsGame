@@ -1,0 +1,312 @@
+class_name UiKit
+extends RefCounted
+## Shared look and feel: the font, the theme, button juice, soft-glow
+## textures and how Bob himself is drawn. Everything is built in code so a
+## restyle is a diff you can read.
+
+const FONT_PATH := "res://assets/fonts/Fredoka.ttf"
+
+## Font sizes, in logical pixels. The window keeps its short side between
+## 520 and 800 logical pixels (see Main), so 22 is ~16 CSS px on a phone.
+const SIZE_BODY := 22
+const SIZE_SMALL := 17
+const SIZE_TITLE := 30
+const SIZE_HERO := 96
+## Minimum touch target, logical pixels (~44 CSS px on a phone).
+const TOUCH := 60.0
+
+static var _fonts := {}
+static var _glow: Texture2D
+static var _vignette: Texture2D
+
+
+static func font(weight := 500) -> Font:
+	if _fonts.has(weight):
+		return _fonts[weight]
+	var base: Font = load(FONT_PATH)
+	var fv := FontVariation.new()
+	fv.base_font = base
+	var ts := TextServerManager.get_primary_interface()
+	fv.variation_opentype = {ts.name_to_tag("wght"): weight}
+	_fonts[weight] = fv
+	return fv
+
+
+## A white radial blob, opaque in the middle and gone at the edge. Tint it
+## with modulate to make any glow.
+static func glow_texture() -> Texture2D:
+	if _glow == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.12), Color(1, 1, 1, 0)])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.width = 128
+		t.height = 128
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(0.5, 0.0)
+		_glow = t
+	return _glow
+
+
+static func vignette_texture() -> Texture2D:
+	if _vignette == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.12), Color(0, 0, 0, 0.6)])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.width = 128
+		t.height = 128
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.05, 0.5)
+		_vignette = t
+	return _vignette
+
+
+static func draw_glow(ci: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
+	ci.draw_texture_rect(glow_texture(), Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, color)
+
+
+static func box(bg: Color, radius := 18, border := Color(0, 0, 0, 0), border_w := 0, margin := 16.0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.set_corner_radius_all(radius)
+	s.corner_detail = 6
+	s.anti_aliasing = true
+	if border_w > 0:
+		s.border_color = border
+		s.set_border_width_all(border_w)
+	s.set_content_margin_all(margin)
+	return s
+
+
+static func make_theme() -> Theme:
+	var t := Theme.new()
+	t.default_font = font(500)
+	t.default_font_size = SIZE_BODY
+	t.set_color("font_color", "Label", Palette.TEXT)
+
+	var normal := box(Palette.PANEL_HI, 18, Palette.PANEL_EDGE, 2, 14)
+	normal.content_margin_left = 20
+	normal.content_margin_right = 20
+	normal.shadow_color = Color(0, 0, 0, 0.35)
+	normal.shadow_size = 6
+	normal.shadow_offset = Vector2(0, 3)
+	var hover := normal.duplicate()
+	hover.bg_color = Palette.PANEL_HI.lightened(0.08)
+	hover.border_color = Palette.WALL_EDGE
+	var pressed := normal.duplicate()
+	pressed.bg_color = Palette.PANEL.darkened(0.1)
+	pressed.shadow_size = 2
+	pressed.shadow_offset = Vector2(0, 1)
+	var disabled := normal.duplicate()
+	disabled.bg_color = Color(Palette.PANEL, 0.6)
+	disabled.border_color = Color(Palette.PANEL_EDGE, 0.5)
+	disabled.shadow_size = 0
+	var focus := box(Color(0, 0, 0, 0), 20, Palette.ACCENT, 3, 0)
+	focus.draw_center = false
+	focus.expand_margin_left = 3
+	focus.expand_margin_right = 3
+	focus.expand_margin_top = 3
+	focus.expand_margin_bottom = 3
+	for pair in [["normal", normal], ["hover", hover], ["pressed", pressed], ["disabled", disabled],
+			["focus", focus], ["hover_pressed", pressed]]:
+		t.set_stylebox(pair[0], "Button", pair[1])
+	t.set_color("font_color", "Button", Palette.TEXT)
+	t.set_color("font_hover_color", "Button", Palette.TEXT)
+	t.set_color("font_pressed_color", "Button", Palette.TEXT_DIM)
+	t.set_color("font_focus_color", "Button", Palette.TEXT)
+	t.set_color("font_hover_pressed_color", "Button", Palette.TEXT_DIM)
+	t.set_color("font_disabled_color", "Button", Palette.TEXT_FAINT)
+	t.set_font("font", "Button", font(600))
+
+	# The one loud button on a screen: "Play", "Next level".
+	t.set_type_variation("PrimaryButton", "Button")
+	var p_normal := normal.duplicate()
+	p_normal.bg_color = Palette.ACCENT
+	p_normal.border_color = Palette.ACCENT.lightened(0.3)
+	p_normal.shadow_color = Color(Palette.ACCENT, 0.35)
+	p_normal.shadow_size = 14
+	p_normal.shadow_offset = Vector2.ZERO
+	var p_hover := p_normal.duplicate()
+	p_hover.bg_color = Palette.ACCENT.lightened(0.1)
+	var p_pressed := p_normal.duplicate()
+	p_pressed.bg_color = Palette.ACCENT.darkened(0.15)
+	p_pressed.shadow_size = 6
+	for pair in [["normal", p_normal], ["hover", p_hover], ["pressed", p_pressed], ["hover_pressed", p_pressed]]:
+		t.set_stylebox(pair[0], "PrimaryButton", pair[1])
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		t.set_color(c, "PrimaryButton", Palette.ACCENT_DARK.darkened(0.3))
+
+	# Text-only links.
+	t.set_type_variation("TextLink", "Button")
+	var empty := StyleBoxEmpty.new()
+	empty.set_content_margin_all(10)
+	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		t.set_stylebox(s, "TextLink", empty)
+	t.set_color("font_color", "TextLink", Palette.TEXT_DIM)
+	t.set_color("font_hover_color", "TextLink", Palette.TEXT)
+	t.set_color("font_pressed_color", "TextLink", Palette.ACCENT)
+	t.set_font_size("font_size", "TextLink", SIZE_SMALL)
+	t.set_font("font", "TextLink", font(500))
+
+	# Thin, rounded scroll bars.
+	var grabber := box(Color(1, 1, 1, 0.18), 4, Color(0, 0, 0, 0), 0, 0)
+	grabber.content_margin_left = 3
+	grabber.content_margin_right = 3
+	var track := StyleBoxEmpty.new()
+	track.content_margin_left = 3
+	track.content_margin_right = 3
+	for st in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		t.set_stylebox(st, "VScrollBar", grabber)
+	t.set_stylebox("scroll", "VScrollBar", track)
+	t.set_stylebox("scroll_focus", "VScrollBar", track)
+	return t
+
+
+## Squishy press feedback and a click sound, for any button.
+static func juice(b: Button) -> Button:
+	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
+	b.button_down.connect(func():
+		b.create_tween().tween_property(b, "scale", Vector2(0.94, 0.94), 0.06))
+	b.button_up.connect(func():
+		b.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
+			.tween_property(b, "scale", Vector2.ONE, 0.25))
+	b.pressed.connect(func(): Sfx.play("tap"))
+	return b
+
+
+static func button(text: String, on_press: Callable, primary := false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, TOUCH)
+	b.focus_mode = Control.FOCUS_ALL
+	if primary:
+		b.theme_type_variation = "PrimaryButton"
+	b.pressed.connect(on_press)
+	return juice(b)
+
+
+static func label(text: String, size := SIZE_BODY, color := Palette.TEXT, weight := 500) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if weight != 500:
+		l.add_theme_font_override("font", font(weight))
+	return l
+
+
+## Notches, rounded corners and home indicators: the part of the window
+## that is safe to put buttons in, as insets in logical pixels (left, top,
+## right, bottom). Browsers already keep the page inside the safe area, so
+## this only matters for the native phone builds.
+static func safe_insets(vp: Viewport) -> Vector4:
+	if not OS.has_feature("mobile") or vp == null:
+		return Vector4.ZERO
+	var win := Vector2(DisplayServer.window_get_size())
+	if win.x <= 0.0 or win.y <= 0.0:
+		return Vector4.ZERO
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	var k := vp.get_visible_rect().size / win
+	return Vector4(safe.position.x * k.x, safe.position.y * k.y,
+		maxf(0.0, win.x - safe.end.x) * k.x, maxf(0.0, win.y - safe.end.y) * k.y)
+
+
+static func apply_safe_margins(m: MarginContainer, base: int) -> void:
+	var apply := func():
+		var s := safe_insets(m.get_viewport())
+		m.add_theme_constant_override("margin_left", base + int(s.x))
+		m.add_theme_constant_override("margin_top", base + int(s.y))
+		m.add_theme_constant_override("margin_right", base + int(s.z))
+		m.add_theme_constant_override("margin_bottom", base + int(s.w))
+	m.ready.connect(apply)
+	m.resized.connect(apply)
+	apply.call()
+
+
+## Focus only makes sense for keyboards and gamepads; on a phone the ring
+## would just follow your thumb around.
+static func focus_if_keyboard(c: Control) -> void:
+	if c != null and BobInput.last_device != BobInput.Device.POINTER:
+		c.call_deferred("grab_focus")
+
+
+# ── Bob ─────────────────────────────────────────────────────────────────
+
+## Draw Bob: a warm, glowing point with eyes.
+##   look     where his eyes point (any length; normalised here)
+##   stretch  squash-and-stretch: direction * amount (0 = round)
+##   mood     "normal", "happy", "dead", "wow", "sleep", "blink"
+static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
+		stretch := Vector2.ZERO, mood := "normal", glow := 1.0) -> void:
+	if glow > 0.0:
+		draw_glow(ci, p, r * 5.0, Color(Palette.BOB_GLOW, 0.22 * glow))
+		draw_glow(ci, p, r * 2.4, Color(Palette.BOB_GLOW, 0.45 * glow))
+	var amount := clampf(stretch.length(), 0.0, 0.45)
+	var rot := stretch.angle() if amount > 0.001 else 0.0
+	var sx := 1.0 + amount
+	var sy := 1.0 / sqrt(sx) if amount > 0.0 else 1.0
+	ci.draw_set_transform(p, rot, Vector2(sx, sy))
+	ci.draw_circle(Vector2.ZERO, r, Palette.BOB_GLOW.lerp(Palette.BOB, 0.55))
+	# A lighter core towards the top-left gives him a little volume.
+	ci.draw_circle(Vector2(-r * 0.08, -r * 0.1), r * 0.86, Palette.BOB)
+	ci.draw_circle(Vector2(-r * 0.34, -r * 0.4), r * 0.2, Color(1, 1, 1, 0.95))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	var l := look.normalized() * r * 0.22 if look.length() > 0.001 else Vector2.ZERO
+	var w := maxf(1.5, r * 0.11)
+	for side in [-1.0, 1.0]:
+		var e: Vector2 = p + Vector2(side * r * 0.36, -r * 0.08) + l
+		match mood:
+			"blink", "sleep":
+				ci.draw_line(e - Vector2(r * 0.13, 0), e + Vector2(r * 0.13, 0), Palette.BOB_EYE, w, true)
+			"happy":
+				ci.draw_arc(e + Vector2(0, r * 0.06), r * 0.14, PI * 1.1, PI * 1.9, 8, Palette.BOB_EYE, w, true)
+			"dead":
+				var d := r * 0.11
+				ci.draw_line(e - Vector2(d, d), e + Vector2(d, d), Palette.BOB_EYE, w, true)
+				ci.draw_line(e + Vector2(-d, d), e + Vector2(d, -d), Palette.BOB_EYE, w, true)
+			"wow":
+				ci.draw_circle(e, r * 0.17, Palette.BOB_EYE)
+				ci.draw_circle(e + Vector2(-r * 0.05, -r * 0.06), r * 0.06, Color.WHITE)
+			_:
+				ci.draw_set_transform(e, 0.0, Vector2(0.75, 1.0))
+				ci.draw_circle(Vector2.ZERO, r * 0.15, Palette.BOB_EYE)
+				ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				ci.draw_circle(e + Vector2(-r * 0.03, -r * 0.06), r * 0.045, Color.WHITE)
+	if mood == "happy" or mood == "wow":
+		var m := p + Vector2(0, r * 0.34) + l * 0.5
+		if mood == "happy":
+			ci.draw_arc(m, r * 0.16, 0.2, PI - 0.2, 10, Palette.BOB_EYE, w, true)
+		else:
+			ci.draw_circle(m, r * 0.09, Palette.BOB_EYE)
+
+
+static func draw_arrow(ci: CanvasItem, from: Vector2, to: Vector2, color: Color, width: float) -> void:
+	var d := to - from
+	if d.length() < 2.0:
+		return
+	var n := d.normalized()
+	var head := minf(12.0, d.length() * 0.5)
+	ci.draw_line(from, to - n * head * 0.6, color, width, true)
+	ci.draw_colored_polygon(PackedVector2Array([
+		to, to - n * head + Vector2(-n.y, n.x) * head * 0.6, to - n * head - Vector2(-n.y, n.x) * head * 0.6]), color)
+
+
+static func draw_flag(ci: CanvasItem, foot: Vector2, height: float, color: Color, t: float) -> void:
+	var top := foot + Vector2(0, -height)
+	ci.draw_line(foot, top, color, 2.5, true)
+	var pts := PackedVector2Array()
+	var w := height * 0.62
+	var h := height * 0.38
+	for i in 7:
+		var u := float(i) / 6.0
+		pts.append(top + Vector2(u * w, sin(t * 5.0 - u * 3.0) * u * 3.0))
+	for i in range(6, -1, -1):
+		var u := float(i) / 6.0
+		pts.append(top + Vector2(u * w * 0.92, h + sin(t * 5.0 - u * 3.0) * u * 3.0))
+	ci.draw_colored_polygon(pts, color)

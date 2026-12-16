@@ -1,0 +1,33 @@
+{
+  "chapters": [
+    {
+      "id": "ch1_line",
+      "domain": "mechanics",
+      "kicker": "Chapter 1 · Mechanics",
+      "title": "Life on a Line",
+      "levels": ["mech_01", "mech_02", "mech_03", "mech_04"],
+      "intro": [
+        { "scene": "void", "text": "In the beginning there was nothing. Not even a coordinate system." },
+        { "scene": "spark", "text": "Then, for no reason at all, there was a point." },
+        { "scene": "wake", "text": "The point opened its eyes and decided to call itself Bob." },
+        { "scene": "line", "text": "Bob lives on a line. Left, right, and that's it. Bob has heard rumours of other directions. He does not believe them." },
+        { "scene": "nudge", "text": "Push Bob and he moves. Stop pushing and he… keeps moving. Nobody warned Bob about this." },
+        { "scene": "flag", "text": "Far down the line there is a flag. Bob has never wanted anything more." }
+      ]
+    },
+    {
+      "id": "ch2_up",
+      "domain": "mechanics",
+      "kicker": "Chapter 2 · Mechanics",
+      "title": "Up Is a Thing",
+      "levels": ["mech_05", "mech_06", "mech_07", "mech_08"],
+      "intro": [
+        { "scene": "bored", "text": "Bob has mastered the line. Left. Right. Left again. Bob is, frankly, bored." },
+        { "scene": "up", "text": "Then he notices it: a second direction. Bob names it 'up' and immediately wants to go there." },
+        { "scene": "fall", "text": "Up comes with a catch. It's called down. Gravity pulls on Bob all the time and never takes a day off." },
+        { "scene": "spikes", "text": "Also, there are spikes now. Nobody asked for spikes." },
+        { "scene": "arc", "text": "Push sideways, fall with style, stop on the flag. Bob is ready. Mostly." }
+      ]
+    }
+  ]
+}
