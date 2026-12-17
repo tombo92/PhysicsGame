@@ -326,7 +326,8 @@ before the 3D kernel exists.
    level's `rules.mode` says so; the player never switches. The intro beat
    and the curled-up look (the 2D disc Bob with a 3D shading) are still to
    be designed.
-2. Does walking cost juice at all? Proposal: no, only air pushes do.
+2. ~~Does walking cost juice?~~ **Decided by Tom (2026-12-17): no.**
+   Walking in 3D is free. Only air pushes cost juice, as today.
 3. ~~Retroactive body mode for old levels?~~ **Decided by Tom
    (2026-12-17):** old 2D levels may later get remix variants that let Bob
    use his body. The originals stay in point mode (`rules.mode` "point",
