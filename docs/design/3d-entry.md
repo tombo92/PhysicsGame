@@ -190,7 +190,7 @@ What has to be built:
 | Step | Effort | Done when |
 |---|---|---|
 | 0 Tom picks the position (§2) | – | done: option A |
-| 1 **Spike:** greybox deep_01 with one view ring on `?engine=3d`; measure | S | ≥ 50 fps on a mid-range phone in the web build; reload into the 3D engine ≤ 2 s and ≤ 0.6 MB extra at 10 Mbit; held push through the swing behaves as §3 (game-designer review on screenshots) |
+| 1 **Spike** (built, results in §7.1): greybox deep_01 with one view ring on `?engine=3d`; measure | S | ≥ 50 fps on a mid-range phone in the web build; reload into the 3D engine ≤ 2 s and ≤ 0.6 MB extra at 10 Mbit; held push through the swing behaves as §3 (game-designer review on screenshots) |
 | 2 Charge + magnetism chapters with ⊙/⊗ glyphs (2D) | M each | Lorentz circles readable without colour |
 | 3 3D kernel + view layer + engine switch | L | deep_01–03 playable, deterministic replays |
 | 4 Corkscrew, Deep Bob, intro, music | M | all 4 levels pass solver, web play and review |
@@ -198,6 +198,45 @@ What has to be built:
 If the spike misses its targets (frame rate or readability on phones),
 fall back to "2.5D": keep the 2D engine and fake depth with a second
 orthographic view drawn side by side. Decide that after step 1, not now.
+
+## 7.1 Spike results (step 1, 2026-12-17)
+
+Built as a throwaway in `godot/spike3d/` (sim, 3D view, HUD; 7 tests in
+`tests/test_spike3d.gd`), opened with `/game/bob?engine=3d&spike=3d` or
+locally `godot --path godot -- --spike3d`. Measured with
+`tests/web/spike3d.py` (local router, 10 Mbit/s, 80 ms, 4x CPU, a browser
+without GPU; three runs, numbers are ranges).
+
+| Target | Result | Verdict |
+|---|---|---|
+| Level works in the real 3D web build | won in portrait and landscape, no console errors, no CSP violations | met |
+| One idea readable | front view: first push right bumps the wall; flying up through the raised ring swings to the floor view, the lowered wall shows the gap | met (game-designer review on screenshots, 5 MUST fixed) |
+| ≥ 50 fps on a mid-range phone | 37–59 fps in a GPU-less browser (software rendering, not a phone number) | **open: needs a real phone** |
+| Switch into the 3D engine ≤ 2 s, ≤ 0.6 MB extra | without prefetch 10–12.6 s and 3.6 MB (the whole 3D wasm, 3.53 MB brotli, is a different file); with the 3D engine already cached 5.5–8.2 s and 25 KB, the same as a repeat 2D visit (4.5–6.6 s here) | **missed without prefetch**; with prefetch the switch costs only the reload |
+| First visit straight into 3D | 11.7–12.6 s / 3.96 MB vs 2D 8.4–9.6 s / 3.49 MB (+0.47 MB) | for comparison |
+| Bob ≥ 24 CSS px | landscape 59 px front / 47 px floor; portrait 390 px: 28 / 25 px; 360 px: 27 / 22 px | **portrait floor view at 360 px misses by 2 px** |
+
+Consequences for the real chapter:
+
+- **Prefetch the 3D engine** (bob.js + bob.wasm of `web/3d/`, 3.6 MB) in
+  the background during the chapter before (magnetism), after the first
+  level is won and only on Wi-Fi-like connections (`navigator.connection`
+  if present). The switch is then a normal reload. Alternative to decide
+  later: ship everyone the 3D engine (+0.47 MB, about +2 s on the first
+  visit) and never reload.
+- **Portrait needs a closer camera**: follow Bob in x with a window of
+  about 11 units instead of fitting the whole 16-unit world.
+- The 3D engine still has Godot's 3D physics on (`bob_engine_3d.py`);
+  the sim never uses it, so switching it off should shrink the wasm.
+- Feel fixes found by the spike and kept in the design: ring raised so the
+  wall is met first; walls drawn 1.2 units high in the floor view; world
+  box edges as a visible lid; floor friction so depth pushes do not slide
+  Bob back and forth; held push keeps only x/z after the swing and ends on
+  a > 45° change of direction (keyboard has no dead-zone gap); "away"
+  glyph again on a wall bump in the floor view (at most every 3 s).
+- Gotcha: a `CanvasLayer` cuts theme inheritance, and the slim web engine
+  has no default font, so HUD labels showed boxes until the HUD set
+  `UiKit.make_theme()` itself.
 
 ## 8. Left out on purpose
 
