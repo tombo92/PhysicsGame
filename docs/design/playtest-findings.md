@@ -54,8 +54,11 @@ Status: **fixed** (in this PR), **open** (needs Tom), **note** (no action).
 
 ### Web build
 
-All levels played in Chromium with the slim engine, see the result list
-in the PR. No console errors or CSP violations.
+24 levels played in Chromium with the slim engine and the real CSP:
+mech_01 to field_01 in order, then one or two per later chapter (field_04,
+em_03, mag_04, rad_02, osc_02, wave_04, light_06, mom_04, mom_06,
+thermo_02, spin_02). No console errors, no CSP violations. A level takes
+about 2.5 minutes in the cloud browser, so the rest were not replayed there.
 
 ### Sound
 
