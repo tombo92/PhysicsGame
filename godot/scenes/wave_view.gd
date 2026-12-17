@@ -94,3 +94,31 @@ static func draw_rods(v: WorldView, wave: WaveModule) -> void:
 			var pv := v.to_screen(cup.pivot)
 			var p := v.to_screen(cup.pos)
 			UiKit.draw_rod(v, pv, p + (pv - p).normalized() * r * 1.1, Color(Palette.TEXT_DIM, 0.9), 3.0)
+
+
+## Cups, clocks and gates (chapter 5), drawn for a WorldView.
+static func draw_oscillators(v: WorldView, wave: WaveModule) -> void:
+	var ci: CanvasItem = v
+	for i in wave.gates.size():
+		draw_gate(v, wave, i)
+	for i in wave.clocks.size():
+		var c: Dictionary = wave.clocks[i]
+		var ang := wave.clock_angle(i)
+		var pv := v.to_screen(c.pivot)
+		var end := v.to_screen(c.pivot + Vector2(sin(ang), -cos(ang)) * c.length)
+		UiKit.draw_rod(ci, pv, end, Color(Palette.FIELD, 0.55), 2.0)
+		UiKit.draw_glow(ci, end, 26.0 + 30.0 * v._clock_flash, Color(Palette.FIELD, 0.25 + 0.4 * v._clock_flash))
+		v.draw_circle(end, 7.0, Palette.FIELD)
+		v._label(pv + Vector2(-20, -12), "clock", Color(Palette.FIELD, 0.8))
+	var r := v._bob_radius() * 1.45
+	for i in wave.cups.size():
+		var cup: Dictionary = wave.cups[i]
+		var p := v.to_screen(cup.pos)
+		var col := Color(Palette.BOB_GLOW, 0.85 if i == wave.bob_cup else 0.35)
+		if i == wave.bob_cup and v._cup_flash > 0.0:
+			UiKit.draw_glow(ci, p, r * (2.0 + 1.5 * v._cup_flash), Color(Palette.BOB_GLOW, 0.45 * v._cup_flash))
+		if cup.type != "pendulum":
+			var base := v.to_screen(cup.base)
+			UiKit.draw_spring(ci, base, p - (p - base).normalized() * r, r * 0.9, Color(Palette.TEXT_DIM, 0.8))
+		var up := Vector2(cup.opening.x, -cup.opening.y)
+		UiKit.draw_cup(ci, p + up * -r * 0.25, r, up, col)

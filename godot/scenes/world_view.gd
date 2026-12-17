@@ -40,6 +40,9 @@ signal lamp_woke(index: int)
 signal momentum_event(kind: String, value: float)
 ## Chapter 9: "seat", "hop", "melt" (value: ice index), "knob" (-1..1).
 signal thermo_event(kind: String, value: float)
+## Chapters 5-7: "charge", "coil", "door" (EM); "click", "crumble" (nuclear).
+signal em_event(kind: String, value: float)
+signal nuclear_event(kind: String, value: float)
 
 ## Walls at least this springy are drawn (and sound) as bounce pads.
 const BOUNCY := 0.9
@@ -111,6 +114,8 @@ var pond_cache: Array[Dictionary] = []
 ## Chapter 8 event counters already shown (MomentumView.track).
 var mom_seen := {}
 var thermo_seen := {}
+var em_seen := {}
+var nuc_seen := {}
 
 
 func _ready() -> void:
@@ -191,6 +196,10 @@ func clear_trail() -> void:
 			MomentumView.sync(self, session.momentum())
 		if session.thermo() != null:
 			ThermoView.sync(self, session.thermo())
+		if session.em() != null:
+			EMView.sync(self, session.em())
+		if session.nuclear() != null:
+			NuclearView.sync(self, session.nuclear())
 
 
 # ── Effects the level screen triggers ──────────────────────────────────
@@ -330,6 +339,10 @@ func _track_bob(delta: float) -> void:
 		riding = MomentumView.track(self, session.momentum(), riding)
 	if session.thermo() != null:
 		riding = ThermoView.track(self, session.thermo(), riding)
+	if session.em() != null:
+		EMView.track(self, session.em())
+	if session.nuclear() != null:
+		NuclearView.track(self, session.nuclear())
 	if wave != null and wave.release_serial != _last_release:
 		# Hopping out of a cup is a jump, not a collision.
 		_last_release = wave.release_serial
@@ -415,6 +428,10 @@ func _draw_over() -> void:
 		LightView.draw_exit_hint(self, _over, light, _anim)
 	if session.thermo() != null:
 		ThermoView.draw_exit_hint(self, _over, session.thermo(), _anim)
+	if session.em() != null:
+		EMView.draw_bob_charge(self, _over, session.em(), _anim)
+	if session.nuclear() != null:
+		NuclearView.draw_rays(self, _over, session.nuclear(), _anim)
 	_draw_stick()
 
 
@@ -502,7 +519,7 @@ func _draw() -> void:
 	for i in w.ponds.size():
 		WaveView.draw_pond(self, i, w.ponds[i])
 	if wave != null:
-		_draw_oscillators(wave)
+		WaveView.draw_oscillators(self, wave)
 		WaveView.draw_ropes(self, wave)
 	if session.optics() != null:
 		LightView.draw_world(self, session.optics(), _anim)
@@ -510,6 +527,10 @@ func _draw() -> void:
 		MomentumView.draw_world(self, session.momentum(), _anim)
 	if session.thermo() != null:
 		ThermoView.draw_world(self, session.thermo(), _anim)
+	if session.em() != null:
+		EMView.draw_world(self, session.em(), _anim)
+	if session.nuclear() != null:
+		NuclearView.draw_world(self, session.nuclear(), _anim)
 	_draw_trail()
 	if _bob_visible:
 		_draw_bob()
@@ -954,35 +975,6 @@ func _label(pos: Vector2, text: String, color: Color) -> void:
 func _tag(center: Vector2, text: String, color: Color) -> void:
 	draw_circle(center, 10.0, Color(Palette.WORLD, 0.85))
 	draw_string(UiKit.font(700), center + Vector2(-5, 6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, color)
-
-
-# ── Oscillations (chapter 5) ────────────────────────────────────────────
-
-func _draw_oscillators(wave: WaveModule) -> void:
-	var ci: CanvasItem = self
-	for i in wave.gates.size():
-		WaveView.draw_gate(self, wave, i)
-	for i in wave.clocks.size():
-		var c: Dictionary = wave.clocks[i]
-		var ang := wave.clock_angle(i)
-		var pv := to_screen(c.pivot)
-		var end := to_screen(c.pivot + Vector2(sin(ang), -cos(ang)) * c.length)
-		UiKit.draw_rod(ci, pv, end, Color(Palette.FIELD, 0.55), 2.0)
-		UiKit.draw_glow(ci, end, 26.0 + 30.0 * _clock_flash, Color(Palette.FIELD, 0.25 + 0.4 * _clock_flash))
-		draw_circle(end, 7.0, Palette.FIELD)
-		_label(pv + Vector2(-20, -12), "clock", Color(Palette.FIELD, 0.8))
-	var r := _bob_radius() * 1.45
-	for i in wave.cups.size():
-		var cup: Dictionary = wave.cups[i]
-		var p := to_screen(cup.pos)
-		var col := Color(Palette.BOB_GLOW, 0.85 if i == wave.bob_cup else 0.35)
-		if i == wave.bob_cup and _cup_flash > 0.0:
-			UiKit.draw_glow(ci, p, r * (2.0 + 1.5 * _cup_flash), Color(Palette.BOB_GLOW, 0.45 * _cup_flash))
-		if cup.type != "pendulum":
-			var base := to_screen(cup.base)
-			UiKit.draw_spring(ci, base, p - (p - base).normalized() * r, r * 0.9, Color(Palette.TEXT_DIM, 0.8))
-		var up := Vector2(cup.opening.x, -cup.opening.y)
-		UiKit.draw_cup(ci, p + up * -r * 0.25, r, up, col)
 
 
 # ── Waves (chapter 6) ───────────────────────────────────────────────────

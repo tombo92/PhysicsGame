@@ -507,6 +507,89 @@ def track_ch9_thermo():
                   delay={"time": beat * 0.5, "feedback": 0.35, "insts": {"kalimba"}})
 
 
+def track_ch_charge():
+    """Opposites Attract: a crackly little electro loop. A plucked arpeggio that
+    jumps between a high and a low voice every note (plus, minus, plus, minus),
+    a bell that pings when they meet in the middle, a ticking hat like static
+    and a bass that only plays roots. 112 bpm, E minor."""
+    bpm = 112
+    beat = 60.0 / bpm
+    bars = 16
+    prog = [chord("E3 G3 B3"), chord("C3 E3 G3"), chord("D3 F#3 A3"), chord("B2 D#3 F#3")]
+    ev = []
+    for bar in range(bars):
+        ch = prog[(bar // 2) % 4]
+        b0 = bar * 4
+        ev.append((b0 * beat, 1.8 * beat, ch[0] - 12, "bass", 0.5))
+        ev.append(((b0 + 2.5) * beat, 1.2 * beat, ch[0] - 12, "bass", 0.35))
+        for k in range(8):
+            hi = k % 2 == 0
+            m = ch[k // 2 % 3] + (24 if hi else 12)
+            ev.append(((b0 + k * 0.5) * beat, 0.4 * beat, m, "pluck", 0.16 if hi else 0.12))
+            ev.append(((b0 + k * 0.5) * beat, 0.05, 0, "hat", 0.08 + (0.06 if k % 4 == 2 else 0.0)))
+        if bar % 2 == 1:
+            ev.append(((b0 + 3) * beat, 1.0 * beat, ch[1] + 24, "bell", 0.18))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.12))
+    return render(ev, bars * 4 * beat, {"pluck": 0.5, "bell": 0.6, "pad": 0.9, "bass": 0.1}, 2.4,
+                  delay={"time": beat * 0.75, "feedback": 0.3, "insts": {"pluck", "bell"}})
+
+
+def track_ch_magnet():
+    """Round and Round: an arpeggio that goes round a circle of six notes and never
+    stops, over a slow pad; every fourth bar the circle turns the other way (flip
+    the field, flip the turn). A soft brush keeps time. 100 bpm, A dorian."""
+    bpm = 100
+    beat = 60.0 / bpm
+    bars = 16
+    prog = [chord("A2 E3 C4"), chord("G2 D3 B3"), chord("F2 C3 A3"), chord("G2 D3 B3")]
+    ev = []
+    for bar in range(bars):
+        ch = prog[bar % 4]
+        b0 = bar * 4
+        circle = [ch[0] + 24, ch[1] + 12, ch[2] + 12, ch[0] + 24 + 7, ch[2] + 12 + 2, ch[1] + 24]
+        if bar % 8 >= 4:
+            circle = circle[::-1]
+        for k in range(12):
+            ev.append(((b0 + k / 3.0) * beat, 0.5 * beat, circle[(bar * 12 + k) % 6], "vibes", 0.16))
+        ev.append((b0 * beat, 3.9 * beat, ch[0] - 12, "bass", 0.45))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.18))
+        for k in (1, 3):
+            ev.append(((b0 + k) * beat, 0.2, 0, "brush", 0.18))
+    return render(ev, bars * 4 * beat, {"vibes": 0.5, "pad": 0.9, "bass": 0.1, "brush": 0.3}, 2.6,
+                  delay={"time": beat * 2.0 / 3.0, "feedback": 0.35, "insts": {"vibes"}})
+
+
+def track_ch_nuclear():
+    """Falling Apart: a calm, slightly eerie loop. A low pad, a heartbeat bass, and
+    Geiger-like ticks whose pattern is fixed but sounds random; a bell motif that
+    halves every two bars (8 notes, 4, 2, 1), then starts again. 90 bpm, D minor."""
+    bpm = 90
+    beat = 60.0 / bpm
+    bars = 16
+    prog = [chord("D3 F3 A3"), chord("A#2 D3 F3"), chord("C3 E3 G3"), chord("A2 C#3 E3")]
+    rng = np.random.default_rng(7)
+    ticks = sorted(rng.uniform(0, 4, size=9))
+    motif = [midi(n) for n in ["D5", "F5", "A5", "C6", "A5", "F5", "E5", "D5"]]
+    ev = []
+    for bar in range(bars):
+        ch = prog[(bar // 2) % 4]
+        b0 = bar * 4
+        ev.append((b0 * beat, 0.6 * beat, ch[0] - 12, "bass", 0.45))
+        ev.append(((b0 + 0.5) * beat, 0.6 * beat, ch[0] - 12, "bass", 0.3))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.2))
+        for k, x in enumerate(ticks):
+            ev.append(((b0 + x) * beat, 0.03, 0, "hat", 0.06 + 0.05 * (k % 3 == 0)))
+        if bar % 2 == 0:
+            n = 8 >> ((bar // 2) % 4)
+            for k in range(n):
+                ev.append(((b0 + k * 8.0 / 8) * beat, 0.8 * beat, motif[k], "bell", 0.16))
+    return render(ev, bars * 4 * beat, {"bell": 0.7, "pad": 0.9, "bass": 0.1}, 3.0,
+                  delay={"time": beat * 0.75, "feedback": 0.4, "insts": {"bell"}})
+
+
 TRACKS = {
     "ch1_line": track_ch1_line,
     "ch2_up": track_ch2_up,
@@ -517,6 +600,9 @@ TRACKS = {
     "ch7_light": track_ch7_light,
     "ch8_momentum": track_ch8_momentum,
     "ch9_thermo": track_ch9_thermo,
+    "ch_charge": track_ch_charge,
+    "ch_magnet": track_ch_magnet,
+    "ch_nuclear": track_ch_nuclear,
 }
 
 

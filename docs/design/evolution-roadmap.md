@@ -13,6 +13,15 @@
 
 ## TL;DR — what comes next
 
+**Update 2026-12-17 (Tom):** electricity, magnetism and radioactivity come
+directly after chapter 4. Built: ch5 "Opposites Attract" (charge, em_01-04,
+→ Charged Bob), ch6 "Round and Round" (magnetism and induction, mag_01-04,
+mag_04 uses the new flip-charge ability), ch7 "Falling Apart"
+(radioactivity, rad_01-02). The chapters below move back by three (the
+oscillations chapter is now ch8, heat ch12); their ids (ch5_osc, ...) stay
+so saves and music files keep working. A 3D chapter after magnetism is
+planned in `3d-entry.md`. Bob's abilities: `abilities.md`.
+
 Tom decided (2026-12-16) to follow the spec ladder, oscillations before
 waves:
 

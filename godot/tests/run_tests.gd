@@ -14,6 +14,8 @@ const SUITES := [
 	"res://tests/test_optics.gd",
 	"res://tests/test_momentum.gd",
 	"res://tests/test_thermo.gd",
+	"res://tests/test_em.gd",
+	"res://tests/test_nuclear.gd",
 	"res://tests/test_progress.gd",
 	"res://tests/test_input.gd",
 	"res://tests/test_chapters.gd",

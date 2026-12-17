@@ -19,6 +19,12 @@ var fuel_left := INF
 var elapsed := 0.0
 ## Whether Bob has been pushed at all this attempt (used for hints).
 var has_pushed := false
+## Abilities Bob may fire here. Starts as everything the level allows (the
+## tests and the stored solutions); the level screen narrows it to the ones
+## the player has unlocked.
+var abilities := PackedStringArray()
+## Counts uses, for the view and the sound.
+var ability_serial := 0
 
 var _push := Vector2.ZERO
 var _accumulator := 0.0
@@ -26,6 +32,7 @@ var _accumulator := 0.0
 
 func _init(p_level: LevelData) -> void:
 	level = p_level
+	abilities = level.abilities.duplicate()
 	reset()
 
 
@@ -45,6 +52,12 @@ func reset() -> void:
 	var heat := thermo()
 	if heat != null:
 		heat.setup(level.world_def, kernel.world, bob)
+	var charge := em()
+	if charge != null:
+		charge.setup(level.world_def, kernel.world, bob)
+	var nuc := nuclear()
+	if nuc != null:
+		nuc.setup(level.world_def, kernel.world, bob)
 	state = State.PLAYING
 	fail_reason = ""
 	fuel_left = level.fuel if level.has_limited_fuel() else INF
@@ -74,6 +87,16 @@ func momentum() -> MomentumModule:
 ## The heat layer (chapter 9), or null in levels without one.
 func thermo() -> ThermoModule:
 	return kernel.rules.get_module("thermo") as ThermoModule
+
+
+## The electricity and magnetism layer (chapters 5 and 6), or null.
+func em() -> EMModule:
+	return kernel.rules.get_module("em") as EMModule
+
+
+## The radioactivity layer (chapter 7), or null.
+func nuclear() -> NuclearModule:
+	return kernel.rules.get_module("nuclear") as NuclearModule
 
 
 ## Bob carries pebbles: the stick throws them instead of pushing.
@@ -111,6 +134,47 @@ func current_push() -> Vector2:
 	return _push if fuel_left > 0.0 or in_lamp() else Vector2.ZERO
 
 
+## The ability the button fires, or "".
+func active_ability() -> String:
+	return abilities[0] if not abilities.is_empty() else ""
+
+
+## Fire the active ability. Returns whether it did anything.
+func use_ability() -> bool:
+	if state != State.PLAYING:
+		return false
+	var done := false
+	match active_ability():
+		"brake":
+			done = _brake()
+		"flip":
+			var charge := em()
+			if charge != null and charge.bob_charge != 0:
+				charge.bob_charge = -charge.bob_charge
+				charge.charge_serial += 1
+				done = true
+	if done:
+		ability_serial += 1
+	return done
+
+
+## Stop Bob. Taking away speed v costs v / push_force seconds of juice,
+## exactly what pushing against him would cost; with too little juice he
+## only slows down.
+func _brake() -> bool:
+	var v := bob.velocity.length()
+	if v < 1e-3 or in_lamp():
+		return false
+	var dv := v
+	if level.has_limited_fuel():
+		dv = minf(v, fuel_left * level.push_force)
+		if dv <= 1e-6:
+			return false
+		fuel_left = maxf(0.0, fuel_left - dv / level.push_force)
+	bob.velocity -= bob.velocity / v * dv
+	return true
+
+
 func fuel_fraction() -> float:
 	if throws_pebbles():
 		return float(momentum().pebbles_left) / momentum().pebbles_total
@@ -135,6 +199,8 @@ func advance(delta: float) -> int:
 ## `coast_seconds` until the level ends. Returns the final state.
 func run_solution(segments: Array, coast_seconds := 60.0) -> State:
 	for seg in segments:
+		if seg.has("ability"):
+			use_ability()
 		var p: Array = seg.get("push", [0, 0])
 		set_push(Vector2(float(p[0]), float(p[1])))
 		var n := int(round(float(seg.get("duration", 0.0)) / DT))
@@ -171,7 +237,8 @@ func _step() -> void:
 
 func _evaluate() -> void:
 	var w := kernel.world
-	if w.in_hazard(bob.position):
+	var nuc := nuclear()
+	if w.in_hazard(bob.position) or (nuc != null and nuc.hit):
 		_lose("hazard")
 		return
 	if w.goal.has_point(bob.position):

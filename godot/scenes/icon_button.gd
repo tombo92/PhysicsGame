@@ -53,6 +53,16 @@ func _draw() -> void:
 		"next":
 			draw_polyline(PackedVector2Array([c + Vector2(-s * 0.35, -s), c + Vector2(s * 0.55, 0),
 					c + Vector2(-s * 0.35, s)]), col, w, true)
+		"ability_brake":
+			# Two bars: stop.
+			draw_rect(Rect2(c + Vector2(-s * 0.75, -s * 0.8), Vector2(s * 0.5, s * 1.6)), col)
+			draw_rect(Rect2(c + Vector2(s * 0.25, -s * 0.8), Vector2(s * 0.5, s * 1.6)), col)
+		"ability_flip":
+			# Plus and minus swapping round a circle.
+			draw_arc(c, s, PI * 0.1, PI * 0.9, 12, col, w, true)
+			draw_arc(c, s, PI * 1.1, PI * 1.9, 12, col, w, true)
+			draw_line(c + Vector2(-s * 0.45, 0), c + Vector2(s * 0.45, 0), col, w)
+			draw_line(c + Vector2(0, -s * 0.45), c + Vector2(0, s * 0.45), col, w)
 		"restart":
 			draw_arc(c, s, -PI * 0.35, PI * 1.35, 24, col, w, true)
 			var tip := c + Vector2(cos(-PI * 0.35), sin(-PI * 0.35)) * s

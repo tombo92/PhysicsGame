@@ -101,6 +101,7 @@ func _register_actions() -> void:
 	_add_action("reset_level", [KEY_R], [JOY_BUTTON_Y], [])
 	_add_action("back_to_menu", [KEY_ESCAPE], [JOY_BUTTON_BACK], [])
 	_add_action("confirm", [KEY_ENTER, KEY_SPACE], [JOY_BUTTON_A], [])
+	_add_action("ability", [KEY_E, KEY_SHIFT], [JOY_BUTTON_X], [])
 
 
 func _add_action(action: String, keys: Array, buttons: Array, axes: Array) -> void:

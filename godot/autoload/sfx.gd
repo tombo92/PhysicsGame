@@ -75,6 +75,17 @@ func _ready() -> void:
 	_streams["fizz"] = _make(0.6, func(t: float) -> float:
 		var crack := randf_range(-1.0, 1.0) * (1.0 if randf() < 0.08 else 0.25) * exp(-t * 10.0)
 		return crack * 0.5 + sin(TAU * lerpf(900.0, 300.0, t / 0.6) * t) * 0.08 * exp(-t * 5.0))
+	# Chapters 5-7: a static zap (charge), a wire hum (loop lights up), a
+	# Geiger click and a crumbling rumble.
+	_streams["zap"] = _make(0.25, func(t: float) -> float:
+		return randf_range(-1.0, 1.0) * exp(-t * 18.0) * 0.5 + sin(TAU * 1800.0 * t) * exp(-t * 30.0) * 0.2)
+	_streams["hum"] = _make(0.7, func(t: float) -> float:
+		var env := minf(t / 0.05, 1.0) * exp(-t * 3.0)
+		return (sin(TAU * 100.0 * t) + 0.5 * sin(TAU * 200.0 * t) + 0.25 * sin(TAU * 300.0 * t)) * env * 0.3)
+	_streams["geiger"] = _make(0.03, func(t: float) -> float:
+		return randf_range(-1.0, 1.0) * exp(-t * 250.0) * 0.6)
+	_streams["rumble"] = _make(0.8, func(t: float) -> float:
+		return randf_range(-1.0, 1.0) * exp(-t * 4.0) * 0.4 * (0.6 + 0.4 * sin(TAU * 30.0 * t)))
 	# Bounce pad: a springy "boing" that bends up and wobbles.
 	_streams["boing"] = _make(0.45, func(t: float) -> float:
 		var f := 180.0 + 260.0 * (1.0 - exp(-t * 14.0)) + 25.0 * sin(TAU * 11.0 * t) * exp(-t * 6.0)

@@ -76,8 +76,12 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
     chapter = next((c for c in chaps if target in c.get("levels", [])), {})
     opens_chapter = bool(chapter) and chapter["levels"][0] == target
     seen = [c["id"] for c in chaps if not (opens_chapter and c["id"] == chapter["id"])]
-    # Concepts don't gate levels, only the order does, so the earlier ids are enough.
-    progress = {"completed": ids[:i], "physics_known": [], "math_known": []}
+    # Concepts don't gate levels, only the order does; but abilities unlock
+    # with concepts, so Bob knows what the earlier levels taught.
+    known: list[str] = []
+    for _, lvl in levels[:i]:
+        known += [c for c in lvl.get("physics_unlock", []) if c not in known]
+    progress = {"completed": ids[:i], "physics_known": known, "math_known": []}
     settings = {"sound_on": True, "music_on": True, "seen_intros": seen}
 
     context = browser.new_context(viewport=VIEWPORT, device_scale_factor=1, is_mobile=True,
@@ -116,6 +120,8 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
     shot, t0 = 0, time.monotonic()
     ax, ay = STICK_ANCHOR
     for seg in level.get("solution", []):
+        if seg.get("ability"):
+            page.keyboard.press("e")   # the ability button's key
         px, py = seg["push"]
         if px or py:
             page.mouse.move(ax, ay)
