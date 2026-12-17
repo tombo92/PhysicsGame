@@ -17,10 +17,10 @@ extends RefCounted
 enum View { FRONT, FLOOR }
 
 const DT := 1.0 / 60.0
-## Walking circle on the floor (the body is a little wider than his feet).
-const RADIUS := 0.5
+## Walking circle on the floor: the size of the big head, so it never clips a wall.
+const RADIUS := 0.8
 ## Head top above his feet, for the ring check and the camera.
-const HEIGHT := 2.3
+const HEIGHT := 2.4
 const WALK_SPEED := 4.5
 const WALK_ACCEL := 40.0
 const GRAVITY := -22.0
