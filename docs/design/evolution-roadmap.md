@@ -213,7 +213,12 @@ there is room for them.
 - **Engine needs:** `OpticsModule` (GDScript): ray casting against segments and polygons, reflection/refraction, ≤ 16 bounces per beam per frame. Colour: a `world_colour` value in progress, a `canvas_item` shader on the backdrop blending from the ink palette to the coloured one (core Godot, no rebuild), and a saturation knob in `Palette`. Sockets are a new input mode in `LevelSession`, not a new control.
 - **Risks:** aiming precision on phones (snap + detents above); colour must not weaken goal/danger readability.
 
-### Chapter 8 — "Bob Isn't Alone" (momentum and collisions) → Social Bob
+### Chapter 8 — "Bob Isn't Alone" (momentum and collisions) → Social Bob → built
+
+Built in `godot/levels/mom_01`–`mom_06` with `MomentumModule` (top-down
+air table, no gravity, except mom_01 on a line). mom_07 Rendezvous is left
+for later: an orbit meeting needs a second steerable Bob. Plates under
+pucks open doors, so every level ends with Bob reaching the flag himself.
 
 **Core mechanic.** Other bodies (pucks, rocks, a sleepy "Rob") that Bob can
 hit. Momentum transfers; Bob can also throw mass to push himself (rocket).
@@ -388,7 +393,7 @@ Effort in Claude threads (one thread ≈ the size of the ch3+ch4 thread:
 | 3 | **Ch5 Bob Wobbles** (oscillations) + wave module + cups — done | M | High: next trunk step | timing windows on laggy phones |
 | 4 | **Ch6 Making Waves** + Wave Bob form — done; next **Ch7 Bob Sees the Light** + OpticsModule + sockets + colour | M + M–L | Very high | rope support feel; aiming on touch |
 | 5 | Stars (hidden until a chapter is done) + notebook/concept map | S–M | High retention for low cost | fair par values (use solver) |
-| 6 | Ch8 Bob Isn't Alone (multi-body) | M | Medium-high; unlocks thermo | collision determinism |
+| 6 | Ch8 Bob Isn't Alone (multi-body) — done | M | Medium-high; unlocks thermo | collision determinism |
 | 7 | Lab with URL sharing | M | High (replayability, zero server cost) | placing objects on a phone |
 | 8 | Ch10 rotation → Ch11 3D (engine=3d) | L | High wow, high cost | 3D readability, second engine in CI, reload |
 | 9 | Ch9 thermo | M | Medium | GDScript particle performance on phones |

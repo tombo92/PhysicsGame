@@ -67,3 +67,19 @@ static func draw_pond(v: WorldView, i: int, pond: Dictionary) -> void:
 		var p := v.to_screen(src) + Vector2(0, sin(wt) * 3.0)
 		UiKit.draw_glow(v, p, 22.0, Color(Palette.FIELD, 0.35))
 		v.draw_circle(p, 7.0, Palette.FIELD)
+
+
+## A timed gate (chapter 5): open, or closed with a light that fills up
+## as its next opening gets close.
+static func draw_gate(v: WorldView, wave: WaveModule, i: int) -> void:
+	var g: Dictionary = wave.gates[i]
+	var rr := v.rect_to_screen(g.rect)
+	if wave.gate_open(i):
+		v.draw_rect(rr, Color(Palette.GOAL, 0.08))
+		v.draw_rect(rr, Color(Palette.GOAL, 0.5), false, 2.0)
+		return
+	v._wall_box.draw(v.get_canvas_item(), rr)
+	var k := 1.0 - wave.gate_wait(i) / float(g.period)
+	var bar := Rect2(rr.position + Vector2(rr.size.x * 0.25, rr.size.y * (1.0 - k)),
+		Vector2(rr.size.x * 0.5, rr.size.y * k))
+	v.draw_rect(bar, Color(Palette.FIELD, 0.25 + 0.35 * k))

@@ -26,6 +26,12 @@
       ["refraction", "total_internal_reflection"],
       ["refraction", "dispersion"],
       ["dispersion", "colour"],
+      ["force", "momentum"],
+      ["momentum", "mass"],
+      ["momentum", "conservation"],
+      ["conservation", "recoil"],
+      ["momentum", "inelastic_collisions"],
+      ["momentum", "glancing_collisions"],
       ["waves", "quantum"]
     ]
   },
@@ -56,6 +62,8 @@
       "blurb": "Occasionally wobbles. On purpose." },
     { "id": "luminous_bob", "name": "Luminous Bob", "requires": ["light", "dispersion"],
       "blurb": "A light source. Has opinions about colours now." },
+    { "id": "social_bob", "name": "Social Bob", "requires": ["momentum", "conservation"],
+      "blurb": "Has met Rob. Says 'we' now. Rob has not said anything." },
     { "id": "quantum_bob", "name": "Quantum Bob", "requires": ["quantum"],
       "blurb": "Is probably here. Possibly also over there." },
     { "id": "theoretical_bob", "name": "Theoretical Bob", "requires": ["symmetry"],

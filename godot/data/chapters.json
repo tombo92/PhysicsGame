@@ -243,6 +243,42 @@
           "text": "Then a triangle of glass splits his light into… colours? Bob did not know he contained colours."
         }
       ]
+    },
+    {
+      "id": "ch8_momentum",
+      "domain": "momentum",
+      "kicker": "Chapter 8 · Momentum",
+      "title": "Bob Isn't Alone",
+      "levels": [
+        "mom_01",
+        "mom_02",
+        "mom_03",
+        "mom_04",
+        "mom_05",
+        "mom_06"
+      ],
+      "intro": [
+        {
+          "scene": "rob",
+          "text": "Bob has been alone in every level so far. Then, one morning, there is Rob. Rob is a puck. Rob is asleep."
+        },
+        {
+          "scene": "tap",
+          "text": "Bob bumps into Rob. Bob stops dead, and Rob slides off at exactly Bob's old speed. Nothing went missing. It just moved over."
+        },
+        {
+          "scene": "rock",
+          "text": "A rock four times his weight barely notices him. Bob bounces off it, insulted."
+        },
+        {
+          "scene": "cradle",
+          "text": "Bump a whole row, and the bump runs straight through everyone in the middle. Only the last one leaves."
+        },
+        {
+          "scene": "we",
+          "text": "Whatever moves keeps moving, until it hands its motion to someone else. Bob looks at Rob. “We,” says Bob."
+        }
+      ]
     }
   ]
 }

@@ -120,6 +120,7 @@ func _ready() -> void:
 	_view.lamp_woke.connect(func(i: int):
 		Sfx.play("chime", [1.0, 1.26, 1.5, 2.0][i % 4])
 		Sfx.haptic(20))
+	_view.momentum_event.connect(_on_momentum)
 	_view.boinged.connect(func(strength: float):
 		Sfx.play("boing", lerpf(0.9, 1.15, strength))
 		Sfx.haptic(int(10 + 10 * strength)))
@@ -202,7 +203,7 @@ func _play_running_sounds() -> void:
 	if session.state != LevelSession.State.PLAYING:
 		Sfx.stop_push()
 		return
-	Sfx.set_push(session.current_push().length())
+	Sfx.set_push(0.0 if session.throws_pebbles() else session.current_push().length())
 	var has_fuel := session.fuel_left > 0.0
 	if _had_fuel and not has_fuel:
 		_on_out_of_juice()
@@ -319,10 +320,29 @@ func _show_stranded(stuck := true) -> void:
 	_stranded.modulate.a = 0.0
 	create_tween().tween_property(_stranded, "modulate:a", 1.0, 0.25)
 	Sfx.play("blip", 0.8)
-	_speech.text = "Bob is out of juice and going nowhere. Tap Retry." if stuck \
-		else "Bob is out of juice. If this is going nowhere, tap Retry."
+	var what := "pebbles" if session.throws_pebbles() else "juice"
+	_speech.text = "Bob is out of %s and going nowhere. Tap Retry." % what if stuck \
+		else "Bob is out of %s. If this is going nowhere, tap Retry." % what
 	_speech_more.visible = false
 	_pop_bubble()
+
+
+## Chapter 8: pool-ball clacks pitched by mass (heavy = low), a soft
+## thud when Bob gets stuck, a flick per pebble, a clunk for a plate.
+func _on_momentum(kind: String, value: float) -> void:
+	match kind:
+		"clack":
+			Sfx.play("clack", clampf(1.25 / sqrt(maxf(value, 0.1)), 0.5, 1.6))
+			Sfx.haptic(int(10 + 4 * value))
+		"stick":
+			Sfx.play("squelch")
+			Sfx.haptic(25)
+		"throw":
+			Sfx.play("toss", randf_range(0.95, 1.1))
+			Sfx.haptic(8)
+		"press":
+			Sfx.play("clunk")
+			Sfx.haptic(30)
 
 
 ## The clock pendulum ticks low, Bob's own swing ticks high: when they
@@ -440,7 +460,7 @@ func _update_hud() -> void:
 	_fuel_fill.bg_color = Palette.HAZARD if low else Palette.ACCELERATION
 	_fuel_fill.shadow_color = Color(_fuel_fill.bg_color, 0.45)
 	_fuel_bar.modulate.a = 0.55 + 0.45 * absf(sin(_clock * TAU * 2.0)) if low and f > 0.0 else 1.0
-	_fuel_label.text = "empty" if f <= 0.0 else "juice"
+	_fuel_label.text = "empty" if f <= 0.0 else ("pebbles" if session.throws_pebbles() else "juice")
 	_fuel_label.add_theme_color_override("font_color", Palette.HAZARD if low else Palette.TEXT_DIM)
 	_fuel_shake = maxf(0.0, _fuel_shake - get_process_delta_time())
 	_fuel_box.pivot_offset = _fuel_box.size * 0.5
@@ -804,7 +824,9 @@ func _build_briefing() -> void:
 	chips.add_theme_constant_override("v_separation", 8)
 	col.add_child(chips)
 	_brief_chip(chips, "Push: " + BobInput.push_hint(), Palette.TEXT_DIM)
-	if level.has_limited_fuel():
+	if session.throws_pebbles():
+		_brief_chip(chips, "No juice: %d pebbles to throw" % session.momentum().pebbles_total, Palette.ACCELERATION)
+	elif level.has_limited_fuel():
 		_brief_chip(chips, "Juice: %s s of pushing" % _num(level.fuel), Palette.ACCELERATION)
 	if level.time_limit > 0.0:
 		_brief_chip(chips, "Clock: %s s" % _num(level.time_limit), Palette.HAZARD)

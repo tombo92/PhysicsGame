@@ -39,9 +39,14 @@ func reset() -> void:
 	var light := optics()
 	if light != null:
 		light.setup(level.world_def, kernel.world, bob)
+	var mom := momentum()
+	if mom != null:
+		mom.setup(level.world_def, kernel, bob)
 	state = State.PLAYING
 	fail_reason = ""
 	fuel_left = level.fuel if level.has_limited_fuel() else INF
+	if mom != null and mom.throws_pebbles():
+		fuel_left = mom.pebbles_left
 	elapsed = 0.0
 	has_pushed = false
 	_push = Vector2.ZERO
@@ -56,6 +61,17 @@ func waves() -> WaveModule:
 ## The light layer, or null in levels without one.
 func optics() -> OpticsModule:
 	return kernel.rules.get_module("optics") as OpticsModule
+
+
+## The collisions layer (chapter 8), or null in levels without one.
+func momentum() -> MomentumModule:
+	return kernel.rules.get_module("momentum") as MomentumModule
+
+
+## Bob carries pebbles: the stick throws them instead of pushing.
+func throws_pebbles() -> bool:
+	var mom := momentum()
+	return mom != null and mom.throws_pebbles()
 
 
 ## Bob sits in a lamp: the stick aims the beam and costs no juice.
@@ -79,6 +95,8 @@ func current_push() -> Vector2:
 
 
 func fuel_fraction() -> float:
+	if throws_pebbles():
+		return float(momentum().pebbles_left) / momentum().pebbles_total
 	if not level.has_limited_fuel() or level.fuel <= 0.0:
 		return 1.0
 	return clampf(fuel_left / level.fuel, 0.0, 1.0)
@@ -119,11 +137,17 @@ func run_solution(segments: Array, coast_seconds := 60.0) -> State:
 func _step() -> void:
 	var push := current_push()
 	bob.thrust = push * level.push_force
+	var mom := momentum()
+	if mom != null and mom.throws_pebbles():
+		bob.thrust = Vector2.ZERO
+		mom.stick = push
+	elif push != Vector2.ZERO and level.has_limited_fuel() and not in_lamp():
+		fuel_left = maxf(0.0, fuel_left - push.length() * DT)
 	if push != Vector2.ZERO:
 		has_pushed = true
-		if level.has_limited_fuel() and not in_lamp():
-			fuel_left = maxf(0.0, fuel_left - push.length() * DT)
 	kernel.step(DT)
+	if mom != null and mom.throws_pebbles():
+		fuel_left = mom.pebbles_left
 	elapsed += DT
 	_evaluate()
 

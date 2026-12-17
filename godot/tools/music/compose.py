@@ -141,7 +141,24 @@ def clap(_f: float, _dur: float, vel: float) -> np.ndarray:
     return noise * (bursts * 0.5 + np.exp(-t * 18) * 0.5) * vel * 0.5
 
 
-INSTRUMENTS = {"kalimba": kalimba, "pluck": pluck, "bell": bell, "pad": pad, "bass": bass,
+def vibes(f: float, dur: float, vel: float) -> np.ndarray:
+    """Vibraphone: a soft bar tone with a slow tremolo."""
+    n = int((dur + 1.2) * RATE)
+    t = np.arange(n) / RATE
+    tone = np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * f * 4.0 * t) * np.exp(-t * 8)
+    trem = 1.0 - 0.25 * (0.5 + 0.5 * np.sin(2 * np.pi * 5.5 * t))
+    return tone * trem * _env(n, 0.004, 0.9) * vel
+
+
+def brush(_f: float, _dur: float, vel: float) -> np.ndarray:
+    """A brush swept on a snare: noise that swells in and fades."""
+    n = int(0.22 * RATE)
+    t = np.arange(n) / RATE
+    noise = np.convolve(_noise(n, 13), np.ones(3) / 3, mode="same")
+    return noise * np.clip(t / 0.03, 0, 1) * np.exp(-t * 16) * vel * 0.5
+
+
+INSTRUMENTS = {"vibes": vibes, "brush": brush, "kalimba": kalimba, "pluck": pluck, "bell": bell, "pad": pad, "bass": bass,
                "boing": boing_bass, "kick": kick, "hat": hat, "shaker": shaker, "clap": clap}
 
 
@@ -419,6 +436,49 @@ def track_ch7_light():
                   delay={"time": beat * 0.75, "feedback": 0.45, "insts": {"bell", "kalimba"}})
 
 
+def track_ch8_momentum():
+    """Bob Isn't Alone: a lazy jazz trio for Bob and Rob. Walking bass, a swung ride,
+    a soft brush on two and four, comping chords on the offbeats and a vibraphone
+    line that bumps into itself (notes hand over to the next voice, like momentum).
+    ii-V-I-VI in F, 96 bpm, swung eighths."""
+    bpm = 96
+    beat = 60.0 / bpm
+    swing = 0.62  # the second eighth comes late: swung
+    prog = [("G2", chord("F3 A#3 D4")), ("C3", chord("E3 A#3 D4")), ("F2", chord("E3 A3 C4")), ("D3", chord("F#3 C4 E4")),
+            ("G2", chord("F3 A#3 D4")), ("C3", chord("E3 A#3 D4")), ("F2", chord("E3 A3 C4")), ("F2", chord("E3 A3 D4"))]
+    # Walking bass: root, a step, the fifth-ish, a lead-in a half step from the next root.
+    walks = [[0, 2, 3, 5], [0, 4, 7, 6], [0, 2, 4, 7], [0, 3, 6, 8],
+             [0, 2, 3, 5], [0, 4, 7, 6], [0, 4, 7, 9], [0, 7, 4, 1]]
+    ev = []
+    bars = 16
+    for bar in range(bars):
+        root_name, ch = prog[bar % 8]
+        root = midi(root_name)
+        b0 = bar * 4
+        for k, step in enumerate(walks[bar % 8]):
+            ev.append(((b0 + k) * beat, 0.9 * beat, root + step, "bass", 0.55 - 0.05 * (k % 2)))
+        for k in range(4):
+            ev.append(((b0 + k) * beat, 0.1, 0, "hat", 0.22))
+            ev.append(((b0 + k + swing) * beat, 0.1, 0, "hat", 0.12 if k % 2 else 0.16))
+        for k in (1, 3):
+            ev.append(((b0 + k) * beat, 0.2, 0, "brush", 0.28))
+        # Comping: a short chord on the and-of-two, sometimes on the and-of-four.
+        hits = [1 + swing] + ([3 + swing] if bar % 2 else [])
+        for h in hits:
+            for m in ch:
+                ev.append(((b0 + h) * beat, 0.35 * beat, m + 12, "pluck", 0.09))
+    melody = [(0, "D5", 1), (1, "F5", 0.62), (1.62, "A5", 1.38), (4, "G5", 1), (5, "E5", 1), (6, "C5", 2),
+              (8, "C5", 1), (9, "E5", 0.62), (9.62, "A5", 2.38), (12, "F#5", 1), (13, "A5", 1), (14, "C6", 2),
+              (16, "A#5", 1), (17, "A5", 1), (18, "G5", 2), (20, "E5", 1), (21, "G5", 1), (22, "A#5", 2),
+              (24, "A5", 2), (26, "G5", 1), (27, "E5", 1), (28, "F5", 4)]
+    for rep in range(2):
+        off = rep * 32
+        for b, n, d in melody:
+            ev.append(((off + b) * beat, d * beat, midi(n) - (12 if rep else 0), "vibes", 0.28))
+    return render(ev, bars * 4 * beat, {"vibes": 0.5, "pluck": 0.4, "bass": 0.08, "brush": 0.3}, 2.2,
+                  delay={"time": beat * 0.75, "feedback": 0.25, "insts": {"vibes"}})
+
+
 TRACKS = {
     "ch1_line": track_ch1_line,
     "ch2_up": track_ch2_up,
@@ -427,6 +487,7 @@ TRACKS = {
     "ch5_osc": track_ch5_osc,
     "ch6_waves": track_ch6_waves,
     "ch7_light": track_ch7_light,
+    "ch8_momentum": track_ch8_momentum,
 }
 
 

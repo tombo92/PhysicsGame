@@ -10,13 +10,14 @@ extends RefCounted
 ##   field_interacting_bob  field lines lean in on him from all sides
 ##   wave_bob               wobbles and sends out rings
 ##   luminous_bob           is a light source: slow rays in every colour
+##   social_bob             Rob drifts round him; they bump, and swap who moves
 ##   quantum_bob            is also, faintly, somewhere else
 ##   theoretical_bob        sits on a symmetry axis with his mirror image
 ## At t = 0 every form has Bob at the centre (the web loading screen
 ## hands over there).
 
 const IDS := ["point_bob", "moving_bob", "force_aware_bob", "energy_aware_bob",
-	"field_interacting_bob", "wave_bob", "luminous_bob", "quantum_bob", "theoretical_bob"]
+	"field_interacting_bob", "wave_bob", "luminous_bob", "social_bob", "quantum_bob", "theoretical_bob"]
 
 
 ## The forms that still live on a line are drawn as the fat dot he starts as.
@@ -81,6 +82,37 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 				var col: Color = Palette.SPECTRUM[i % n]
 				c.draw_line(p + dir * r * 1.3, p + dir * len, Color(col, 0.55), 3.0, true)
 			look = Vector2(cos(t * 0.5), 0.2)
+		"social_bob":
+			# Rob slides in and taps Bob: Rob stops, Bob goes. Bob comes back
+			# and taps Rob: Bob stops, Rob goes. The arrow is whoever has it.
+			var u := fmod(t, 4.0) / 4.0
+			var home := r * 1.75
+			var rob_x := home
+			var bob_x := 0.0
+			var dir := 0.0
+			if u < 0.25:
+				rob_x = lerpf(home + r * 2.0, home, u / 0.25)
+				dir = -1.0
+			elif u < 0.5:
+				bob_x = -r * 1.4 * sin(PI * 0.5 * (u - 0.25) / 0.25)
+				dir = -1.0
+			elif u < 0.75:
+				bob_x = -r * 1.4 * cos(PI * 0.5 * (u - 0.5) / 0.25)
+				dir = 1.0
+			else:
+				rob_x = lerpf(home, home + r * 2.0, (u - 0.75) / 0.25)
+				dir = 1.0
+			var rob := center + Vector2(rob_x, 0)
+			p.x += bob_x
+			MomentumView.draw_puck(c, rob, r * 0.75, 1.0, {"face": true}, t)
+			var mover := rob if u < 0.25 or u >= 0.75 else p
+			var gap := r * (0.85 if mover == rob else 1.1)
+			UiKit.draw_arrow(c, mover + Vector2(dir * gap, -r * 1.2), mover + Vector2(dir * (gap + r), -r * 1.2),
+				Color(Palette.VELOCITY, 0.8), 3.0)
+			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
+			look = (rob - p).normalized()
+			if u > 0.25 and u < 0.5:
+				mood = "happy"
 		"quantum_bob":
 			var ghost := p + Vector2(sin(t * 1.7) * r * 2.2, cos(t * 1.3) * r * 0.6)
 			ghost_bob(c, ghost, r * 0.9, 0.3 + 0.12 * sin(t * 9.0))

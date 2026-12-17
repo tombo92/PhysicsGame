@@ -98,6 +98,21 @@ concept `colour`: from then on `Palette.colour` is 1 and the backdrop of
 every screen keeps soft colour clouds. Dev helper: `tools/aim_sweep.gd`
 lists, per lamp and mirror notch, which aims wake which receivers.
 
+
+## Momentum (chapter 8)
+
+`MomentumModule` (`sim/modules/momentum_module.gd`, domain id `momentum`)
+adds pucks as ordinary kernel particles, so mechanics integrates them and
+bounces them off walls; the module only resolves collisions between round
+bodies (impulse along the line of centres, several passes per step so a row
+of touching pucks hands a hit on within one step), sticky catches (Bob and
+the puck share momentum and keep their distance), pressure plates that
+latch under heavy enough pucks, and the doors they open. In a level with
+`bob.pebbles` the session gives Bob no thrust: the module throws a pebble
+opposite the stick every 0.35 s, Bob recoils by m u / M and gets lighter,
+and the juice bar counts pebbles. `MomentumView` (`scenes/momentum_view.gd`)
+draws pucks, plates, doors, momentum arrows (m v) and the dotted cue line
+that shows where a resting Bob will go; `StoryMomentum` draws the intro.
 ## Levels (§11)
 
 Levels are JSON, listed in play order in `levels/index.json`; the format

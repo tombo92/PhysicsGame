@@ -36,6 +36,8 @@ signal seated
 signal aimed
 signal mirror_turned
 signal lamp_woke(index: int)
+## Chapter 8: "clack" (value: the heavier mass), "stick", "throw", "press".
+signal momentum_event(kind: String, value: float)
 
 ## Walls at least this springy are drawn (and sound) as bounce pads.
 const BOUNCY := 0.9
@@ -104,6 +106,8 @@ var _over: Control
 const DARK_SHADER := preload("res://scenes/darkness.gdshader")
 # Ponds: per pond, an image refreshed every frame from precomputed distances.
 var pond_cache: Array[Dictionary] = []
+## Chapter 8 event counters already shown (MomentumView.track).
+var mom_seen := {}
 
 
 func _ready() -> void:
@@ -180,6 +184,8 @@ func clear_trail() -> void:
 			_last_bump = light.bump_serial
 			_last_lit = light.lit_serial
 			_last_lamp_release = light.release_serial
+		if session.momentum() != null:
+			MomentumView.sync(self, session.momentum())
 
 
 # ── Effects the level screen triggers ──────────────────────────────────
@@ -315,6 +321,8 @@ func _track_bob(delta: float) -> void:
 	var light := session.optics()
 	if light != null:
 		riding = LightView.track(self, light, riding)
+	if session.momentum() != null:
+		riding = MomentumView.track(self, session.momentum(), riding)
 	if wave != null and wave.release_serial != _last_release:
 		# Hopping out of a cup is a jump, not a collision.
 		_last_release = wave.release_serial
@@ -489,6 +497,8 @@ func _draw() -> void:
 		WaveView.draw_ropes(self, wave)
 	if session.optics() != null:
 		LightView.draw_world(self, session.optics(), _anim)
+	if session.momentum() != null:
+		MomentumView.draw_world(self, session.momentum(), _anim)
 	_draw_trail()
 	if _bob_visible:
 		_draw_bob()
@@ -879,7 +889,7 @@ func _draw_tank(p: Vector2, r: float) -> void:
 		draw_arc(p, ring, -PI * 0.5, -PI * 0.5 + TAU * f, maxi(6, int(40 * f)), col, 3.0, true)
 	if _juice_toast > 0.0:
 		var k := clampf(_juice_toast / 0.3, 0.0, 1.0)
-		var txt := "out of juice!"
+		var txt := "out of pebbles!" if session.throws_pebbles() else "out of juice!"
 		var font := UiKit.font(700)
 		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var at := p + Vector2(-tw * 0.5, -ring - 14.0 - (1.5 - _juice_toast) * 6.0)
@@ -940,7 +950,7 @@ func _tag(center: Vector2, text: String, color: Color) -> void:
 func _draw_oscillators(wave: WaveModule) -> void:
 	var ci: CanvasItem = self
 	for i in wave.gates.size():
-		_draw_gate(wave, i)
+		WaveView.draw_gate(self, wave, i)
 	for i in wave.clocks.size():
 		var c: Dictionary = wave.clocks[i]
 		var ang := wave.clock_angle(i)
@@ -973,21 +983,6 @@ func _draw_rods(wave: WaveModule) -> void:
 			var pv := to_screen(cup.pivot)
 			var p := to_screen(cup.pos)
 			UiKit.draw_rod(self, pv, p + (pv - p).normalized() * r * 1.1, Color(Palette.TEXT_DIM, 0.9), 3.0)
-
-
-func _draw_gate(wave: WaveModule, i: int) -> void:
-	var g: Dictionary = wave.gates[i]
-	var rr := rect_to_screen(g.rect)
-	if wave.gate_open(i):
-		draw_rect(rr, Color(Palette.GOAL, 0.08))
-		draw_rect(rr, Color(Palette.GOAL, 0.5), false, 2.0)
-		return
-	_wall_box.draw(get_canvas_item(), rr)
-	# A light that fills up as the gate's next opening gets close.
-	var k := 1.0 - wave.gate_wait(i) / float(g.period)
-	var bar := Rect2(rr.position + Vector2(rr.size.x * 0.25, rr.size.y * (1.0 - k)),
-		Vector2(rr.size.x * 0.5, rr.size.y * k))
-	draw_rect(bar, Color(Palette.FIELD, 0.25 + 0.35 * k))
 
 
 # ── Waves (chapter 6) ───────────────────────────────────────────────────

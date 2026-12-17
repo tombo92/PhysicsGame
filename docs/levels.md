@@ -94,7 +94,19 @@ corner.
     "receivers": [{ "position": [19, 8.15], "radius": 0.55, "colour": "red", "glyph": "triangle" }],
     // Open (doors) or solid (bridges) while every receiver in `needs` is awake.
     "doors": [{ "rect": [20, 1, 0.6, 5], "needs": [0] }],
-    "bridges": [{ "rect": [8, 1.6, 6, 0.4], "needs": [0] }]
+    "bridges": [{ "rect": [8, 1.6, 6, 0.4], "needs": [0] }],
+
+    // Chapter 8 (module "momentum"). Round bodies Bob can hit; collisions
+    // conserve momentum. restitution 1 = elastic (default); sticky pucks
+    // catch Bob and move on with him as one body. face: Rob's sleepy face.
+    // A puck of mass >= 2.5 is drawn as a rock. Pucks ignore spikes.
+    "pucks": [{ "position": [11, 6.5], "velocity": [0, 0], "mass": 4, "radius": 0.9,
+      "restitution": 1, "sticky": false, "label": "rock", "face": false }],
+    // Pressure plates latch down when a puck (not Bob) of at least `mass`
+    // slides over them. In a momentum level `doors.needs` lists plates.
+    "plates": [{ "rect": [13, 5.3, 2.4, 2.4], "mass": 3, "label": "heavy" }]
+    // bob.pebbles / bob.pebble_mass: Bob throws pebbles instead of pushing
+    // (set rules.fuel to the pebble count; push_force is unused).
   },
 
   // Proof the level can be won; replayed by tests/test_levels.gd

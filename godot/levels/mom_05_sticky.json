@@ -1,0 +1,97 @@
+{
+  "id": "mom_05",
+  "domain": "momentum",
+  "title": "Sticky",
+  "dimensions": 2,
+  "objectives": [
+    "Bob is far too fast for the flag",
+    "catch the sticky blob on the way"
+  ],
+  "concepts": [
+    "momentum",
+    "inelastic_collisions"
+  ],
+  "math_unlock": [
+    "ratios"
+  ],
+  "physics_unlock": [
+    "inelastic_collisions"
+  ],
+  "modules": [
+    "mechanics",
+    "momentum"
+  ],
+  "story": {
+    "intro": [
+      "Bob is going much too fast, and there is no juice for braking. Only for steering.",
+      "Up ahead floats a sticky blob, three times as heavy as Bob. Whatever touches it stays."
+    ],
+    "hint": "Steer into the blob. Stuck together, you share one speed, and it is a lot slower.",
+    "win": "Bob and the blob moved on together, at a quarter of Bob's speed: the same momentum, four times the mass. Bob would like his old speed back.",
+    "fail_hazard": "Too fast for the spikes. Catch the blob on the way.",
+    "fail_time": "Too slow. Again!"
+  },
+  "rules": {
+    "push_force": 4,
+    "fuel": 0.8
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.6,
+    "bob": {
+      "position": [
+        2,
+        3
+      ],
+      "velocity": [
+        4,
+        0
+      ]
+    },
+    "hazards": [
+      {
+        "rect": [
+          23.4,
+          0,
+          0.6,
+          13
+        ]
+      }
+    ],
+    "pucks": [
+      {
+        "position": [
+          10,
+          6.5
+        ],
+        "mass": 3,
+        "radius": 0.8,
+        "sticky": true,
+        "label": "blob"
+      }
+    ],
+    "goal": {
+      "rect": [
+        16,
+        8.5,
+        4,
+        4
+      ],
+      "max_speed": 1.4
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        0,
+        1
+      ],
+      "duration": 0.5
+    }
+  ]
+}

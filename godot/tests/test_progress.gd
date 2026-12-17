@@ -11,7 +11,7 @@ func _level(unlocks: Array) -> LevelData:
 
 func test_bob_starts_as_a_point() -> void:
 	var g := ConceptGraph.load_default()
-	check(g.evolution.size() == 9, "spec §6 lists eight forms, plus Luminous Bob from the roadmap")
+	check(g.evolution.size() == 10, "spec §6 lists eight forms, plus Luminous and Social Bob from the roadmap")
 	check(g.stage_for(PackedStringArray()).get("id") == "point_bob", "first form")
 
 
@@ -46,6 +46,7 @@ func test_campaign_evolves_bob_chapter_by_chapter() -> void:
 		"ch5_osc": "field_interacting_bob",
 		"ch6_waves": "wave_bob",
 		"ch7_light": "luminous_bob",
+		"ch8_momentum": "social_bob",
 	}
 	for ch in ChapterCatalog.load_default().chapters:
 		for id in ch.get("levels", []):

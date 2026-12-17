@@ -181,6 +181,10 @@ func _validate() -> void:
 	for wall in w.walls:
 		if (wall.rect as Rect2).grow(0.15).has_point(bob_start):
 			errors.append("Bob starts inside a wall")
+	for puck in world_def.get("pucks", []):
+		var reach := float(puck.get("radius", 0.45)) + MomentumModule.BOB_CONTACT
+		if _vec(puck.get("position")).distance_to(bob_start) < reach:
+			errors.append("Bob starts inside a puck")
 	if dimensions == 1 and not is_zero_approx(bob_velocity.y):
 		errors.append("1D levels cannot give Bob a vertical velocity")
 

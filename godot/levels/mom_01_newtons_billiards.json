@@ -1,0 +1,82 @@
+{
+  "id": "mom_01",
+  "domain": "momentum",
+  "title": "Newton's Billiards",
+  "dimensions": 1,
+  "objectives": [
+    "stop on the flag next to Rob",
+    "you only have juice for one push"
+  ],
+  "concepts": [
+    "momentum",
+    "collisions"
+  ],
+  "math_unlock": [
+    "arithmetic"
+  ],
+  "physics_unlock": [
+    "momentum"
+  ],
+  "modules": [
+    "mechanics",
+    "momentum"
+  ],
+  "story": {
+    "intro": [
+      "Bob is not alone. There is Rob. Rob is a grey puck, exactly as heavy as Bob, and fast asleep.",
+      "Bob only has juice for one push and no way to brake. Somehow he has to stop on the flag."
+    ],
+    "hint": "Push once, hard, straight at Rob. Watch who keeps moving.",
+    "win": "Bob stopped dead and Rob shot off with all of Bob's speed. Equal masses, head on: the motion just moves over. Bob calls it momentum.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Bob is still drifting. Push harder, Rob does not mind."
+  },
+  "rules": {
+    "push_force": 4,
+    "fuel": 0.6,
+    "time_limit": 20
+  },
+  "world": {
+    "bounds": [
+      0,
+      -1,
+      24,
+      2
+    ],
+    "bounds_restitution": 0.6,
+    "bob": {
+      "position": [
+        2,
+        0
+      ]
+    },
+    "pucks": [
+      {
+        "position": [
+          16,
+          0
+        ],
+        "label": "Rob",
+        "face": true
+      }
+    ],
+    "goal": {
+      "rect": [
+        14.3,
+        -1,
+        1.7,
+        2
+      ],
+      "max_speed": 0.3
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.6
+    }
+  ]
+}

@@ -47,9 +47,11 @@ const LEVEL_KEYS := {
 		"receivers",
 		"doors",
 		"bridges",
+		"pucks",
+		"plates",
 		"goal",
 	],
-	"bob": ["position", "velocity", "mass", "cup", "socket"],
+	"bob": ["position", "velocity", "mass", "cup", "socket", "pebbles", "pebble_mass"],
 	"walls": ["rect", "restitution"],
 	"hazards": ["rect"],
 	"force_zones": ["rect", "field", "label"],
@@ -82,6 +84,8 @@ const LEVEL_KEYS := {
 	"receivers": ["position", "radius", "colour", "glyph"],
 	"doors": ["rect", "needs"],
 	"bridges": ["rect", "needs"],
+	"pucks": ["position", "velocity", "mass", "radius", "restitution", "sticky", "label", "face"],
+	"plates": ["rect", "mass", "label"],
 	"goal": ["rect", "max_speed"],
 	"solution": ["push", "duration"],
 }
@@ -237,7 +241,7 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 		out.append_array(_unknown(goal, "goal"))
 		out.append_array(_shape(goal, "rect", 4, "goal"))
 	for list in ["walls", "hazards", "force_zones", "wells", "cups", "clocks", "gates", "ropes", "ponds",
-			"sockets", "mirrors", "glass", "receivers", "doors", "bridges"]:
+			"sockets", "mirrors", "glass", "receivers", "doors", "bridges", "pucks", "plates"]:
 		for item: Variant in world.get(list, []):
 			if not item is Dictionary:
 				out.append("%s: every entry must be an object" % list)
@@ -247,7 +251,7 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 			out.append_array(_shape(item, "field", 2, list))
 			out.append_array(_shape(item, "center", 2, list))
 			out.append_array(_shape(item, "pedestal", 4, list))
-			for vec in ["anchor", "base", "axis", "pivot", "position", "facing"]:
+			for vec in ["anchor", "base", "axis", "pivot", "position", "facing", "velocity"]:
 				out.append_array(_shape(item, vec, 2, list))
 	for step: Variant in d.get("solution", []):
 		if not step is Dictionary:

@@ -1,0 +1,126 @@
+{
+  "id": "mom_02",
+  "domain": "momentum",
+  "title": "Heavy Neighbour",
+  "dimensions": 2,
+  "objectives": [
+    "get the rock onto the heavy plate",
+    "the door to the flag opens"
+  ],
+  "concepts": [
+    "momentum",
+    "mass",
+    "collisions"
+  ],
+  "math_unlock": [
+    "ratios"
+  ],
+  "physics_unlock": [
+    "mass"
+  ],
+  "modules": [
+    "mechanics",
+    "momentum"
+  ],
+  "story": {
+    "intro": [
+      "Next door lives a rock. It weighs as much as four Bobs and has never been anywhere.",
+      "The plate only counts heavy things. Bob is not a heavy thing. The rock is."
+    ],
+    "hint": "Ram the rock. It will not go far, but far enough. Bob will not stay put either.",
+    "win": "The rock crept onto the plate, and Bob bounced back the way he came. Hit something heavier than you and you lose the argument.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Too slow. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 1.2
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.5,
+    "bob": {
+      "position": [
+        6.5,
+        6.5
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          9.6,
+          4.6,
+          0.4
+        ]
+      },
+      {
+        "rect": [
+          0,
+          3,
+          4.6,
+          0.4
+        ]
+      }
+    ],
+    "pucks": [
+      {
+        "position": [
+          11,
+          6.5
+        ],
+        "mass": 4,
+        "radius": 0.9,
+        "restitution": 1.0,
+        "label": "rock"
+      }
+    ],
+    "plates": [
+      {
+        "rect": [
+          13,
+          5.3,
+          2.4,
+          2.4
+        ],
+        "mass": 3,
+        "label": "heavy"
+      }
+    ],
+    "doors": [
+      {
+        "rect": [
+          4.2,
+          3.4,
+          0.4,
+          6.2
+        ],
+        "needs": [
+          0
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        1,
+        4.5,
+        2.4,
+        4
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.8
+    }
+  ]
+}

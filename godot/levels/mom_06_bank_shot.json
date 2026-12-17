@@ -1,0 +1,122 @@
+{
+  "id": "mom_06",
+  "domain": "momentum",
+  "title": "Bank Shot",
+  "dimensions": 2,
+  "objectives": [
+    "send Rob up onto the plate",
+    "slide down through the door yourself"
+  ],
+  "concepts": [
+    "momentum",
+    "vectors",
+    "collisions"
+  ],
+  "math_unlock": [
+    "vectors"
+  ],
+  "physics_unlock": [
+    "glancing_collisions"
+  ],
+  "modules": [
+    "mechanics",
+    "momentum"
+  ],
+  "story": {
+    "intro": [
+      "Rob is back. The plate is up and to the right, the flag down and to the right.",
+      "Hit Rob off-centre and you both go somewhere. Not the same somewhere."
+    ],
+    "hint": "Clip Rob low on his left side: he goes up, Bob goes down. The dotted line shows where Bob is headed.",
+    "win": "One hit, two directions, and they add back up to the one Bob came in with. Bob and Rob: a team. Bob says 'we' for the first time.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Too slow. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 1.5
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.5,
+    "bob": {
+      "position": [
+        3,
+        4.5
+      ]
+    },
+    "pucks": [
+      {
+        "position": [
+          12,
+          6.5
+        ],
+        "label": "Rob",
+        "face": true
+      }
+    ],
+    "walls": [
+      {
+        "rect": [
+          14.5,
+          3.6,
+          5.5,
+          0.4
+        ]
+      },
+      {
+        "rect": [
+          19.6,
+          0,
+          0.4,
+          3.6
+        ]
+      }
+    ],
+    "plates": [
+      {
+        "rect": [
+          13.6,
+          8.2,
+          2.4,
+          2.4
+        ]
+      }
+    ],
+    "doors": [
+      {
+        "rect": [
+          14.5,
+          0,
+          0.4,
+          3.6
+        ],
+        "needs": [
+          0
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        15.4,
+        0.3,
+        3.6,
+        2.8
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0.2
+      ],
+      "duration": 0.7
+    }
+  ]
+}
