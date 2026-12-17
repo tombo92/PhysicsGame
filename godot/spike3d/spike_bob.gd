@@ -3,7 +3,7 @@ extends Node3D
 ## 2026-12-17): a huge head on a tiny body, and the body itself is properly
 ## proportioned (torso, short legs with feet, stubby arms). Same cream colour
 ## and dark oval eyes as the 2D Bob (scenes/ui_kit.gd draw_bob), plus a
-## glint in the eyes, blush and a small smile so he reads as cute.
+## glint in the eyes and a small smile so he reads as cute (no blush: Tom).
 ## Origin = where his feet touch the floor. He faces +z locally; `pose()`
 ## turns the body to where he walks, swings arms and legs with the distance
 ## walked (short legs: quick little steps), leans into the walk and lets the
@@ -55,13 +55,11 @@ func build() -> void:
 func _build_face(head: Node3D) -> void:
 	var ink := _mat(Palette.BOB_EYE, true)
 	var white := _mat(Color.WHITE, true)
-	var rose := _mat(Color("e9a5a0"), true)
 	for side in [-1.0, 1.0]:
 		var e := Vector3(side * 0.31, -0.03, HEAD_R * 0.9)
 		var eye := _blob(e, Vector3(0.125, 0.19, 0.06), ink, head)
 		_eyes.append(eye)
 		_blob(e + Vector3(-0.04, 0.08, 0.045), Vector3(0.045, 0.05, 0.02), white, head)  # glint
-		_blob(Vector3(side * 0.52, -0.22, HEAD_R * 0.78), Vector3(0.12, 0.065, 0.03), rose, head)  # blush
 	# A small smile: seven dots on an arc, lowest in the middle.
 	for i in 7:
 		var t := float(i) / 6.0 * 2.0 - 1.0  # -1 .. 1
