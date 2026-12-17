@@ -88,7 +88,8 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
     page.on("console", lambda m: errors.append(m.text)
             if m.type == "error" or "SCRIPT ERROR" in m.text else None)
     page.on("pageerror", lambda e: errors.append(f"exception: {e}"))
-    page.goto(base + smoke.PAGE)
+    # ?dev=1 opens the levels that are still "coming soon" for players.
+    page.goto(base + smoke.PAGE + "?dev=1")
     time.sleep(1)
     page.evaluate(SEED, [{"progress.json": json.dumps(progress), "settings.json": json.dumps(settings)}])
     page.reload()

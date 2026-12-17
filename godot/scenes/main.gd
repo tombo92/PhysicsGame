@@ -12,6 +12,8 @@ const DENSITY := 1.4
 const FADE := 0.18
 
 var levels: Array[LevelData] = []
+## Levels from this index on are "coming soon" (LevelCatalog.playable_count).
+var playable := 0
 var chapters: ChapterCatalog
 var _screen: Control
 var _fade: ColorRect
@@ -23,6 +25,7 @@ func _ready() -> void:
 	theme = UiKit.make_theme()
 	UiKit.costume = EasterEggs.costume()
 	levels = LevelCatalog.load_all()
+	playable = LevelCatalog.playable_count(levels)
 	chapters = ChapterCatalog.load_default()
 	get_window().size_changed.connect(_fit_window)
 	_fit_window()
@@ -79,6 +82,7 @@ static func _pixels_per_dp() -> float:
 func show_menu() -> void:
 	var menu := MainMenu.new()
 	menu.levels = levels
+	menu.playable = playable
 	menu.chapters = chapters
 	menu.level_chosen.connect(func(i: int):
 		if i < 0:
@@ -92,7 +96,7 @@ func show_menu() -> void:
 
 ## The menu plays the music of the chapter the player is up to.
 func _menu_track() -> String:
-	for l in levels:
+	for l in levels.slice(0, playable):
 		if not GameProgress.model.is_completed(l.id):
 			return str(chapters.chapter_for(l.id).get("id", ""))
 	return str(chapters.chapters[-1].get("id", "")) if not chapters.chapters.is_empty() else ""
@@ -101,6 +105,9 @@ func _menu_track() -> String:
 ## Start a level. The first level of a chapter opens with the chapter's
 ## story intro the first time round (with_intro = false skips it).
 func play(index: int, with_intro := true) -> void:
+	if index >= playable:
+		show_menu()  # coming soon
+		return
 	var level := levels[index]
 	if with_intro and chapters.opens_chapter(level.id):
 		var ch := chapters.chapter_for(level.id)
@@ -109,9 +116,9 @@ func play(index: int, with_intro := true) -> void:
 			return
 	Music.play(str(chapters.chapter_for(level.id).get("id", "")))
 	var screen := LevelScreen.new()
-	screen.setup(level, index + 1 < levels.size(), index)
+	screen.setup(level, index + 1 < playable, index)
 	screen.finished.connect(func(next: bool):
-		if next and index + 1 < levels.size():
+		if next and index + 1 < playable:
 			_swap(func(): play(index + 1))
 		else:
 			_swap(func(): show_menu()))
