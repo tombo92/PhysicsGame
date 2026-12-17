@@ -265,6 +265,25 @@ Consequences for the real chapter:
   has no default font, so HUD labels showed boxes until the HUD set
   `UiKit.make_theme()` itself.
 
+## 7.2 Prefetch and portrait camera (built 2026-12-17)
+
+- **Prefetch.** `EnginePrefetch.maybe_start(level.id)` runs when a level
+  screen opens. From the level named in `levels/index.json` key
+  `prefetch_3d_from` (now `mag_03`, the level before the magnetism chapter
+  ends; move the key when the 3D chapter lands) every level starts it once
+  per session. It fetches `/game/bob?engine=3d`, reads the versioned
+  `bob.wasm` and `bob.js` from its preload links and fetches both with the
+  loader's own default request, so the browser has them cached when the
+  page switches. No eval (CSP), failures are silent, 2D web build only.
+  Checked in Chromium: `mag_01` fetches nothing, `mag_03` fetches the 3D
+  page and both engine files. The switch then costs what a repeat visit
+  does (spike table: 6.2 s / 25 KB instead of 9.3 s / 3.6 MB).
+- **Portrait camera.** On a portrait screen the 3D view shows a window 11
+  units wide and follows Bob along x (held inside the world, eased,
+  `Sim.follow_focus_x`). Bob's head is about 65 px instead of 22 px on a
+  390 px wide phone. Landscape keeps the whole world in view. Real-phone
+  fps is still open and waits for a deploy.
+
 ## 8. Left out on purpose
 
 Free camera, tilt control, real shadow maps, a 3D version of *every* level

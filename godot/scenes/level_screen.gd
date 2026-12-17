@@ -98,6 +98,7 @@ func setup(p_level: LevelData, p_has_next: bool, p_index := 0) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	EnginePrefetch.maybe_start(level.id)
 	session = LevelSession.new(level)
 	var replay := GameProgress.model.is_completed(level.id)
 	session.abilities = Abilities.for_play(level, GameProgress.model.physics_known, replay)
