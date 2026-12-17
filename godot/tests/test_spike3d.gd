@@ -3,6 +3,7 @@ extends TestCase
 ## meaning of the stick per view, and that deep_01 needs the player.
 
 const Sim := preload("res://spike3d/spike_sim.gd")
+const BobBody := preload("res://spike3d/spike_bob.gd")
 
 
 func _walk(sim, stick: Vector2, seconds: float) -> void:
@@ -85,3 +86,32 @@ func test_replays_are_deterministic() -> void:
 		_walk(sim, Vector2(0.2, 1), 1.0)
 		_walk(sim, Vector2(1, 0.3), 2.0)
 	check(a.pos == b.pos and a.vel == b.vel, "same inputs, different result")
+
+
+## Tom (2026-12-17): connect the limbs properly. Every joint lies inside the
+## torso, every limb's rounded end covers its joint, the foot touches the leg
+## and the head overlaps the torso, in the pose the sheet shows and mid-swing.
+func test_bobs_limbs_are_attached_to_the_body() -> void:
+	var bob = BobBody.new()
+	bob.build()
+	var r: Vector3 = BobBody.TORSO_RADII
+	var centre := Vector3(0, BobBody.TORSO_Y, 0)
+	for key in ["arm-1", "arm1", "leg-1", "leg1"]:
+		var pivot: Node3D = bob.limb_pivot(key)
+		var q: Vector3 = (pivot.position - centre) / r
+		check(q.length() < 0.95, "%s joint %s is not inside the torso (%.2f)" % [key, pivot.position, q.length()])
+		var limb: MeshInstance3D = pivot.get_child(0)
+		var top: float = limb.position.y + (limb.mesh as CapsuleMesh).height * 0.5
+		check(top >= (limb.mesh as CapsuleMesh).radius - 0.001, "%s end does not cover its joint" % key)
+		check(absf(top - (limb.mesh as CapsuleMesh).radius) < 0.001, "%s top end should sit on the joint" % key)
+	var leg: Node3D = bob.limb_pivot("leg1")
+	var sole: float = leg.position.y - BobBody.LEG_LEN
+	check(sole < 0.08 and sole > -0.01, "legs reach the floor (sole at %.3f)" % sole)
+	var foot: MeshInstance3D = leg.get_child(1)
+	near(leg.position.y + foot.position.y - foot.scale.y, 0.0, 0.01, "soles of the feet touch the floor")
+	var foot_top: float = foot.position.y + foot.scale.y
+	var leg_bottom: float = -BobBody.LEG_LEN
+	check(foot_top > leg_bottom + 0.05, "foot overlaps the leg end")
+	var head_bottom: float = BobBody.HEAD_Y - BobBody.HEAD_R * 0.94
+	check(head_bottom < BobBody.TORSO_Y + r.y - 0.03, "head sits on the torso")
+	bob.free()
