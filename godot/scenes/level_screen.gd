@@ -559,6 +559,18 @@ func _update_hud() -> void:
 	_fuel_box.rotation = sin(_fuel_shake * 60.0) * 0.05 * (_fuel_shake / 0.3)
 
 
+## Long titles shrink (a little below the small size) before they get an ellipsis:
+## on a portrait phone "Gravity Is Bullying Bob" lost its last word.
+func _fit_title() -> void:
+	var f := _title.get_theme_font("font")
+	var want := UiKit.SIZE_BODY + 2
+	var width := _title.size.x
+	while want > UiKit.SIZE_SMALL - 3 and f.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, want).x > width:
+		want -= 1
+	if _title.get_theme_font_size("font_size") != want:
+		_title.add_theme_font_size_override("font_size", want)
+
+
 func _relayout() -> void:
 	var portrait := size.y > size.x
 	# Short landscape screens: the stats ride along in the top bar so the
@@ -638,6 +650,7 @@ func _build_ui() -> void:
 	names.add_child(kicker)
 	_title = UiKit.label(level.title, UiKit.SIZE_BODY + 2, Palette.TEXT, 600)
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_title.resized.connect(_fit_title)
 	names.add_child(_title)
 	_help_button = IconButton.make("help", func(): open_briefing(), "What was the goal?")
 	top.add_child(_help_button)

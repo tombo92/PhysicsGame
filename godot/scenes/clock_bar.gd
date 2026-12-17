@@ -7,6 +7,9 @@ extends Control
 ## (nothing is lost, the level just goes on). Pure view of the session.
 
 const HEIGHT := 26.0
+## Height WorldView keeps free at the top for the bar (and the labels and
+## flags drawn just above the world's top edge).
+const BAND := 8.0 + HEIGHT + 14.0
 const LOW_SECONDS := 5.0
 
 var session: LevelSession
