@@ -12,6 +12,12 @@ on:
       - "router.py"
       - ".github/workflows/godot.yml"
 
+# A newer commit on the same pull request cancels the older run. Every run
+# on main keeps its own group: publish-web must not be dropped.
+concurrency:
+  group: godot-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 env:
   GODOT_VERSION: "4.8"
 
