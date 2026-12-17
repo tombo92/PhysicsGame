@@ -264,10 +264,13 @@ func _fit() -> void:
 	if session == null:
 		return
 	var b := session.kernel.world.bounds
-	var avail := size - Vector2(MARGIN, MARGIN) * 2.0
+	# The clock bar (levels with a par time) gets its own band at the top,
+	# otherwise it covers whatever sits at the top of a tall world.
+	var band := ClockBar.BAND if session.level.par_time > 0.0 else 0.0
+	var avail := size - Vector2(MARGIN, MARGIN) * 2.0 - Vector2(0.0, band)
 	_scale = maxf(1.0, minf(avail.x / b.size.x, avail.y / b.size.y))
 	var used := b.size * _scale
-	_origin = (size - used) * 0.5
+	_origin = Vector2((size.x - used.x) * 0.5, band + (size.y - band - used.y) * 0.5)
 
 
 ## The world rectangle on screen, in this control's coordinates.
@@ -858,11 +861,7 @@ func _draw_pad(index: int, r: Rect2) -> void:
 
 
 func _draw_gravity_hint(b: Rect2, g: Vector2, goal: Rect2) -> void:
-	var sb := rect_to_screen(b)
-	# Top-right unless the goal lives there; then top-left.
-	var p := sb.position + Vector2(sb.size.x - 24, 30)
-	if rect_to_screen(goal).grow(40).has_point(p - Vector2(40, 0)):
-		p = sb.position + Vector2(98, 30)
+	var p := HintSpots.gravity_spot(self, rect_to_screen(b), goal)
 	var dir := Vector2(g.x, -g.y).normalized()
 	var bounce := sin(_anim * 3.0) * 3.0
 	UiKit.draw_arrow(self, p - dir * (12 - bounce), p + dir * (12 + bounce), Palette.TEXT_DIM, 2.5)
