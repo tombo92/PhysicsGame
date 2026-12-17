@@ -62,9 +62,15 @@ const LEVEL_KEYS := {
 		"lumps",
 		"sources",
 		"sheets",
+		"gas",
+		"gas_walls",
+		"handles",
+		"eyes",
+		"gas_doors",
+		"seat",
 		"goal",
 	],
-	"bob": ["position", "velocity", "mass", "cup", "socket", "pebbles", "pebble_mass", "heater", "charge"],
+	"bob": ["position", "velocity", "mass", "cup", "socket", "pebbles", "pebble_mass", "heater", "charge", "seated"],
 	"walls": ["rect", "restitution"],
 	"hazards": ["rect"],
 	"force_zones": ["rect", "field", "label"],
@@ -112,6 +118,12 @@ const LEVEL_KEYS := {
 	"lumps": ["rect", "nuclei", "half_life", "gone_below", "label"],
 	"sources": ["position", "direction", "kind", "length"],
 	"sheets": ["rect", "material"],
+	"gas": ["rect", "seed", "fill"],
+	"gas_walls": ["rect", "kind"],
+	"handles": ["position", "wall"],
+	"eyes": ["rect", "want", "colour", "level"],
+	"gas_doors": ["rect", "needs"],
+	"seat": ["position", "gate", "cost", "launch"],
 	"goal": ["rect", "max_speed"],
 	"solution": ["push", "duration", "ability"],
 }
@@ -272,7 +284,7 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 	for list in ["walls", "hazards", "force_zones", "wells", "cups", "clocks", "gates", "ropes", "ponds",
 			"sockets", "mirrors", "glass", "receivers", "doors", "bridges", "pucks", "plates",
 			"zones", "flows", "heaters", "pistons", "ice", "charges", "capacitors", "chargers", "magnets", "coils",
-			"lumps", "sources", "sheets"]:
+			"lumps", "sources", "sheets", "gas_walls", "handles", "eyes", "gas_doors"]:
 		for item: Variant in world.get(list, []):
 			if not item is Dictionary:
 				out.append("%s: every entry must be an object" % list)

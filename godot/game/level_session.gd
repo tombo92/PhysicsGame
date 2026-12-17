@@ -60,6 +60,9 @@ func reset() -> void:
 	var nuc := nuclear()
 	if nuc != null:
 		nuc.setup(level.world_def, kernel.world, bob)
+	var particles := gas()
+	if particles != null:
+		particles.setup(level.world_def, kernel.world, bob)
 	state = State.PLAYING
 	fail_reason = ""
 	fuel_left = level.fuel if level.has_limited_fuel() else INF
@@ -97,6 +100,11 @@ func em() -> EMModule:
 	return kernel.rules.get_module("em") as EMModule
 
 
+## The gas particle layer (chapter 9, part 2), or null.
+func gas() -> GasModule:
+	return kernel.rules.get_module("gas") as GasModule
+
+
 ## The radioactivity layer (chapter 7), or null.
 func nuclear() -> NuclearModule:
 	return kernel.rules.get_module("nuclear") as NuclearModule
@@ -115,7 +123,10 @@ func in_lamp() -> bool:
 	if light != null and light.is_holding_bob():
 		return true
 	var heat := thermo()
-	return heat != null and heat.is_holding_bob()
+	if heat != null and heat.is_holding_bob():
+		return true
+	var particles := gas()
+	return particles != null and particles.is_holding_bob()
 
 
 ## Desired push, length <= 1. In 1D levels the vertical part is dropped.
@@ -132,6 +143,9 @@ func current_push() -> Vector2:
 	var heat := thermo()
 	if heat != null and heat.mute_left > 0.0 and _push.y < 0.0:
 		return Vector2.ZERO  # the thumb is still pulling down from the hop
+	var particles := gas()
+	if particles != null and particles.mute_left > 0.0 and _push.y < 0.0:
+		return Vector2.ZERO
 	if momentum() != null and not throws_pebbles() and _push.length() < MomentumModule.AIM_ZONE:
 		return Vector2.ZERO  # a light touch only aims the cue line
 	return _push if fuel_left > 0.0 or in_lamp() else Vector2.ZERO
@@ -233,7 +247,12 @@ func _step() -> void:
 		fuel_left = maxf(0.0, fuel_left - push.length() * DT)
 	if push != Vector2.ZERO:
 		has_pushed = true
+	var particles := gas()
+	if particles != null:
+		particles.can_open = fuel_left > 0.0 or not level.has_limited_fuel()
 	kernel.step(DT)
+	if particles != null and particles.gate_open and level.has_limited_fuel():
+		fuel_left = maxf(0.0, fuel_left - float(particles.seat.cost) * DT)
 	if mom != null and mom.throws_pebbles():
 		fuel_left = mom.pebbles_left
 	elapsed += DT

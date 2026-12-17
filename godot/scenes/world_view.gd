@@ -114,6 +114,7 @@ var pond_cache: Array[Dictionary] = []
 ## Chapter 8 event counters already shown (MomentumView.track).
 var mom_seen := {}
 var thermo_seen := {}
+var gas_seen := {}
 var em_seen := {}
 var nuc_seen := {}
 
@@ -196,6 +197,8 @@ func clear_trail() -> void:
 			MomentumView.sync(self, session.momentum())
 		if session.thermo() != null:
 			ThermoView.sync(self, session.thermo())
+		if session.gas() != null:
+			GasView.sync(self, session.gas())
 		if session.em() != null:
 			EMView.sync(self, session.em())
 		if session.nuclear() != null:
@@ -339,6 +342,8 @@ func _track_bob(delta: float) -> void:
 		riding = MomentumView.track(self, session.momentum(), riding)
 	if session.thermo() != null:
 		riding = ThermoView.track(self, session.thermo(), riding)
+	if session.gas() != null:
+		riding = GasView.track(self, session.gas(), riding)
 	if session.em() != null:
 		EMView.track(self, session.em())
 	if session.nuclear() != null:
@@ -428,6 +433,8 @@ func _draw_over() -> void:
 		LightView.draw_exit_hint(self, _over, light, _anim)
 	if session.thermo() != null:
 		ThermoView.draw_exit_hint(self, _over, session.thermo(), _anim)
+	if session.gas() != null:
+		GasView.draw_exit_hint(self, _over, session.gas(), _anim)
 	if session.em() != null:
 		EMView.draw_bob_charge(self, _over, session.em(), _anim)
 	if session.nuclear() != null:
@@ -527,6 +534,8 @@ func _draw() -> void:
 		MomentumView.draw_world(self, session.momentum(), _anim)
 	if session.thermo() != null:
 		ThermoView.draw_world(self, session.thermo(), _anim)
+	if session.gas() != null:
+		GasView.draw_world(self, session.gas(), _anim)
 	if session.em() != null:
 		EMView.draw_world(self, session.em(), _anim)
 	if session.nuclear() != null:
