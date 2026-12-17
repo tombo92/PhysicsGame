@@ -12,12 +12,16 @@ const ALL := {
 	"brake": {
 		"name": "Brake",
 		"line": "Stops Bob dead. Costs juice: the faster he was, the more.",
+		"chip": "Ability: Brake (costs juice)",
+		"uses": -1,
 		"unlock": "fields",
 		"section": "Mechanics",
 	},
 	"flip": {
 		"name": "Flip charge",
-		"line": "Plus becomes minus, minus becomes plus. Free, but only when charged.",
+		"line": "Plus becomes minus, minus becomes plus. Only when charged, twice per try.",
+		"chip": "Ability: Flip charge (2 per try)",
+		"uses": 2,
 		"unlock": "induction",
 		"section": "Electricity and magnetism",
 	},

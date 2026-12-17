@@ -25,6 +25,8 @@ var has_pushed := false
 var abilities := PackedStringArray()
 ## Counts uses, for the view and the sound.
 var ability_serial := 0
+## Uses left this attempt (-1 = as often as the cost allows).
+var ability_uses_left := -1
 
 var _push := Vector2.ZERO
 var _accumulator := 0.0
@@ -65,6 +67,7 @@ func reset() -> void:
 		fuel_left = mom.pebbles_left
 	elapsed = 0.0
 	has_pushed = false
+	ability_uses_left = int(Abilities.ALL[active_ability()].uses) if active_ability() != "" else -1
 	_push = Vector2.ZERO
 	_accumulator = 0.0
 
@@ -141,7 +144,7 @@ func active_ability() -> String:
 
 ## Fire the active ability. Returns whether it did anything.
 func use_ability() -> bool:
-	if state != State.PLAYING:
+	if state != State.PLAYING or ability_uses_left == 0:
 		return false
 	var done := false
 	match active_ability():
@@ -155,6 +158,8 @@ func use_ability() -> bool:
 				done = true
 	if done:
 		ability_serial += 1
+		if ability_uses_left > 0:
+			ability_uses_left -= 1
 	return done
 
 

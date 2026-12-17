@@ -188,7 +188,7 @@
       "intro": [
         {
           "scene": "dots",
-          "text": "Some fields point straight out of the screen, towards you. Bob cannot see that direction. He draws it as dots."
+          "text": "Some fields point straight into the screen, away from you. Bob cannot see that direction. He draws it as little crosses: the tail of an arrow flying away."
         },
         {
           "scene": "curl",
@@ -211,7 +211,8 @@
       "title": "Falling Apart",
       "levels": [
         "rad_01",
-        "rad_02"
+        "rad_02",
+        "rad_03"
       ],
       "intro": [
         {

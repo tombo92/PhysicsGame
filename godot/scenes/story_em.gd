@@ -59,9 +59,9 @@ static func draw(o: StoryIntro, scene: String, c: Vector2, u: float, t: float) -
 		"dots", "curl", "circle":
 			_dots(g, c, u, t)
 			var r := u * (1.6 if scene != "circle" else 1.2 + 0.8 * (0.5 + 0.5 * sin(t * 0.5)))
-			var a := t * (0.0 if scene == "dots" else 1.6)
+			var a := t * (0.0 if scene == "dots" else -1.6)
 			var p := c + Vector2.from_angle(a) * r if scene != "dots" else c
-			o._bob(p, u * 0.8, Vector2.from_angle(a + PI * 0.5), "normal" if scene == "dots" else "wow")
+			o._bob(p, u * 0.8, Vector2.from_angle(a - PI * 0.5), "normal" if scene == "dots" else "wow")
 			if scene != "dots":
 				var inward := (c - p).normalized()
 				UiKit.draw_arrow(g, p + inward * u * 0.6, p + inward * u * 1.3, Color(EMView.MAGNET, 0.9), 3.0)
@@ -132,5 +132,5 @@ static func _dots(g: CanvasItem, c: Vector2, u: float, t: float) -> void:
 		for j in range(-2, 3):
 			var p := c + Vector2(i, j) * u * 0.9
 			var a := 0.25 + 0.15 * sin(t * 2.0 + i + j)
-			g.draw_circle(p, 2.5, Color(EMView.MAGNET, a))
-			g.draw_arc(p, 6.0, 0, TAU, 12, Color(EMView.MAGNET, a * 0.6), 1.2, true)
+			g.draw_line(p + Vector2(-5, -5), p + Vector2(5, 5), Color(EMView.MAGNET, a), 2.0, true)
+			g.draw_line(p + Vector2(-5, 5), p + Vector2(5, -5), Color(EMView.MAGNET, a), 2.0, true)

@@ -34,7 +34,7 @@
   "rules": {
     "push_force": 3,
     "fuel": 0.1,
-    "time_limit": 15,
+    "time_limit": 12,
     "abilities": [
       "flip"
     ]

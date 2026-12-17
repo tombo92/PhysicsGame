@@ -39,6 +39,7 @@ room for discoveries.
 | Light (10) | **Glow** | Bob lights up for 2 s: wakes receivers, lights dark rooms | Juice | Darkness levels, light receivers as switches | Glow through the prism splits Bob's own light |
 | Momentum (11) | **Pebble** | Throws one pebble in the stick direction (recoil) | 1 of 3 pebbles | Every gravity level: a tiny rocket | Pebbles press plates and knock pucks |
 | Heat (12) | **Warm up** | Bob heats the gas zone he is in | Juice | Gas and ice levels without a stove | Heats a lid from inside; melts the way |
+| 3D (after magnetism, planned) | **Body** (name open) | 2D Bob turns his body: stands on edge / lies flat, so he is thin or wide in the hidden third direction (squeeze through slits, catch more wind/light, block a ray sideways) | Nothing, toggle | 2D levels after the 3D entry, without making them 3D | Tom (2026-12-17): not every later level is 3D, only more often; but from then on 2D Bob knows the 3rd dimension and can use his body |
 
 ## Built first
 

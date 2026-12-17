@@ -5,6 +5,11 @@ extends Button
 
 var icon_name := "back"
 var icon_color := Palette.TEXT
+## Uses left, drawn as dots under the icon (ability button); < 0 = none.
+var pips := -1:
+	set(value):
+		pips = value
+		queue_redraw()
 
 
 static func make(p_icon: String, on_press: Callable, tooltip := "") -> IconButton:
@@ -42,6 +47,9 @@ func set_icon(p_icon: String) -> void:
 
 
 func _draw() -> void:
+	if pips >= 0:
+		for k in pips:
+			draw_circle(Vector2(size.x * 0.5 + (k - (pips - 1) * 0.5) * 9.0, size.y - 9.0), 3.0, Palette.ACCENT)
 	var c := size * 0.5
 	var s := minf(size.x, size.y) * 0.2
 	var col := icon_color if not button_pressed else Palette.TEXT_DIM
@@ -54,9 +62,11 @@ func _draw() -> void:
 			draw_polyline(PackedVector2Array([c + Vector2(-s * 0.35, -s), c + Vector2(s * 0.55, 0),
 					c + Vector2(-s * 0.35, s)]), col, w, true)
 		"ability_brake":
-			# Two bars: stop.
-			draw_rect(Rect2(c + Vector2(-s * 0.75, -s * 0.8), Vector2(s * 0.5, s * 1.6)), col)
-			draw_rect(Rect2(c + Vector2(s * 0.25, -s * 0.8), Vector2(s * 0.5, s * 1.6)), col)
+			# Bob with skid lines behind him: a stop (two bars would read as pause).
+			draw_circle(c + Vector2(s * 0.35, 0), s * 0.6, col)
+			for k in 3:
+				var y := (k - 1) * s * 0.45
+				draw_line(c + Vector2(-s * 1.1, y), c + Vector2(-s * 0.4, y), col, w * 0.6)
 		"ability_flip":
 			# Plus and minus swapping round a circle.
 			draw_arc(c, s, PI * 0.1, PI * 0.9, 12, col, w, true)

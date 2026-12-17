@@ -73,7 +73,24 @@ func test_two_clocks_punishes_waiting_and_hurrying() -> void:
 	for x in LevelCatalog.load_all():
 		if x.id == "rad_01":
 			l = x
-	var late := [{"push": [0, 0], "duration": 3.5}, {"push": [1, 0], "duration": 1.6}]
+	var late := [{"push": [0, 0], "duration": 5.0}, {"push": [1, 0], "duration": 1.6}]
 	check(LevelSession.new(l).run_solution(late) == LevelSession.State.LOST, "start late: the bridge goes")
 	var rush := [{"push": [1, 0], "duration": 1.6}]
 	check(LevelSession.new(l).run_solution(rush) == LevelSession.State.LOST, "all juice at once: bounce off the door")
+
+
+func test_count_the_halvings_rewards_the_bottom_door() -> void:
+	var l: LevelData = null
+	for x in LevelCatalog.load_all():
+		if x.id == "rad_03":
+			l = x
+	check(l != null, "rad_03 exists")
+	if l == null:
+		return
+	var s := LevelSession.new(l)
+	near(s.nuclear().crumble_time(0), 6.0, 1e-6, "top: six halvings of 1 s")
+	near(s.nuclear().crumble_time(1), 3.0, 1e-6, "bottom: one halving of 3 s")
+	var top := [{"push": [0.6, 0.8], "duration": 0.3}, {"push": [0, 0], "duration": 5.5},
+		{"push": [1, 0], "duration": 0.9}]
+	check(LevelSession.new(l).run_solution(top) != LevelSession.State.WON, "the top door is too slow")
+	check(LevelSession.new(l).run_solution(l.solution) == LevelSession.State.WON, "the bottom one in time")

@@ -58,10 +58,14 @@ static func draw_bob_charge(v: WorldView, ci: CanvasItem, em: EMModule, t: float
 	if em.bob_charge != 0:
 		var col := sign_colour(em.bob_charge)
 		UiKit.draw_glow(ci, p, r * 3.2, Color(col, 0.18 + 0.06 * sin(t * 5.0)))
-		var at := p + Vector2(r * 0.95, -r * 0.95)
-		ci.draw_circle(at, r * 0.5, Color(Palette.PANEL, 0.95))
-		ci.draw_arc(at, r * 0.5, 0, TAU, 24, col, 2.0, true)
-		_sign(ci, at, r * 0.28, em.bob_charge, col)
+		# The badge is the flip's feedback: at least 14 px, and it pops
+		# for a moment when the charge changes.
+		var pop := 1.0 + 0.5 * clampf(1.0 - (t - float(v.em_seen.get("changed_at", -9.0))) / 0.2, 0.0, 1.0)
+		var br := maxf(14.0, r * 0.5) * pop
+		var at := p + Vector2(r * 0.95 + br * 0.4, -r * 0.95 - br * 0.4)
+		ci.draw_circle(at, br, Color(Palette.PANEL, 0.95))
+		ci.draw_arc(at, br, 0, TAU, 24, col, 2.5, true)
+		_sign(ci, at, br * 0.55, em.bob_charge, col)
 		var f := em.last_force
 		if f.length() > 0.2:
 			var dir := Vector2(f.x, -f.y).normalized()
@@ -249,6 +253,7 @@ static func track(v: WorldView, em: EMModule) -> void:
 	var seen: Dictionary = v.em_seen
 	if int(seen.get("charge", 0)) != em.charge_serial:
 		seen.charge = em.charge_serial
+		seen.changed_at = v._anim
 		var p := v.to_screen(v.session.bob.position)
 		var col := sign_colour(em.bob_charge)
 		v.add_ring(p, 55.0, 0.4, col)

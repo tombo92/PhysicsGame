@@ -26,14 +26,14 @@
       "The bridge and the door are made of stuff that falls apart on its own. Nobody can say which crumb goes next.",
       "But every few seconds, half of what is left is gone. Every time. You can set your watch by it."
     ],
-    "hint": "The bridge loses half in 4 seconds, and then it gives way. Go now, then wait at the door.",
+    "hint": "The bridge gives way when about a third is left, after 6 seconds. Go now, then wait at the door.",
     "win": "Each lump halves at its own pace: its half-life. One crumb is a surprise, a million crumbs are a clock.",
     "fail_hazard": "Half the bridge was gone, and so was Bob. Go sooner. Again!",
     "fail_time": "Too slow. Again!"
   },
   "rules": {
     "push_force": 3,
-    "fuel": 1.6,
+    "fuel": 2.2,
     "time_limit": 25
   },
   "world": {
@@ -92,7 +92,7 @@
         ],
         "nuclei": 64,
         "half_life": 4,
-        "gone_below": 0.5,
+        "gone_below": 0.35,
         "label": "bridge"
       },
       {

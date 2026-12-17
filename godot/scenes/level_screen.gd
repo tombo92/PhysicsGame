@@ -407,12 +407,23 @@ func _use_ability() -> void:
 		Sfx.play("zap" if session.active_ability() == "flip" else "clunk", 1.3)
 		Sfx.haptic(25)
 		_view.add_ring(_view.to_screen(session.bob.position), 60.0, 0.35, Palette.ACCENT)
+		if _ability_button != null:
+			_ability_button.pips = session.ability_uses_left
 	else:
 		Sfx.play("tick", 0.7)
+		if _ability_button != null:
+			# Nothing to do (no speed, no charge, none left): a little "no" shake.
+			var tw := _ability_button.create_tween()
+			var x := _ability_button.position.x
+			for k in 4:
+				tw.tween_property(_ability_button, "position:x", x + (6.0 if k % 2 == 0 else -6.0), 0.035)
+			tw.tween_property(_ability_button, "position:x", x, 0.035)
 
 
 func _restart() -> void:
 	session.reset()
+	if _ability_button != null:
+		_ability_button.pips = session.ability_uses_left
 	_had_fuel = true
 	_last_tick = -1
 	_juice_warned = 0
@@ -669,6 +680,7 @@ func _build_ui() -> void:
 		_ability_button = IconButton.make("ability_" + session.active_ability(), _use_ability,
 			str(Abilities.ALL[session.active_ability()].name))
 		_ability_button.custom_minimum_size = Vector2(UiKit.TOUCH + 12, UiKit.TOUCH + 12)
+		_ability_button.pips = session.ability_uses_left
 		_ability_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
 		_ability_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		_ability_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -903,8 +915,7 @@ func _build_briefing() -> void:
 	if session.kernel.world.gravity != Vector2.ZERO:
 		_brief_chip(chips, "Gravity: on", Palette.FIELD)
 	if session.active_ability() != "":
-		var ab: Dictionary = Abilities.ALL[session.active_ability()]
-		_brief_chip(chips, "Ability button: %s. %s" % [ab.name, ab.line], Palette.ACCENT)
+		_brief_chip(chips, str(Abilities.ALL[session.active_ability()].chip), Palette.ACCENT)
 
 	_brief_go = UiKit.button("Let's go", close_briefing, true)
 	_brief_go.custom_minimum_size.y = 68
