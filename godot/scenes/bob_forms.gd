@@ -18,6 +18,10 @@ const IDS := ["point_bob", "moving_bob", "force_aware_bob", "energy_aware_bob",
 	"field_interacting_bob", "wave_bob", "quantum_bob", "theoretical_bob"]
 
 
+## The forms that still live on a line are drawn as the fat dot he starts as.
+const DOT_FORMS := ["point_bob", "moving_bob"]
+
+
 static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: String) -> void:
 	var p := center
 	var look := Vector2(sin(t * 0.7), cos(t * 0.9) * 0.4)
@@ -81,7 +85,7 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 			_orbit_arrows(c, p, t)
 			if fmod(t, 7.0) > 6.0:
 				mood = "happy"  # smug about it
-	UiKit.draw_bob(c, p, r, look, stretch, mood, 1.2)
+	UiKit.draw_bob(c, p, r, look, stretch, mood, 1.2, UiKit.FORM_DOT if form in DOT_FORMS else UiKit.FORM_DISC)
 
 
 ## Bob's two perception arrows orbit him, like thoughts he is having.

@@ -766,7 +766,7 @@ func _draw_bob() -> void:
 		face = "wow"
 	if out_of_juice and face == "normal" and _juice_toast > 0.0:
 		face = "sleep"
-	UiKit.draw_bob(self, p, r, look, stretch, face)
+	UiKit.draw_bob(self, p, r, look, stretch, face, 1.0, float(session.level.dimensions))
 	_draw_tank(p, r)
 	if show_vectors and session.state != LevelSession.State.LOST:
 		if bob.velocity.length() > 0.05:

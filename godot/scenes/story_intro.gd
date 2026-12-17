@@ -26,6 +26,7 @@ var _beats: Array = []
 var _beat := 0
 var _t := 0.0  # seconds into this beat
 var _clock := 0.0  # seconds since the intro started
+var _form := UiKit.FORM_DISC  # Bob's form in the scene being drawn
 var _chars := 0.0
 var _hold := 0.0
 var _stage: Control
@@ -226,15 +227,27 @@ func _draw_stage() -> void:
 	var c := s * Vector2(0.5, 0.55)
 	# Fade each scene in so cuts feel soft.
 	_stage.modulate.a = clampf(_t / 0.35, 0.0, 1.0)
+	_form = _form_of(scene, _t)
 	var fn := "_scene_" + scene
 	if has_method(fn):
 		call(fn, c, u, _t)
 
 
+## How far Bob has grown in a scene: a dot on his line (chapter 1 and the
+## start of chapter 2), a disc with a face from the moment he notices "up".
+func _form_of(scene: String, t: float) -> float:
+	match scene:
+		"void", "spark", "wake", "line", "nudge", "flag", "bored":
+			return UiKit.FORM_DOT
+		"up":
+			return lerpf(UiKit.FORM_DOT, UiKit.FORM_DISC, ease(clampf((t - 1.0) / 1.1, 0.0, 1.0), 0.5))
+	return UiKit.FORM_DISC
+
+
 func _bob(p: Vector2, u: float, look := Vector2.ZERO, mood := "normal", stretch := Vector2.ZERO) -> void:
 	if mood == "normal" and fmod(_clock, 3.1) < 0.12:
 		mood = "blink"
-	UiKit.draw_bob(_stage, p, u * 0.55, look, stretch, mood)
+	UiKit.draw_bob(_stage, p, u * 0.55, look, stretch, mood, 1.0, _form)
 
 
 func _rail(c: Vector2, half: float, alpha := 1.0) -> void:
@@ -274,7 +287,7 @@ func _scene_spark(c: Vector2, u: float, t: float) -> void:
 				Color(Palette.BOB_GLOW, 1.0 - t / 0.9), 2.0, true)
 	UiKit.draw_glow(_stage, c, u * (0.6 + 2.6 * grow), Color(Palette.BOB_GLOW, 0.4))
 	if grow > 0.05:
-		UiKit.draw_bob(_stage, c, u * 0.55 * grow, Vector2.ZERO, Vector2.ZERO, "sleep", 0.6)
+		UiKit.draw_bob(_stage, c, u * 0.55 * grow, Vector2.ZERO, Vector2.ZERO, "sleep", 0.6, _form)
 
 
 func _scene_wake(c: Vector2, u: float, t: float) -> void:
@@ -291,7 +304,13 @@ func _scene_wake(c: Vector2, u: float, t: float) -> void:
 	elif t >= 2.7:
 		mood = "happy"
 	var hop := absf(sin(t * 6.0)) * u * 0.3 if t > 2.7 and t < 3.4 else 0.0
-	_bob(c - Vector2(0, hop), u, look, mood)
+	# A dot has no eyes to open: it lights up (a ring of light), then glances
+	# left and right by swaying.
+	if t > 0.7 and t < 1.6:
+		var k := (t - 0.7) / 0.9
+		_stage.draw_arc(c, u * (0.6 + 1.6 * k), 0.0, TAU, 48, Color(Palette.BOB_GLOW, 0.5 * (1.0 - k)), 3.0, true)
+	var sway := -sin(clampf((t - 1.3) / 1.4, 0.0, 1.0) * TAU) * u * 0.25
+	_bob(c + Vector2(sway, -hop), u, look, mood)
 
 
 func _scene_line(c: Vector2, u: float, t: float) -> void:
