@@ -25,8 +25,8 @@
       "A little clock pendulum ticks next to Bob's swing. Same rope length, much smaller swing. They tick together.",
       "The gate opens on the clock's beat. Bob has to swing a lot wider to reach the flag. Surely that will ruin the rhythm."
     ],
-    "hint": "Pump the swing wide, keep listening: Bob's tick and the clock's tick stay together. Hop up on the swing towards the gate.",
-    "win": "A wide swing and a tiny one take exactly the same time. The period only depends on the rope's length, not on how far you swing. Bob is unreasonably happy about this.",
+    "hint": "Pump the swing wide and listen: Bob's tick and the clock's tick stay together. When the gate opens, swing towards it and hold up to let go.",
+    "win": "A wide swing and a tiny one take almost exactly the same time. The period depends on the rope's length, not on how far you swing; only really wild swings lag a little. Galileo noticed it in a church. Bob noticed it in a cup.",
     "fail_hazard": "The gate was shut or the swing too small. The clock keeps ticking. Again!"
   },
   "rules": {
@@ -63,7 +63,7 @@
         "length": 4,
         "angle": 0,
         "angular_velocity": 15,
-        "launch": 2
+        "launch": 3
       }
     ],
     "clocks": [
@@ -87,7 +87,7 @@
         ],
         "period": 5.13,
         "open_at": 0.9,
-        "open_for": 1.3
+        "open_for": 1.7
       }
     ],
     "hazards": [
@@ -103,36 +103,36 @@
     "goal": {
       "rect": [
         15.5,
-        6.5,
-        3,
-        3
+        4.5,
+        4.5,
+        6
       ]
     }
   },
   "solution": [
     {
-      "duration": 1.86,
+      "duration": 1.89,
       "push": [
         1.0,
         0.0
       ]
     },
     {
-      "duration": 2.52,
+      "duration": 2.62,
       "push": [
         -1.0,
         0.0
       ]
     },
     {
-      "duration": 1.32,
+      "duration": 1.13,
       "push": [
         1.0,
         0.0
       ]
     },
     {
-      "duration": 0.05,
+      "duration": 0.38,
       "push": [
         0.0,
         0.0
@@ -146,7 +146,7 @@
       ]
     },
     {
-      "duration": 1.12,
+      "duration": 1.22,
       "push": [
         0.0,
         0.0

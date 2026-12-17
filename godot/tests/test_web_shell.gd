@@ -5,8 +5,9 @@ extends TestCase
 
 const SHELL := "res://tools/web_shell.html"
 ## The whole page, loading screen included (it is fetched before anything
-## else on every visit, uncached).
-const MAX_SHELL_BYTES := 18 * 1024
+## else on every visit, uncached). 24 KB raw is about 8.5 KB gzipped; the
+## costumes generated from scenes/costumes.gd are about 1.4 KB of that.
+const MAX_SHELL_BYTES := 24 * 1024
 
 
 func _shell() -> String:
@@ -46,3 +47,17 @@ func test_shell_keeps_what_the_router_and_godot_need() -> void:
 
 func test_menu_bob_matches_hand_off() -> void:
 	check(MainMenu.HERO_BOB_RADIUS > 0.0, "menu Bob has a radius to glide to")
+
+
+func test_loader_costumes_match_the_game() -> void:
+	# The loading screen's hats are generated from scenes/costumes.gd, so
+	# they look like the menu's. Out of date? Run
+	#   godot --headless --path godot -s tools/costume_svg_write.gd
+	var svg: GDScript = load("res://tools/costume_svg.gd")
+	var html := _shell()
+	check(html.contains(svg.get("DRESS")), "the costume group squashes with Bob and has the ink defaults")
+	var fresh: String = svg.call("patch", html)
+	check(fresh != "" and fresh == html, "web_shell.html costume block is up to date (run tools/costume_svg_write.gd)")
+	for kind in ["hat", "easter", "valentine", "halloween"]:
+		check(html.contains('<g class="%s" display="none">' % kind), "shell has the %s costume" % kind)
+		check(html.contains("|" + kind if kind != "hat" else "(hat|"), "the date picker knows " + kind)

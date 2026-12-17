@@ -36,7 +36,7 @@ const SILHOUETTE_R := 12.0
 
 ## Draw `kind` on a Bob of radius `r` at `p`. `frame` is his squash and
 ## stretch (rotation already undone), `stretch` the same vector draw_bob got.
-static func draw(ci: CanvasItem, p: Vector2, r: float, kind: String, frame: Transform2D, stretch: Vector2) -> void:
+static func draw(ci: Object, p: Vector2, r: float, kind: String, frame: Transform2D, stretch: Vector2) -> void:
 	var t := UiKit.anim_clock if UiKit.anim_clock >= 0.0 else Time.get_ticks_msec() / 1000.0
 	var tiny := r < SILHOUETTE_R
 	var base := Transform2D(0.0, p) * frame
@@ -58,7 +58,7 @@ static func draw(ci: CanvasItem, p: Vector2, r: float, kind: String, frame: Tran
 
 # --- Santa hat -------------------------------------------------------------
 
-static func _santa(ci: CanvasItem, base: Transform2D, r: float, t: float, lean: float) -> void:
+static func _santa(ci: Object, base: Transform2D, r: float, t: float, lean: float) -> void:
 	ci.draw_set_transform_matrix(base * Transform2D(0.17, Vector2.ZERO))
 	var apex := Vector2(0.15, -1.72) * r
 	var sway := 0.1 * sin(TAU * t / 2.2) + lean
@@ -85,7 +85,7 @@ static func _santa(ci: CanvasItem, base: Transform2D, r: float, t: float, lean: 
 
 
 ## The white fur brim: a band on Bob's head between 0.86 r and 1.08 r.
-static func _fur_brim(ci: CanvasItem, r: float, w: float, fluffy: bool) -> void:
+static func _fur_brim(ci: Object, r: float, w: float, fluffy: bool) -> void:
 	var a0 := deg_to_rad(-148.0)
 	var a1 := deg_to_rad(-32.0)
 	var n := 28
@@ -111,7 +111,7 @@ static func _fur_brim(ci: CanvasItem, r: float, w: float, fluffy: bool) -> void:
 	ci.draw_polyline(band.slice(n + 1), INK, w, true)
 
 
-static func _pompom(ci: CanvasItem, c: Vector2, pr: float, w: float) -> void:
+static func _pompom(ci: Object, c: Vector2, pr: float, w: float) -> void:
 	pr = maxf(pr, 2.5)
 	ci.draw_circle(c, pr, FUR_SHADE)
 	ci.draw_circle(c + Vector2(-0.18, -0.18) * pr, pr * 0.78, FUR)
@@ -120,7 +120,7 @@ static func _pompom(ci: CanvasItem, c: Vector2, pr: float, w: float) -> void:
 
 # --- Bunny ears --------------------------------------------------------------
 
-static func _bunny(ci: CanvasItem, base: Transform2D, r: float, t: float) -> void:
+static func _bunny(ci: Object, base: Transform2D, r: float, t: float) -> void:
 	var w := _ink_width(r)
 	for side in [-1.0, 1.0]:
 		var phase := 0.0 if side < 0.0 else 0.6
@@ -177,7 +177,7 @@ static func _ear(r: float, length: float, half: float, fold: float, from: float,
 
 # --- Valentine ---------------------------------------------------------------
 
-static func _valentine(ci: CanvasItem, base: Transform2D, r: float, t: float) -> void:
+static func _valentine(ci: Object, base: Transform2D, r: float, t: float) -> void:
 	ci.draw_set_transform_matrix(base)
 	var w := _ink_width(r)
 	if r < SILHOUETTE_R:  # one heart just above him, so it reads small
@@ -198,7 +198,7 @@ static func _valentine(ci: CanvasItem, base: Transform2D, r: float, t: float) ->
 
 ## A heart of size `s` (half its width) centred at `q`: one polygon from the
 ## classic heart curve, shaded, outlined. No overlapping alpha, so no seams.
-static func heart(ci: CanvasItem, q: Vector2, s: float, w: float, shine := true) -> void:
+static func heart(ci: Object, q: Vector2, s: float, w: float, shine := true) -> void:
 	var pts := PackedVector2Array()
 	for i in 28:
 		var a := TAU * (i + 0.5) / 28.0
@@ -214,7 +214,7 @@ static func heart(ci: CanvasItem, q: Vector2, s: float, w: float, shine := true)
 
 # --- Witch hat ---------------------------------------------------------------
 
-static func _witch(ci: CanvasItem, base: Transform2D, r: float, t: float, lean: float) -> void:
+static func _witch(ci: Object, base: Transform2D, r: float, t: float, lean: float) -> void:
 	ci.draw_set_transform_matrix(base * Transform2D(-0.15, Vector2.ZERO))
 	var w := _ink_width(r)
 	# Brim: an ellipse, lighter on top.
@@ -257,7 +257,7 @@ static func _ink_width(r: float) -> float:
 	return 1.0 if r < FULL_R else clampf(r * 0.05, 1.0, 2.5)
 
 
-static func _outline(ci: CanvasItem, pts: PackedVector2Array, w: float) -> void:
+static func _outline(ci: Object, pts: PackedVector2Array, w: float) -> void:
 	var closed := pts.duplicate()
 	closed.append(pts[0])
 	ci.draw_polyline(closed, INK, w, true)

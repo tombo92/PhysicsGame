@@ -69,11 +69,13 @@ implemented yet fails validation with a readable message.
 mechanics. It owns cups (spring or pendulum oscillators Bob rides), clocks
 (pendulums that only tick) and gates (walls open once per period). While
 Bob rides a cup the module pins him to it after mechanics has integrated;
-the sideways part of his push drives the cup, an up push held 0.15 s hops
-him out. Both oscillators are linear, so periods do not depend on
-amplitude and recorded solutions replay exactly. The view reads
-`release_serial`, `clock_serial` and `cup_serial` to play hop and tick
-sounds. Chapter 6 (waves) adds ropes (analytic pulses and standing waves Bob stands on; they only lift him) to the module, and ponds to `WorldGeometry` (a static, time-averaged interference hazard; the view animates the ripples).
+the sideways part of his push drives the cup, a mostly-up push held 0.15 s
+hops him out. The spring is linear; the pendulum is the full
+theta'' = -(g/L) sin theta (4 semi-implicit substeps per frame, energy
+steady), so it is isochronous for small swings only and can loop over the
+top. Runs stay deterministic, so recorded solutions replay exactly. The
+view reads `release_serial`, `clock_serial`, `cup_serial` and
+`loop_serial` to play hop, tick and loop effects. Chapter 6 (waves) adds ropes (analytic pulses and standing waves Bob stands on; they only lift him) to the module, and ponds to `WorldGeometry` (a static, time-averaged interference hazard; the view animates the ripples).
 
 ## Levels (§11)
 

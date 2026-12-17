@@ -8,10 +8,15 @@ extends DomainModule
 ##           does two things:
 ##             the part along the swing (the cup's axis) pushes the cup:
 ##               pumping or braking it
-##             a push up (y >= RELEASE_PUSH) held RELEASE_HOLD s hops Bob
-##               out, `launch` m/s upwards on top of the cup's velocity
-##           Sideways pumping never reaches y >= 0.8, so "pump" and "let go"
+##             a push that is mostly up (y >= RELEASE_PUSH, so also a
+##               diagonal like right+up on the keys, or a drag that started
+##               sideways) held RELEASE_HOLD s hops Bob out, `launch` m/s
+##               upwards on top of the cup's velocity
+##           Sideways pumping stays well below that, so "pump" and "let go"
 ##           cannot be mixed up, whatever angle a pendulum is at.
+##           A pendulum cup sits on a rigid rod and Bob holds on to it, like
+##           a loop swing with fixed arms: pumped hard enough it swings
+##           right over the top.
 ##           `hop: false` keeps Bob in the cup for the whole level.
 ##   clocks  small pendulums that only keep time (and tick)
 ##   gates   walls that are open for `open_for` s once every `period` s
@@ -20,13 +25,16 @@ extends DomainModule
 ##           analytic, so runs stay deterministic. A rope only moves up
 ##           and down: it lifts Bob, it never carries him sideways.
 ##
-## Both oscillators are linear (a spring, and a pendulum in the small-angle
-## form theta'' = -(g/L) theta), so their period never depends on how wide
-## they swing. That is the physics chapter 5 is about, and it keeps the
-## stored solutions exactly repeatable.
+## The spring is linear, so its period never depends on how wide it swings.
+## The pendulum is the real one, theta'' = -(g/L) sin(theta): for small
+## swings its period is 2 pi sqrt(L/g) whatever the swing (what chapter 5
+## is about), wide swings take a little longer (+4 % at 45 degrees), and it
+## can loop. It is stepped in SUBSTEPS semi-implicit Euler steps per frame,
+## which keeps its energy steady, and runs stay exactly repeatable.
 
-const RELEASE_PUSH := 0.8
+const RELEASE_PUSH := 0.45
 const RELEASE_HOLD := 0.15
+const SUBSTEPS := 4
 
 ## Runtime state of each cup: {type, axis, opening, pos, vel, s, v (spring)
 ## or theta, omega (pendulum), ...the JSON fields}.
@@ -40,6 +48,8 @@ var bob_cup := -1
 var release_serial := 0
 var clock_serial := 0
 var cup_serial := 0
+## Pendulum loops over the top.
+var loop_serial := 0
 
 var _push_force := 4.0
 var _hold := 0.0
@@ -271,11 +281,18 @@ func _step_cup(cup: Dictionary, drive: float, dt: float) -> void:
 	var before: float
 	if cup.type == "pendulum":
 		before = cup.theta
-		var acc: float = -(_g / cup.length) * cup.theta - cup.damping * cup.omega + drive / cup.length
-		cup.omega += acc * dt
-		cup.theta += cup.omega * dt
+		var h := dt / SUBSTEPS
+		var k: float = _g / cup.length
+		for i in SUBSTEPS:
+			cup.omega += (-k * sin(cup.theta) - cup.damping * cup.omega + drive / cup.length) * h
+			cup.theta += cup.omega * h
+		# Keep theta in [-pi, pi): a loop wraps it at the top.
+		cup.theta = wrapf(cup.theta, -PI, PI)
 		if signf(before) != signf(cup.theta):
-			cup_serial += 1
+			if absf(cup.theta) < PI * 0.5:
+				cup_serial += 1  # through the bottom
+			else:
+				loop_serial += 1  # over the top
 	else:
 		before = cup.s
 		var acc: float = -cup.w * cup.w * cup.s - cup.damping * cup.v + drive
@@ -287,10 +304,13 @@ func _step_cup(cup: Dictionary, drive: float, dt: float) -> void:
 
 
 ## Swing size of a cup right now (metres along the axis, or radians), from
-## its energy, so it reads steady even mid-swing.
+## its energy, so it reads steady even mid-swing. A pendulum with enough
+## energy to go over the top reports PI.
 func cup_amplitude(i: int) -> float:
 	var cup: Dictionary = cups[i]
 	if cup.type == "pendulum":
-		var w2: float = _g / cup.length
-		return sqrt(cup.theta * cup.theta + cup.omega * cup.omega / w2)
+		var k: float = _g / cup.length
+		var e: float = 0.5 * cup.omega * cup.omega + k * (1.0 - cos(cup.theta))
+		return acos(clampf(1.0 - e / k, -1.0, 1.0))
 	return sqrt(cup.s * cup.s + cup.v * cup.v / (cup.w * cup.w))
+
