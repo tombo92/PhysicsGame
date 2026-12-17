@@ -7,6 +7,14 @@ extends RefCounted
 ## mechanics perception layer (velocity and acceleration arrows) plus goal
 ## and danger cues, and they glow because they are the only light there is.
 
+## How much colour the world has earned, 0..1: 1 once Bob has seen white
+## light split by the prism (chapter 7, concept "colour"). GameProgress sets
+## it; the backdrop fades towards it, so the first time it blooms.
+static var colour := 0.0
+
+## The spectrum the backdrop gains (no pure red or goal mint: those stay cues).
+const SPECTRUM: Array[Color] = [Color("ff8a4c"), Color("ffd84a"), Color("b8f23e"), Color("4fc3ff"), Color("9a7bff")]
+
 # Space and surfaces.
 const BACKGROUND := Color("0b0e17")
 const BACKGROUND_TOP := Color("161b2e")

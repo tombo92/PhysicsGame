@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --path godot -s tools/screenshot.gd -- <level index|menu> <seconds of solution> <out.png>
 ##   godot --path godot -s tools/screenshot.gd -- intro<chapter index> <beat> <out.png>
 ## Pick a phone-like window with --resolution, e.g. --resolution 844x390.
+## Add --dev for levels behind the "coming soon" lock.
 ## Level shots skip the briefing card unless a flag asks for a state:
 ##   brief    keep the briefing card open (what the player sees first)
 ##   empty    drain Bob's tank and hold a push on the stick (out of juice)
@@ -19,7 +20,7 @@ func _go() -> void:
 	var flags := []
 	var args := []
 	for a in all:
-		(flags if a in ["brief", "empty", "stick", "stranded"] else args).append(a)
+		(flags if a in ["brief", "empty", "stick", "stranded", "--dev"] else args).append(a)
 	var main: Control = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

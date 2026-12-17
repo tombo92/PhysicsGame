@@ -390,6 +390,35 @@ def track_ch6_waves():
                   delay={"time": beat * (2 / 3), "feedback": 0.4, "insts": {"bell", "kalimba"}})
 
 
+def track_ch7_light():
+    """Bob Sees the Light: glassy and spacious. A slow sine pad in D lydian (the raised
+    fourth sounds like light), bells that climb like rays and a kalimba that answers
+    from higher up. 76 bpm, 4/4, no drums: waiting and aiming should feel calm."""
+    bpm = 76
+    beat = 60.0 / bpm
+    prog = [chord("D3 A3 F#4"), chord("E3 B3 G#4"), chord("B2 F#3 D4"), chord("G2 D3 B3")]
+    ev = []
+    bars = 12
+    for bar in range(bars):
+        ch = prog[bar % 4]
+        b0 = bar * 4
+        ev.append((b0 * beat, 3.9 * beat, ch[0] - 12, "bass", 0.35))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.3))
+        # A ray: the chord climbs in eighths, two octaves up, then holds.
+        tones = [ch[0], ch[1], ch[2], ch[0] + 12, ch[1] + 12, ch[2] + 12]
+        for k, m in enumerate(tones):
+            ev.append(((b0 + k * 0.5) * beat, 0.8 * beat, m + 12, "bell", 0.07 + 0.015 * k))
+    melody = [(0, "A5", 2), (2, "G#5", 1), (3, "F#5", 1), (4, "E5", 3), (8, "B5", 2), (10, "A5", 1),
+              (11, "F#5", 1), (12, "D5", 4)]
+    for rep in range(3):
+        off = rep * 16
+        for b, n, d in melody:
+            ev.append(((off + b) * beat, d * beat, midi(n) + (12 if rep == 1 else 0), "kalimba", 0.3))
+    return render(ev, bars * 4 * beat, {"pad": 0.9, "bell": 0.7, "kalimba": 0.6, "bass": 0.1}, 3.4,
+                  delay={"time": beat * 0.75, "feedback": 0.45, "insts": {"bell", "kalimba"}})
+
+
 TRACKS = {
     "ch1_line": track_ch1_line,
     "ch2_up": track_ch2_up,
@@ -397,6 +426,7 @@ TRACKS = {
     "ch4_fields": track_ch4_fields,
     "ch5_osc": track_ch5_osc,
     "ch6_waves": track_ch6_waves,
+    "ch7_light": track_ch7_light,
 }
 
 

@@ -18,6 +18,7 @@ func current_stage() -> Dictionary:
 
 func complete(level: LevelData) -> Dictionary:
 	var result := model.complete(level, graph)
+	_sync_colour()
 	save_progress()
 	return result
 
@@ -28,6 +29,12 @@ func load_progress() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	if typeof(parsed) == TYPE_DICTIONARY:
 		model = ProgressModel.from_dict(parsed)
+	_sync_colour()
+
+
+## The world keeps its colour once Bob has met the prism (chapter 7).
+func _sync_colour() -> void:
+	Palette.colour = 1.0 if model.physics_known.has("colour") else 0.0
 
 
 func save_progress() -> void:
@@ -40,4 +47,5 @@ func save_progress() -> void:
 
 func reset_progress() -> void:
 	model = ProgressModel.new()
+	_sync_colour()
 	save_progress()

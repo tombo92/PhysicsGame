@@ -24,6 +24,12 @@
     "wave_01_rope_lift.json",
     "wave_02_two_bumps.json",
     "wave_03_still_points.json",
-    "wave_04_quiet_spot.json"
+    "wave_04_quiet_spot.json",
+    "light_01_lights_on.json",
+    "light_02_bounce_off.json",
+    "light_03_turn_the_mirror.json",
+    "light_04_bent_straw.json",
+    "light_05_light_pipe.json",
+    "light_06_rainbow_key.json"
   ]
 }

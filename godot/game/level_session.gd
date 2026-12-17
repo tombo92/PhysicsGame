@@ -36,6 +36,9 @@ func reset() -> void:
 	var wave := waves()
 	if wave != null:
 		wave.setup(level.world_def, kernel.world, bob)
+	var light := optics()
+	if light != null:
+		light.setup(level.world_def, kernel.world, bob)
 	state = State.PLAYING
 	fail_reason = ""
 	fuel_left = level.fuel if level.has_limited_fuel() else INF
@@ -50,6 +53,17 @@ func waves() -> WaveModule:
 	return kernel.rules.get_module("wave") as WaveModule
 
 
+## The light layer, or null in levels without one.
+func optics() -> OpticsModule:
+	return kernel.rules.get_module("optics") as OpticsModule
+
+
+## Bob sits in a lamp: the stick aims the beam and costs no juice.
+func in_lamp() -> bool:
+	var light := optics()
+	return light != null and light.is_holding_bob()
+
+
 ## Desired push, length <= 1. In 1D levels the vertical part is dropped.
 func set_push(v: Vector2) -> void:
 	_push = v.limit_length(1.0)
@@ -58,7 +72,10 @@ func set_push(v: Vector2) -> void:
 
 
 func current_push() -> Vector2:
-	return _push if fuel_left > 0.0 else Vector2.ZERO
+	var light := optics()
+	if light != null and light.mute_left > 0.0:
+		return Vector2.ZERO
+	return _push if fuel_left > 0.0 or in_lamp() else Vector2.ZERO
 
 
 func fuel_fraction() -> float:
@@ -104,7 +121,7 @@ func _step() -> void:
 	bob.thrust = push * level.push_force
 	if push != Vector2.ZERO:
 		has_pushed = true
-		if level.has_limited_fuel():
+		if level.has_limited_fuel() and not in_lamp():
 			fuel_left = maxf(0.0, fuel_left - push.length() * DT)
 	kernel.step(DT)
 	elapsed += DT

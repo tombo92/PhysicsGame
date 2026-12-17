@@ -75,7 +75,28 @@ theta'' = -(g/L) sin theta (4 semi-implicit substeps per frame, energy
 steady), so it is isochronous for small swings only and can loop over the
 top. Runs stay deterministic, so recorded solutions replay exactly. The
 view reads `release_serial`, `clock_serial`, `cup_serial` and
-`loop_serial` to play hop, tick and loop effects. Chapter 6 (waves) adds ropes (analytic pulses and standing waves Bob stands on; they only lift him) to the module, and ponds to `WorldGeometry` (a static, time-averaged interference hazard; the view animates the ripples).
+`loop_serial` to play hop, tick and loop effects. Chapter 6 (waves) adds ropes (analytic pulses and standing waves Bob stands on; they only lift him) to the module, and ponds to `WorldGeometry` (a static, time-averaged interference hazard; the view animates the ripples). `WaveView` draws ropes and ponds.
+
+## Light (chapter 7)
+
+`OpticsModule` (`sim/modules/optics_module.gd`, domain id `optics`) sits
+above mechanics. It owns lamps (sockets), mirrors, glass polygons,
+receivers ("sleeping lamps"), doors and light bridges. Rolling into a lamp
+seats Bob there: the session stops spending juice, and the stick aims the
+beam instead of pushing him (15° steps, only into the half circle the lamp
+faces, so aiming can never mean "pull back"; pulling back for 0.3 s hops
+him out). The beam is traced in 2D against segments and circles: mirrors
+reflect, glass refracts by Snell's law with total internal reflection, and
+white light splits into three colours in glass with `dispersion`. Doors and
+bridges react to lit receivers; doors block light too, so the module
+retraces until nothing changes. Tracing only happens when something the
+light depends on changed (aim, a lamp lit, a mirror notch), so runs are
+cheap and replay exactly. `LightView` (`scenes/light_view.gd`) draws it all,
+and `scenes/darkness.gdshader` dims the world except around Bob, lamps,
+awake receivers, the goal and the beams. Winning the prism level adds the
+concept `colour`: from then on `Palette.colour` is 1 and the backdrop of
+every screen keeps soft colour clouds. Dev helper: `tools/aim_sweep.gd`
+lists, per lamp and mirror notch, which aims wake which receivers.
 
 ## Levels (§11)
 

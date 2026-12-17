@@ -207,6 +207,42 @@
           "text": "Bob realises he has been wobbling for a whole chapter. He is a wave now. Mostly."
         }
       ]
+    },
+    {
+      "id": "ch7_light",
+      "domain": "optics",
+      "kicker": "Chapter 7 · Light",
+      "title": "Bob Sees the Light",
+      "levels": [
+        "light_01",
+        "light_02",
+        "light_03",
+        "light_04",
+        "light_05",
+        "light_06"
+      ],
+      "intro": [
+        {
+          "scene": "glow",
+          "text": "Bob has been glowing this whole time. Nobody mentioned it."
+        },
+        {
+          "scene": "beam",
+          "text": "He points the glow somewhere. It goes there, in a perfectly straight line. Show-off."
+        },
+        {
+          "scene": "mirror",
+          "text": "It hits something shiny and comes back at a different angle. The same angle, actually. Bob checks twice."
+        },
+        {
+          "scene": "bend",
+          "text": "Inside glass, light gets lazy and bends. Bob relates."
+        },
+        {
+          "scene": "prism",
+          "text": "Then a triangle of glass splits his light into… colours? Bob did not know he contained colours."
+        }
+      ]
     }
   ]
 }
