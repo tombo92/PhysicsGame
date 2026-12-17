@@ -47,7 +47,8 @@ static func _draw_zone(v: WorldView, heat: ThermoModule, i: int, s: float, t: fl
 	var col := temp_colour(temp)
 	var gas := _gas_rect(heat, i)
 	var r := v.rect_to_screen(gas)
-	v.draw_rect(r, Color(col, 0.07 + 0.1 * temp))
+	v.draw_rect(r, Color(col, 0.12 + 0.1 * temp))
+	v.draw_rect(r, Color(col, 0.35), false, 1.5)
 	# The particles: each wanders on its own Lissajous path, faster with heat.
 	var n := clampi(int(gas.size.x * gas.size.y * DENSITY), 6, MAX_DOTS)
 	var speed := 0.15 + 2.2 * sqrt(temp)
@@ -60,11 +61,27 @@ static func _draw_zone(v: WorldView, heat: ThermoModule, i: int, s: float, t: fl
 		var w := 0.5 + 0.47 * cos(ph * 1.7 + k * 1.3) * (0.5 + 0.5 * h1) + (h2 - 0.5) * 0.4
 		var p := r.position + Vector2(clampf(u, 0.02, 0.98) * r.size.x, clampf(w, 0.02, 0.98) * r.size.y)
 		v.draw_circle(p, dot, Color(col, 0.45 + 0.3 * temp))
-	_draw_thermometer(v, heat.zones[i].rect, temp, str(z.label), s)
+	_draw_thermometer(v, heat.zones[i].rect, temp, str(z.label), s, _mark(v, heat, i))
 
 
-## A small thermometer in the zone's top left corner, filled to T.
-static func _draw_thermometer(v: WorldView, zone: Rect2, temp: float, label: String, s: float) -> void:
+## The temperature that matters in a zone, for a tick on its thermometer:
+## where hot gas starts to float Bob, or where its ice melts.
+## {t: float, text: String}, or empty.
+static func _mark(v: WorldView, heat: ThermoModule, i: int) -> Dictionary:
+	for c in heat.ice:
+		if c.zone == i:
+			return {"t": float(c.melt), "text": "melts"}
+	var lift := float(heat.zones[i].lift)
+	var g := v.session.kernel.world.gravity.length()
+	if lift > 0.0 and g > 0.0 and g < lift:
+		return {"t": g / lift, "text": "floats"}
+	return {}
+
+
+## A small thermometer in the zone's top right corner, filled to T, with a
+## tick where something happens.
+static func _draw_thermometer(v: WorldView, zone: Rect2, temp: float, label: String, s: float,
+		mark: Dictionary) -> void:
 	var r := v.rect_to_screen(zone)
 	var h := clampf(r.size.y * 0.5, 26.0, 70.0)
 	var w := 7.0
@@ -77,6 +94,14 @@ static func _draw_thermometer(v: WorldView, zone: Rect2, temp: float, label: Str
 	v.draw_rect(Rect2(at + Vector2(0, h * (1.0 - temp)), Vector2(w, h * temp)), temp_colour(temp))
 	v.draw_rect(tube, Color(Palette.TEXT_DIM, 0.8), false, 1.5)
 	v.draw_circle(at + Vector2(w * 0.5, h + 4.0), 5.5, temp_colour(temp))
+	if not mark.is_empty():
+		var y := at.y + h * (1.0 - float(mark.t))
+		var on := temp >= float(mark.t) - 1e-6
+		var c := Color(Palette.TEXT, 0.95) if on else Color(Palette.TEXT_DIM, 0.8)
+		v.draw_line(Vector2(at.x - 5.0, y), Vector2(at.x + w + 5.0, y), c, 2.0)
+		var font := UiKit.font(700)
+		var tw := font.get_string_size(str(mark.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		v.draw_string(font, Vector2(at.x - tw - 8.0, y + 4.0), str(mark.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, c)
 	if label != "" and s > 14.0:
 		var font := UiKit.font(700)
 		var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
@@ -119,7 +144,7 @@ static func _draw_ice(v: WorldView, c: Dictionary, t: float) -> void:
 static func _draw_stove(v: WorldView, heat: ThermoModule, i: int, s: float, t: float) -> void:
 	var h: Dictionary = heat.heaters[i]
 	var p := v.to_screen(heat.heater_pos(i))
-	var r := maxf(16.0, 0.7 * s)
+	var r := maxf(22.0, 0.7 * s)
 	var temp: float = heat.zones[h.zone].temp
 	var seated := heat.bob_heater == i
 	var cooling := seated and heat.knob < -0.05

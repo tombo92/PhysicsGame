@@ -30,9 +30,14 @@ const HEAT_RATE := 0.5
 const KNOB_DEADZONE := 0.35
 const EXIT_PUSH := 0.6
 const EXIT_HOLD := 0.3
-const HOP_MUTE := 0.25
+const HOP_MUTE := 0.4
 const CAPTURE_RADIUS := 0.6
 const RECAPTURE_DISTANCE := 1.5
+## A stove takes Bob back this long after he hopped out if he came straight
+## down again (less than RECAPTURE_SIDEWAYS off to the side): a hop that was
+## too early drops him back into the seat. Leaving sideways still works.
+const RECAPTURE_TIME := 0.9
+const RECAPTURE_SIDEWAYS := 0.25
 
 ## Each: {rect: Rect2, temp: float, lift: float, leak: float, ambient: float, label: String}
 var zones: Array[Dictionary] = []
@@ -61,6 +66,7 @@ var last_melt := -1
 var _push_force := 4.0
 var _hold := 0.0
 var _cooldown := -1
+var _since_hop := 0.0
 
 
 func _init() -> void:
@@ -142,6 +148,7 @@ func resolve_constraints(kernel: SimKernel, dt: float) -> void:
 	var bob := kernel.find_particle("bob")
 	var push := bob.thrust / _push_force if _push_force > 0.0 else Vector2.ZERO
 	mute_left = maxf(0.0, mute_left - dt)
+	_since_hop += dt
 	knob = 0.0
 	if bob_heater >= 0:
 		_steer(bob, push, dt)
@@ -172,6 +179,7 @@ func _steer(bob: Particle, push: Vector2, dt: float) -> void:
 			bob_heater = -1
 			_hold = 0.0
 			mute_left = HOP_MUTE
+			_since_hop = 0.0
 			release_serial += 1
 	elif absf(push.x) > absf(push.y):
 		_hold = 0.0
@@ -223,7 +231,9 @@ func heater_pos(i: int) -> Vector2:
 
 
 func _maybe_seat(bob: Particle) -> void:
-	if _cooldown >= 0 and bob.position.distance_to(_heater_pos(_cooldown)) > RECAPTURE_DISTANCE:
+	var back := _cooldown >= 0 and _since_hop >= RECAPTURE_TIME - 1e-6 \
+		and absf(bob.position.x - _heater_pos(_cooldown).x) < RECAPTURE_SIDEWAYS
+	if _cooldown >= 0 and (back or bob.position.distance_to(_heater_pos(_cooldown)) > RECAPTURE_DISTANCE):
 		_cooldown = -1
 	for i in heaters.size():
 		if i != _cooldown and bob.position.distance_to(_heater_pos(i)) < CAPTURE_RADIUS:

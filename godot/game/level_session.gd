@@ -104,8 +104,8 @@ func current_push() -> Vector2:
 	if light != null and light.mute_left > 0.0:
 		return Vector2.ZERO
 	var heat := thermo()
-	if heat != null and heat.mute_left > 0.0:
-		return Vector2.ZERO
+	if heat != null and heat.mute_left > 0.0 and _push.y < 0.0:
+		return Vector2.ZERO  # the thumb is still pulling down from the hop
 	if momentum() != null and not throws_pebbles() and _push.length() < MomentumModule.AIM_ZONE:
 		return Vector2.ZERO  # a light touch only aims the cue line
 	return _push if fuel_left > 0.0 or in_lamp() else Vector2.ZERO

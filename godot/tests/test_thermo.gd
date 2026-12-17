@@ -111,3 +111,16 @@ func test_chapter_levels_exist_and_need_the_stove() -> void:
 				s._step()
 				seated = seated or s.thermo().is_holding_bob()
 		check(seated, "%s: the solution uses a stove" % id)
+
+
+func test_a_hop_straight_back_down_lands_in_the_stove_again() -> void:
+	# Game-designer review: an early hop must not strand Bob next to the stove.
+	var s := _session({"bob": {"position": [2, 1.15], "heater": 0}}, {"fuel": 1.0})
+	_hold(s, Vector2(0, -1), 0.35)
+	check(not s.thermo().is_holding_bob(), "hopped out")
+	_hold(s, Vector2.ZERO, 1.5)
+	check(s.thermo().is_holding_bob(), "and dropped back into the seat")
+	var away := _session({"bob": {"position": [2, 1.15], "heater": 0}}, {"fuel": 1.0})
+	away.run_solution([{"push": [0, -1], "duration": 0.35}, {"push": [1, 0], "duration": 0.3},
+		{"push": [0, 0], "duration": 1.2}], 0.0)
+	check(not away.thermo().is_holding_bob(), "leaving sideways still works")

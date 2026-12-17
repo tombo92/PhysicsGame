@@ -5,7 +5,7 @@
   "dimensions": 2,
   "objectives": [
     "melt the ice wall far away",
-    "the stove is nowhere near it"
+    "heat, then wait: heat travels on its own"
   ],
   "concepts": [
     "heat_flow",
@@ -26,7 +26,7 @@
       "An ice wall blocks the way to the flag. The only stove is all the way back here.",
       "Bob heats the air next to him. He would like to know if heat stays where you put it."
     ],
-    "hint": "Keep heating. Watch the thermometers: the warmth crawls along on its own, from hot to cold.",
+    "hint": "Heat until A's thermometer is full, then hop out and watch the warmth crawl over to the ice on its own.",
     "win": "The heat walked over all by itself, always from hot to cold, until the ice gave up. It never walks back.",
     "fail_hazard": "Ouch. Again!",
     "fail_time": "Too slow. Again!"
@@ -115,12 +115,12 @@
       {
         "a": 0,
         "b": 1,
-        "rate": 0.35
+        "rate": 0.5
       },
       {
         "a": 1,
         "b": 2,
-        "rate": 0.35
+        "rate": 0.5
       }
     ],
     "ice": [
@@ -132,7 +132,7 @@
           6
         ],
         "zone": 2,
-        "melt": 0.5
+        "melt": 0.45
       }
     ],
     "heaters": [
@@ -166,7 +166,7 @@
         1,
         0
       ],
-      "duration": 9.0
+      "duration": 3.0
     },
     {
       "push": [
@@ -177,10 +177,17 @@
     },
     {
       "push": [
+        1,
+        0
+      ],
+      "duration": 0.4
+    },
+    {
+      "push": [
         0,
         0
       ],
-      "duration": 0.6
+      "duration": 7.0
     },
     {
       "push": [
