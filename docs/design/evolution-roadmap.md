@@ -336,6 +336,39 @@ through a gap only at high speed; "simultaneous" flashes disagree. Math:
 ratios, square roots, γ as Bob's "squish factor". Keep it playful and
 honest: no twin paradox lectures.
 
+> **Update 2026-12-17 (Tom): relativity and 4D come back later.** The speed
+> limit idea above is not a one-off chapter: from "Speed Limit" on, relativity
+> is picked up again in later levels (clock-tick doors, Doppler colour,
+> "which frame is still?" in ch16, fast particles in the particle chapter).
+> The big step is a **spacetime view** (4D = x, y, z and time): a Minkowski
+> diagram where Bob's path is a line, light is the 45 degree line he can never
+> cross, and "now" is a slice. Plan: ch14 introduces it in 1+1 dimensions (a
+> time axis next to the 1D track, like the ch1 line), a later chapter goes 2+1
+> (with the 3D engine's camera: time as the vertical axis, Bob's world line a
+> helix or a straight ray). Levels: meet a friend on the light cone; the door
+> that is open "at the same time" for one observer only; a twin who takes the
+> shorter path through time. Hidden math: vectors with 4 components, the
+> invariant interval, hyperbolas.
+
+**Ch12b "Smash!" (particle physics) -> Smasher Bob.** Tom (2026-12-17): particle
+physics before or after radioactivity. **Recommended: right after it** (after
+rad_03): radioactivity gives the decay and the conservation of charge, and
+the magnet chapter gives the curvature, so a bubble chamber is the natural
+next step. Core mechanic: Bob watches tracks in a bubble chamber (a ch6
+magnet field over a dark box): the curl direction tells the charge, the
+radius tells momentum over charge. Levels (6): track_01 Which Way It Curls
+(sign of charge, read two tracks), track_02 Heavy and Light (same push, bigger
+radius = more momentum), track_03 Missing Track (a neutral particle leaves no
+line: find where it must have gone from the V where it decays), track_04
+Pair Production (a photon becomes a + and a - curling apart), track_05
+Annihilation (+ meets -, two flashes go out back to back: momentum), track_06
+Collider (two beams, what comes out must add up: conservation as a puzzle).
+Verb: place a detector plate / choose the field strength. Reuses
+EMModule (magnetic circle, exact rotation) and NuclearModule (decay), plus
+a new TrackView drawing fading curved trails; no new physics engine. Hidden
+math: radius = m v / (q B) as a ratio, adding vectors that sum to zero.
+Ability candidate: "Annihilate" (Bob meets his antiparticle and flashes).
+
 **Ch15 "Probably Bob" (quantum) → Quantum Bob.** Bob spreads out (verb:
 spread / look). Tunneling through a thin wall with a probability shown as
 glow; double slit with Bob himself; looking collapses him into one place
