@@ -46,6 +46,8 @@ var _bubble: PanelContainer
 var _top: HBoxContainer
 var _stats: HBoxContainer
 var _restart_button: Control
+var _ability_button: IconButton
+var _fx: TrophyFx
 var _root: VBoxContainer
 var _rotate_tip: Label
 var _hint: Control
@@ -67,7 +69,6 @@ var _result_timer := -1.0
 var _resolved := false
 var _clock := 0.0
 var _had_fuel := true
-var _last_tick := -1
 ## The level waits behind its briefing card until the player taps "Let's go",
 ## and again whenever they reopen it with the "?" button.
 var paused := false
@@ -84,8 +85,8 @@ var _still_for := 0.0
 var _empty_for := 0.0
 var _stranded: Button
 var _fuel_shake := 0.0
+var _knob_clock := 0.0
 ## The time limit ticks for its last few seconds.
-const TICK_SECONDS := 5
 
 
 func setup(p_level: LevelData, p_has_next: bool, p_index := 0) -> void:
@@ -97,8 +98,15 @@ func setup(p_level: LevelData, p_has_next: bool, p_index := 0) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	EnginePrefetch.maybe_start(level.id)
 	session = LevelSession.new(level)
+	var replay := GameProgress.model.is_completed(level.id)
+	session.abilities = Abilities.for_play(level, GameProgress.model.physics_known, replay)
 	_build_ui()
+	_view.add_child(ClockBar.new(session))
+	_fx = TrophyFx.new(_view)
+	_fx.watcher = TrophyWatcher.new(GameProgress.model, session, replay)
+	_view.add_child(_fx)
 	_view.set_session(session)
 	_view.bonked.connect(func(strength: float):
 		Sfx.play("bonk", lerpf(1.2, 0.8, strength))
@@ -107,6 +115,7 @@ func _ready() -> void:
 		Sfx.play("whoosh", 1.3)
 		Sfx.haptic(12))
 	_view.looped.connect(func():
+		_fx.feed(_fx.watcher.looped())
 		Sfx.play("whoosh", 0.8)
 		Sfx.haptic(20))
 	_view.ticked.connect(_on_ticked)
@@ -120,6 +129,10 @@ func _ready() -> void:
 	_view.lamp_woke.connect(func(i: int):
 		Sfx.play("chime", [1.0, 1.26, 1.5, 2.0][i % 4])
 		Sfx.haptic(20))
+	_view.momentum_event.connect(_on_momentum)
+	_view.thermo_event.connect(_on_thermo)
+	_view.em_event.connect(_on_em)
+	_view.nuclear_event.connect(_on_nuclear)
 	_view.boinged.connect(func(strength: float):
 		Sfx.play("boing", lerpf(0.9, 1.15, strength))
 		Sfx.haptic(int(10 + 10 * strength)))
@@ -141,6 +154,7 @@ func _process(delta: float) -> void:
 		session.advance(delta)
 		_play_running_sounds()
 		_watch_juice(delta)
+		_fx.feed(_fx.watcher.tick())
 		if session.state == LevelSession.State.WON:
 			_on_won()
 		elif session.state == LevelSession.State.LOST:
@@ -180,7 +194,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("reset_level"):
+	if event.is_action_pressed("ability") and session.active_ability() != "":
+		_use_ability()
+	elif event.is_action_pressed("reset_level"):
 		_restart()
 	elif event.is_action_pressed("back_to_menu"):
 		finished.emit(false)
@@ -202,16 +218,11 @@ func _play_running_sounds() -> void:
 	if session.state != LevelSession.State.PLAYING:
 		Sfx.stop_push()
 		return
-	Sfx.set_push(session.current_push().length())
+	Sfx.set_push(0.0 if session.throws_pebbles() else session.current_push().length())
 	var has_fuel := session.fuel_left > 0.0
 	if _had_fuel and not has_fuel:
 		_on_out_of_juice()
 	_had_fuel = has_fuel
-	if level.time_limit > 0.0:
-		var left := int(ceilf(level.time_limit - session.elapsed))
-		if left <= TICK_SECONDS and left > 0 and left != _last_tick:
-			Sfx.play("tick", 1.0 + 0.08 * (TICK_SECONDS - left))
-		_last_tick = left
 
 
 func goal_line() -> String:
@@ -319,10 +330,68 @@ func _show_stranded(stuck := true) -> void:
 	_stranded.modulate.a = 0.0
 	create_tween().tween_property(_stranded, "modulate:a", 1.0, 0.25)
 	Sfx.play("blip", 0.8)
-	_speech.text = "Bob is out of juice and going nowhere. Tap Retry." if stuck \
-		else "Bob is out of juice. If this is going nowhere, tap Retry."
+	var what := "pebbles" if session.throws_pebbles() else "juice"
+	_speech.text = "Bob is out of %s and going nowhere. Tap Retry." % what if stuck \
+		else "Bob is out of %s. If this is going nowhere, tap Retry." % what
 	_speech_more.visible = false
 	_pop_bubble()
+
+
+## Chapter 8: pool-ball clacks pitched by mass (heavy = low), a soft
+## thud when Bob gets stuck, a flick per pebble, a clunk for a plate.
+func _on_momentum(kind: String, value: float) -> void:
+	match kind:
+		"clack":
+			Sfx.play("clack", clampf(1.25 / sqrt(maxf(value, 0.1)), 0.5, 1.6))
+			Sfx.haptic(int(10 + 4 * value))
+		"stick":
+			Sfx.play("squelch")
+			Sfx.haptic(25)
+		"throw":
+			Sfx.play("toss", randf_range(0.95, 1.1))
+			Sfx.haptic(8)
+		"press":
+			Sfx.play("clunk")
+			Sfx.haptic(30)
+
+
+## Chapter 9: the stove knob clicks (higher while heating, lower while
+## cooling), ice melts with a fizz.
+func _on_thermo(kind: String, value: float) -> void:
+	match kind:
+		"knob":
+			_knob_clock += get_process_delta_time()
+			if _knob_clock >= 0.12:
+				_knob_clock = 0.0
+				Sfx.play("tick", 1.3 if value > 0.0 else 0.8)
+		"melt":
+			Sfx.play("fizz")
+			Sfx.haptic(30)
+
+
+## Chapters 5-6: a zap when Bob's charge changes, a hum when a wire loop
+## lights up, a clunk when its door opens.
+func _on_em(kind: String, value: float) -> void:
+	match kind:
+		"charge":
+			Sfx.play("zap", 1.2 if value > 0.0 else (0.85 if value < 0.0 else 0.6))
+			Sfx.haptic(15)
+		"coil":
+			Sfx.play("hum")
+			Sfx.haptic(30)
+		"door":
+			Sfx.play("clunk")
+
+
+## Chapter 7: the Geiger counter clicks for every nucleus that goes (a few
+## per frame at most), a lump giving way rumbles.
+func _on_nuclear(kind: String, _value: float) -> void:
+	match kind:
+		"click":
+			Sfx.play("geiger", randf_range(0.9, 1.2))
+		"crumble":
+			Sfx.play("rumble")
+			Sfx.haptic(40)
 
 
 ## The clock pendulum ticks low, Bob's own swing ticks high: when they
@@ -331,10 +400,43 @@ func _on_ticked(clock: bool) -> void:
 	Sfx.play("tick", 0.62 if clock else 0.95)
 
 
+## The ability button: fire, with a puff and a sound; a dull tick if it
+## did nothing (no speed to brake, no charge to flip).
+func _use_ability() -> void:
+	if paused or briefing_open or session.state != LevelSession.State.PLAYING:
+		return
+	if session.use_ability():
+		Sfx.play("zap" if session.active_ability() == "flip" else "clunk", 1.3)
+		Sfx.haptic(25)
+		_view.add_ring(_view.to_screen(session.bob.position), 60.0, 0.35, Palette.ACCENT)
+		_fx.feed(_fx.watcher.ability_used(session.active_ability()))
+		if _ability_button != null:
+			_ability_button.pips = session.ability_uses_left
+	else:
+		Sfx.play("tick", 0.7)
+		if _ability_button != null:
+			# Nothing to do (no speed, no charge, none left): a little "no" shake.
+			var tw := _ability_button.create_tween()
+			var x := _ability_button.position.x
+			for k in 4:
+				tw.tween_property(_ability_button, "position:x", x + (6.0 if k % 2 == 0 else -6.0), 0.035)
+			tw.tween_property(_ability_button, "position:x", x, 0.035)
+
+
+## The settings card; the level waits behind it.
+func _open_settings() -> void:
+	var was := paused
+	paused = true
+	BobInput.release_pointer()
+	SettingsPanel.open(self).closed.connect(func(): paused = was or briefing_open)
+
+
 func _restart() -> void:
+	_fx.watcher.restart()
 	session.reset()
+	if _ability_button != null:
+		_ability_button.pips = session.ability_uses_left
 	_had_fuel = true
-	_last_tick = -1
 	_juice_warned = 0
 	_still_for = 0.0
 	_empty_for = 0.0
@@ -356,10 +458,19 @@ func _on_won() -> void:
 	Sfx.play("win")
 	Sfx.haptic(40)
 	Music.duck(1.4)
-	var result: Dictionary = GameProgress.complete(level)
+	_fx.feed(_fx.watcher.won())
+	var result: Dictionary = GameProgress.complete(level, session.beat_par())
+	ArcadeScore.submit(Trophies.score(GameProgress.model))
 	var body := PackedStringArray([level.line("win", "Bob made it. Bob is as surprised as you are.")])
 	if not result.new_physics.is_empty():
 		body.append("New idea: %s." % ", ".join(_pretty(result.new_physics)))
+	if level.par_time > 0.0:
+		if session.beat_par():
+			body.append("Clock star! %s s, under %s s.%s" % [_num(snappedf(session.elapsed, 0.1)), _num(level.par_time),
+					"" if result.new_clock_star else " (Already yours.)"])
+		else:
+			body.append("Done in %s s. Under %s s earns the clock star, if Bob feels like it." % [
+					_num(snappedf(session.elapsed, 0.1)), _num(level.par_time)])
 	var evolved: Dictionary = result.evolved_to
 	if not evolved.is_empty():
 		body.append("Bob evolved into %s! %s" % [evolved.get("name", "?"), evolved.get("blurb", "")])
@@ -385,6 +496,7 @@ func _show_result() -> void:
 
 
 func _on_lost() -> void:
+	_fx.feed(_fx.watcher.lost())
 	_fails += 1
 	_fail_timer = FAIL_RESET_DELAY
 	BobInput.release_pointer()
@@ -440,11 +552,23 @@ func _update_hud() -> void:
 	_fuel_fill.bg_color = Palette.HAZARD if low else Palette.ACCELERATION
 	_fuel_fill.shadow_color = Color(_fuel_fill.bg_color, 0.45)
 	_fuel_bar.modulate.a = 0.55 + 0.45 * absf(sin(_clock * TAU * 2.0)) if low and f > 0.0 else 1.0
-	_fuel_label.text = "empty" if f <= 0.0 else "juice"
+	_fuel_label.text = "empty" if f <= 0.0 else ("pebbles" if session.throws_pebbles() else "juice")
 	_fuel_label.add_theme_color_override("font_color", Palette.HAZARD if low else Palette.TEXT_DIM)
 	_fuel_shake = maxf(0.0, _fuel_shake - get_process_delta_time())
 	_fuel_box.pivot_offset = _fuel_box.size * 0.5
 	_fuel_box.rotation = sin(_fuel_shake * 60.0) * 0.05 * (_fuel_shake / 0.3)
+
+
+## Long titles shrink (a little below the small size) before they get an ellipsis:
+## on a portrait phone "Gravity Is Bullying Bob" lost its last word.
+func _fit_title() -> void:
+	var f := _title.get_theme_font("font")
+	var want := UiKit.SIZE_BODY + 2
+	var width := _title.size.x
+	while want > UiKit.SIZE_SMALL - 3 and f.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, want).x > width:
+		want -= 1
+	if _title.get_theme_font_size("font_size") != want:
+		_title.add_theme_font_size_override("font_size", want)
 
 
 func _relayout() -> void:
@@ -526,9 +650,11 @@ func _build_ui() -> void:
 	names.add_child(kicker)
 	_title = UiKit.label(level.title, UiKit.SIZE_BODY + 2, Palette.TEXT, 600)
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_title.resized.connect(_fit_title)
 	names.add_child(_title)
 	_help_button = IconButton.make("help", func(): open_briefing(), "What was the goal?")
 	top.add_child(_help_button)
+	top.add_child(IconButton.make("gear", _open_settings, "Settings"))
 	_restart_button = IconButton.make("restart", _restart, "Restart")
 	top.add_child(_restart_button)
 
@@ -583,6 +709,17 @@ func _build_ui() -> void:
 	_stranded.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_stranded.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_view.add_child(_stranded)
+	# The ability button (docs/design/abilities.md): bottom right of the
+	# world, only in levels where Bob may use one.
+	if session.active_ability() != "":
+		_ability_button = IconButton.make("ability_" + session.active_ability(), _use_ability,
+			str(Abilities.ALL[session.active_ability()].name))
+		_ability_button.custom_minimum_size = Vector2(UiKit.TOUCH + 12, UiKit.TOUCH + 12)
+		_ability_button.pips = session.ability_uses_left
+		_ability_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+		_ability_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_ability_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_view.add_child(_ability_button)
 
 	_rotate_tip = UiKit.label("Tip: turn your phone sideways for a bigger view.", UiKit.SIZE_SMALL, Palette.TEXT_FAINT)
 	_rotate_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -804,12 +941,16 @@ func _build_briefing() -> void:
 	chips.add_theme_constant_override("v_separation", 8)
 	col.add_child(chips)
 	_brief_chip(chips, "Push: " + BobInput.push_hint(), Palette.TEXT_DIM)
-	if level.has_limited_fuel():
+	if session.throws_pebbles():
+		_brief_chip(chips, "No juice: %d pebbles to throw" % session.momentum().pebbles_total, Palette.ACCELERATION)
+	elif level.has_limited_fuel():
 		_brief_chip(chips, "Juice: %s s of pushing" % _num(level.fuel), Palette.ACCELERATION)
-	if level.time_limit > 0.0:
-		_brief_chip(chips, "Clock: %s s" % _num(level.time_limit), Palette.HAZARD)
+	if level.par_time > 0.0:
+		_brief_chip(chips, "Bonus star: under %s s" % _num(level.par_time), Palette.GOAL)
 	if session.kernel.world.gravity != Vector2.ZERO:
 		_brief_chip(chips, "Gravity: on", Palette.FIELD)
+	if session.active_ability() != "":
+		_brief_chip(chips, str(Abilities.ALL[session.active_ability()].chip), Palette.ACCENT)
 
 	_brief_go = UiKit.button("Let's go", close_briefing, true)
 	_brief_go.custom_minimum_size.y = 68

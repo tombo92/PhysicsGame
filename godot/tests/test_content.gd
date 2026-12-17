@@ -24,7 +24,7 @@ const LEVEL_KEYS := {
 		"solution",
 	],
 	"story": ["intro", "hint", "win", "fail_hazard", "fail_time"],
-	"rules": ["push_force", "fuel", "time_limit"],
+	"rules": ["push_force", "fuel", "par_time", "time_limit", "abilities"],
 	"world":
 	[
 		"bounds",
@@ -47,9 +47,34 @@ const LEVEL_KEYS := {
 		"receivers",
 		"doors",
 		"bridges",
+		"pucks",
+		"plates",
+		"zones",
+		"flows",
+		"heaters",
+		"pistons",
+		"ice",
+		"charges",
+		"capacitors",
+		"chargers",
+		"magnets",
+		"coils",
+		"lumps",
+		"sources",
+		"sheets",
+		"gas",
+		"gas_walls",
+		"handles",
+		"eyes",
+		"gas_doors",
+		"seat",
+		"grips",
+		"towers",
+		"wheels",
 		"goal",
 	],
-	"bob": ["position", "velocity", "mass", "cup", "socket"],
+	"bob": ["position", "velocity", "mass", "cup", "socket", "pebbles", "pebble_mass", "heater", "charge", "seated",
+		"radius", "seat"],
 	"walls": ["rect", "restitution"],
 	"hazards": ["rect"],
 	"force_zones": ["rect", "field", "label"],
@@ -82,8 +107,32 @@ const LEVEL_KEYS := {
 	"receivers": ["position", "radius", "colour", "glyph"],
 	"doors": ["rect", "needs"],
 	"bridges": ["rect", "needs"],
+	"pucks": ["position", "velocity", "mass", "radius", "restitution", "sticky", "label", "face"],
+	"plates": ["rect", "mass", "label"],
+	"zones": ["rect", "temp", "lift", "leak", "ambient", "label"],
+	"flows": ["a", "b", "rate"],
+	"heaters": ["position", "zone", "launch", "piston"],
+	"pistons": ["zone", "rect", "rise"],
+	"ice": ["rect", "zone", "melt"],
+	"charges": ["position", "charge", "core", "label"],
+	"capacitors": ["rect", "field", "label"],
+	"chargers": ["rect", "charge", "label"],
+	"magnets": ["rect", "b", "label"],
+	"coils": ["rect", "label"],
+	"lumps": ["rect", "nuclei", "half_life", "gone_below", "label"],
+	"sources": ["position", "direction", "kind", "length"],
+	"sheets": ["rect", "material"],
+	"gas": ["rect", "seed", "fill"],
+	"gas_walls": ["rect", "kind"],
+	"handles": ["position", "wall"],
+	"eyes": ["rect", "want", "colour", "level"],
+	"gas_doors": ["rect", "needs"],
+	"seat": ["position", "gate", "cost", "launch"],
+	"grips": ["rect"],
+	"towers": ["position", "r0", "r_min", "r_max", "omega0", "launch"],
+	"wheels": ["center", "radius", "inertia", "friction", "pegs", "turns", "door", "rise", "start_angle"],
 	"goal": ["rect", "max_speed"],
-	"solution": ["push", "duration"],
+	"solution": ["push", "duration", "ability"],
 }
 const CHAPTER_KEYS := ["id", "domain", "kicker", "title", "levels", "intro"]
 const BEAT_KEYS := ["scene", "text"]
@@ -218,7 +267,10 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 	if rules is Dictionary:
 		out.append_array(_unknown(rules, "rules"))
 		for key: String in rules:
-			if not _number(rules[key]):
+			if key == "abilities":
+				if not _strings(rules[key]):
+					out.append("rules.abilities must be a list of ability ids")
+			elif not _number(rules[key]):
 				out.append("rules.%s must be a number" % key)
 	var world: Variant = d.get("world", {})
 	if not world is Dictionary:
@@ -237,7 +289,9 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 		out.append_array(_unknown(goal, "goal"))
 		out.append_array(_shape(goal, "rect", 4, "goal"))
 	for list in ["walls", "hazards", "force_zones", "wells", "cups", "clocks", "gates", "ropes", "ponds",
-			"sockets", "mirrors", "glass", "receivers", "doors", "bridges"]:
+			"sockets", "mirrors", "glass", "receivers", "doors", "bridges", "pucks", "plates",
+			"zones", "flows", "heaters", "pistons", "ice", "charges", "capacitors", "chargers", "magnets", "coils",
+			"lumps", "sources", "sheets", "gas_walls", "handles", "eyes", "gas_doors", "grips", "wheels", "towers"]:
 		for item: Variant in world.get(list, []):
 			if not item is Dictionary:
 				out.append("%s: every entry must be an object" % list)
@@ -247,7 +301,7 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 			out.append_array(_shape(item, "field", 2, list))
 			out.append_array(_shape(item, "center", 2, list))
 			out.append_array(_shape(item, "pedestal", 4, list))
-			for vec in ["anchor", "base", "axis", "pivot", "position", "facing"]:
+			for vec in ["anchor", "base", "axis", "pivot", "position", "facing", "velocity"]:
 				out.append_array(_shape(item, vec, 2, list))
 	for step: Variant in d.get("solution", []):
 		if not step is Dictionary:

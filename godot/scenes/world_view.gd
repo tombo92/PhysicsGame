@@ -36,6 +36,13 @@ signal seated
 signal aimed
 signal mirror_turned
 signal lamp_woke(index: int)
+## Chapter 8: "clack" (value: the heavier mass), "stick", "throw", "press".
+signal momentum_event(kind: String, value: float)
+## Chapter 9: "seat", "hop", "melt" (value: ice index), "knob" (-1..1).
+signal thermo_event(kind: String, value: float)
+## Chapters 5-7: "charge", "coil", "door" (EM); "click", "crumble" (nuclear).
+signal em_event(kind: String, value: float)
+signal nuclear_event(kind: String, value: float)
 
 ## Walls at least this springy are drawn (and sound) as bounce pads.
 const BOUNCY := 0.9
@@ -104,6 +111,13 @@ var _over: Control
 const DARK_SHADER := preload("res://scenes/darkness.gdshader")
 # Ponds: per pond, an image refreshed every frame from precomputed distances.
 var pond_cache: Array[Dictionary] = []
+## Chapter 8 event counters already shown (MomentumView.track).
+var mom_seen := {}
+var thermo_seen := {}
+var gas_seen := {}
+var rot_seen := {}
+var em_seen := {}
+var nuc_seen := {}
 
 
 func _ready() -> void:
@@ -180,6 +194,18 @@ func clear_trail() -> void:
 			_last_bump = light.bump_serial
 			_last_lit = light.lit_serial
 			_last_lamp_release = light.release_serial
+		if session.momentum() != null:
+			MomentumView.sync(self, session.momentum())
+		if session.thermo() != null:
+			ThermoView.sync(self, session.thermo())
+		if session.gas() != null:
+			GasView.sync(self, session.gas())
+		if session.rotation() != null:
+			RotationView.sync(self, session.rotation())
+		if session.em() != null:
+			EMView.sync(self, session.em())
+		if session.nuclear() != null:
+			NuclearView.sync(self, session.nuclear())
 
 
 # ── Effects the level screen triggers ──────────────────────────────────
@@ -238,10 +264,13 @@ func _fit() -> void:
 	if session == null:
 		return
 	var b := session.kernel.world.bounds
-	var avail := size - Vector2(MARGIN, MARGIN) * 2.0
+	# The clock bar (levels with a par time) gets its own band at the top,
+	# otherwise it covers whatever sits at the top of a tall world.
+	var band := ClockBar.BAND if session.level.par_time > 0.0 else 0.0
+	var avail := size - Vector2(MARGIN, MARGIN) * 2.0 - Vector2(0.0, band)
 	_scale = maxf(1.0, minf(avail.x / b.size.x, avail.y / b.size.y))
 	var used := b.size * _scale
-	_origin = (size - used) * 0.5
+	_origin = Vector2((size.x - used.x) * 0.5, band + (size.y - band - used.y) * 0.5)
 
 
 ## The world rectangle on screen, in this control's coordinates.
@@ -315,6 +344,18 @@ func _track_bob(delta: float) -> void:
 	var light := session.optics()
 	if light != null:
 		riding = LightView.track(self, light, riding)
+	if session.momentum() != null:
+		riding = MomentumView.track(self, session.momentum(), riding)
+	if session.thermo() != null:
+		riding = ThermoView.track(self, session.thermo(), riding)
+	if session.gas() != null:
+		riding = GasView.track(self, session.gas(), riding)
+	if session.rotation() != null:
+		RotationView.track(self, session.rotation())
+	if session.em() != null:
+		EMView.track(self, session.em())
+	if session.nuclear() != null:
+		NuclearView.track(self, session.nuclear())
 	if wave != null and wave.release_serial != _last_release:
 		# Hopping out of a cup is a jump, not a collision.
 		_last_release = wave.release_serial
@@ -398,6 +439,16 @@ func _draw_over() -> void:
 	var light := session.optics()
 	if light != null:
 		LightView.draw_exit_hint(self, _over, light, _anim)
+	if session.thermo() != null:
+		ThermoView.draw_exit_hint(self, _over, session.thermo(), _anim)
+	if session.gas() != null:
+		GasView.draw_exit_hint(self, _over, session.gas(), _anim)
+	if session.rotation() != null:
+		RotationView.draw_over(self, _over, session.rotation(), _anim)
+	if session.em() != null:
+		EMView.draw_bob_charge(self, _over, session.em(), _anim)
+	if session.nuclear() != null:
+		NuclearView.draw_rays(self, _over, session.nuclear(), _anim)
 	_draw_stick()
 
 
@@ -485,15 +536,27 @@ func _draw() -> void:
 	for i in w.ponds.size():
 		WaveView.draw_pond(self, i, w.ponds[i])
 	if wave != null:
-		_draw_oscillators(wave)
+		WaveView.draw_oscillators(self, wave)
 		WaveView.draw_ropes(self, wave)
 	if session.optics() != null:
 		LightView.draw_world(self, session.optics(), _anim)
+	if session.momentum() != null:
+		MomentumView.draw_world(self, session.momentum(), _anim)
+	if session.thermo() != null:
+		ThermoView.draw_world(self, session.thermo(), _anim)
+	if session.gas() != null:
+		GasView.draw_world(self, session.gas(), _anim)
+	if session.rotation() != null:
+		RotationView.draw_world(self, session.rotation(), _anim)
+	if session.em() != null:
+		EMView.draw_world(self, session.em(), _anim)
+	if session.nuclear() != null:
+		NuclearView.draw_world(self, session.nuclear(), _anim)
 	_draw_trail()
 	if _bob_visible:
 		_draw_bob()
 	if wave != null:
-		_draw_rods(wave)
+		WaveView.draw_rods(self, wave)
 
 
 func _draw_fx() -> void:
@@ -798,11 +861,7 @@ func _draw_pad(index: int, r: Rect2) -> void:
 
 
 func _draw_gravity_hint(b: Rect2, g: Vector2, goal: Rect2) -> void:
-	var sb := rect_to_screen(b)
-	# Top-right unless the goal lives there; then top-left.
-	var p := sb.position + Vector2(sb.size.x - 24, 30)
-	if rect_to_screen(goal).grow(40).has_point(p - Vector2(40, 0)):
-		p = sb.position + Vector2(98, 30)
+	var p := HintSpots.gravity_spot(self, rect_to_screen(b), goal)
 	var dir := Vector2(g.x, -g.y).normalized()
 	var bounce := sin(_anim * 3.0) * 3.0
 	UiKit.draw_arrow(self, p - dir * (12 - bounce), p + dir * (12 + bounce), Palette.TEXT_DIM, 2.5)
@@ -879,7 +938,7 @@ func _draw_tank(p: Vector2, r: float) -> void:
 		draw_arc(p, ring, -PI * 0.5, -PI * 0.5 + TAU * f, maxi(6, int(40 * f)), col, 3.0, true)
 	if _juice_toast > 0.0:
 		var k := clampf(_juice_toast / 0.3, 0.0, 1.0)
-		var txt := "out of juice!"
+		var txt := "out of pebbles!" if session.throws_pebbles() else "out of juice!"
 		var font := UiKit.font(700)
 		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var at := p + Vector2(-tw * 0.5, -ring - 14.0 - (1.5 - _juice_toast) * 6.0)
@@ -933,61 +992,6 @@ func _label(pos: Vector2, text: String, color: Color) -> void:
 func _tag(center: Vector2, text: String, color: Color) -> void:
 	draw_circle(center, 10.0, Color(Palette.WORLD, 0.85))
 	draw_string(UiKit.font(700), center + Vector2(-5, 6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, color)
-
-
-# ── Oscillations (chapter 5) ────────────────────────────────────────────
-
-func _draw_oscillators(wave: WaveModule) -> void:
-	var ci: CanvasItem = self
-	for i in wave.gates.size():
-		_draw_gate(wave, i)
-	for i in wave.clocks.size():
-		var c: Dictionary = wave.clocks[i]
-		var ang := wave.clock_angle(i)
-		var pv := to_screen(c.pivot)
-		var end := to_screen(c.pivot + Vector2(sin(ang), -cos(ang)) * c.length)
-		UiKit.draw_rod(ci, pv, end, Color(Palette.FIELD, 0.55), 2.0)
-		UiKit.draw_glow(ci, end, 26.0 + 30.0 * _clock_flash, Color(Palette.FIELD, 0.25 + 0.4 * _clock_flash))
-		draw_circle(end, 7.0, Palette.FIELD)
-		_label(pv + Vector2(-20, -12), "clock", Color(Palette.FIELD, 0.8))
-	var r := _bob_radius() * 1.45
-	for i in wave.cups.size():
-		var cup: Dictionary = wave.cups[i]
-		var p := to_screen(cup.pos)
-		var col := Color(Palette.BOB_GLOW, 0.85 if i == wave.bob_cup else 0.35)
-		if i == wave.bob_cup and _cup_flash > 0.0:
-			UiKit.draw_glow(ci, p, r * (2.0 + 1.5 * _cup_flash), Color(Palette.BOB_GLOW, 0.45 * _cup_flash))
-		if cup.type != "pendulum":
-			var base := to_screen(cup.base)
-			UiKit.draw_spring(ci, base, p - (p - base).normalized() * r, r * 0.9, Color(Palette.TEXT_DIM, 0.8))
-		var up := Vector2(cup.opening.x, -cup.opening.y)
-		UiKit.draw_cup(ci, p + up * -r * 0.25, r, up, col)
-
-
-## Pendulum rods go on top of the perception arrows, which point along
-## them, so a swing always reads as a swing. They stop at the cup's rim.
-func _draw_rods(wave: WaveModule) -> void:
-	var r := _bob_radius() * 1.45
-	for cup in wave.cups:
-		if cup.type == "pendulum":
-			var pv := to_screen(cup.pivot)
-			var p := to_screen(cup.pos)
-			UiKit.draw_rod(self, pv, p + (pv - p).normalized() * r * 1.1, Color(Palette.TEXT_DIM, 0.9), 3.0)
-
-
-func _draw_gate(wave: WaveModule, i: int) -> void:
-	var g: Dictionary = wave.gates[i]
-	var rr := rect_to_screen(g.rect)
-	if wave.gate_open(i):
-		draw_rect(rr, Color(Palette.GOAL, 0.08))
-		draw_rect(rr, Color(Palette.GOAL, 0.5), false, 2.0)
-		return
-	_wall_box.draw(get_canvas_item(), rr)
-	# A light that fills up as the gate's next opening gets close.
-	var k := 1.0 - wave.gate_wait(i) / float(g.period)
-	var bar := Rect2(rr.position + Vector2(rr.size.x * 0.25, rr.size.y * (1.0 - k)),
-		Vector2(rr.size.x * 0.5, rr.size.y * k))
-	draw_rect(bar, Color(Palette.FIELD, 0.25 + 0.35 * k))
 
 
 # ── Waves (chapter 6) ───────────────────────────────────────────────────

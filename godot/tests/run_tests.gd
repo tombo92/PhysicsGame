@@ -12,6 +12,12 @@ const SUITES := [
 	"res://tests/test_levels.gd",
 	"res://tests/test_waves.gd",
 	"res://tests/test_optics.gd",
+	"res://tests/test_momentum.gd",
+	"res://tests/test_thermo.gd",
+	"res://tests/test_gas.gd",
+	"res://tests/test_rotation.gd",
+	"res://tests/test_em.gd",
+	"res://tests/test_nuclear.gd",
 	"res://tests/test_progress.gd",
 	"res://tests/test_input.gd",
 	"res://tests/test_chapters.gd",
@@ -19,10 +25,14 @@ const SUITES := [
 	"res://tests/test_audio.gd",
 	"res://tests/test_web_shell.gd",
 	"res://tests/test_easter_eggs.gd",
+	"res://tests/test_trophies.gd",
 	"res://tests/test_bob_form.gd",
 	"res://tests/test_level_screen.gd",
 	"res://tests/test_smoke.gd",
+	"res://tests/test_scripts.gd",
 	"res://tests/test_layout.gd",
+	"res://tests/test_spike3d.gd",
+	"res://tests/test_engine_prefetch.gd",
 ]
 
 

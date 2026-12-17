@@ -141,7 +141,24 @@ def clap(_f: float, _dur: float, vel: float) -> np.ndarray:
     return noise * (bursts * 0.5 + np.exp(-t * 18) * 0.5) * vel * 0.5
 
 
-INSTRUMENTS = {"kalimba": kalimba, "pluck": pluck, "bell": bell, "pad": pad, "bass": bass,
+def vibes(f: float, dur: float, vel: float) -> np.ndarray:
+    """Vibraphone: a soft bar tone with a slow tremolo."""
+    n = int((dur + 1.2) * RATE)
+    t = np.arange(n) / RATE
+    tone = np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * f * 4.0 * t) * np.exp(-t * 8)
+    trem = 1.0 - 0.25 * (0.5 + 0.5 * np.sin(2 * np.pi * 5.5 * t))
+    return tone * trem * _env(n, 0.004, 0.9) * vel
+
+
+def brush(_f: float, _dur: float, vel: float) -> np.ndarray:
+    """A brush swept on a snare: noise that swells in and fades."""
+    n = int(0.22 * RATE)
+    t = np.arange(n) / RATE
+    noise = np.convolve(_noise(n, 13), np.ones(3) / 3, mode="same")
+    return noise * np.clip(t / 0.03, 0, 1) * np.exp(-t * 16) * vel * 0.5
+
+
+INSTRUMENTS = {"vibes": vibes, "brush": brush, "kalimba": kalimba, "pluck": pluck, "bell": bell, "pad": pad, "bass": bass,
                "boing": boing_bass, "kick": kick, "hat": hat, "shaker": shaker, "clap": clap}
 
 
@@ -419,6 +436,186 @@ def track_ch7_light():
                   delay={"time": beat * 0.75, "feedback": 0.45, "insts": {"bell", "kalimba"}})
 
 
+def track_ch8_momentum():
+    """Bob Isn't Alone: a lazy jazz trio for Bob and Rob. Walking bass, a swung ride,
+    a soft brush on two and four, comping chords on the offbeats and a vibraphone
+    line that bumps into itself (notes hand over to the next voice, like momentum).
+    ii-V-I-VI in F, 96 bpm, swung eighths."""
+    bpm = 96
+    beat = 60.0 / bpm
+    swing = 0.62  # the second eighth comes late: swung
+    prog = [("G2", chord("F3 A#3 D4")), ("C3", chord("E3 A#3 D4")), ("F2", chord("E3 A3 C4")), ("D3", chord("F#3 C4 E4")),
+            ("G2", chord("F3 A#3 D4")), ("C3", chord("E3 A#3 D4")), ("F2", chord("E3 A3 C4")), ("F2", chord("E3 A3 D4"))]
+    # Walking bass: root, a step, the fifth-ish, a lead-in a half step from the next root.
+    walks = [[0, 2, 3, 5], [0, 4, 7, 6], [0, 2, 4, 7], [0, 3, 6, 8],
+             [0, 2, 3, 5], [0, 4, 7, 6], [0, 4, 7, 9], [0, 7, 4, 1]]
+    ev = []
+    bars = 16
+    for bar in range(bars):
+        root_name, ch = prog[bar % 8]
+        root = midi(root_name)
+        b0 = bar * 4
+        for k, step in enumerate(walks[bar % 8]):
+            ev.append(((b0 + k) * beat, 0.9 * beat, root + step, "bass", 0.55 - 0.05 * (k % 2)))
+        for k in range(4):
+            ev.append(((b0 + k) * beat, 0.1, 0, "hat", 0.22))
+            ev.append(((b0 + k + swing) * beat, 0.1, 0, "hat", 0.12 if k % 2 else 0.16))
+        for k in (1, 3):
+            ev.append(((b0 + k) * beat, 0.2, 0, "brush", 0.28))
+        # Comping: a short chord on the and-of-two, sometimes on the and-of-four.
+        hits = [1 + swing] + ([3 + swing] if bar % 2 else [])
+        for h in hits:
+            for m in ch:
+                ev.append(((b0 + h) * beat, 0.35 * beat, m + 12, "pluck", 0.09))
+    melody = [(0, "D5", 1), (1, "F5", 0.62), (1.62, "A5", 1.38), (4, "G5", 1), (5, "E5", 1), (6, "C5", 2),
+              (8, "C5", 1), (9, "E5", 0.62), (9.62, "A5", 2.38), (12, "F#5", 1), (13, "A5", 1), (14, "C6", 2),
+              (16, "A#5", 1), (17, "A5", 1), (18, "G5", 2), (20, "E5", 1), (21, "G5", 1), (22, "A#5", 2),
+              (24, "A5", 2), (26, "G5", 1), (27, "E5", 1), (28, "F5", 4)]
+    for rep in range(2):
+        off = rep * 32
+        for b, n, d in melody:
+            ev.append(((off + b) * beat, d * beat, midi(n) - (12 if rep else 0), "vibes", 0.28))
+    return render(ev, bars * 4 * beat, {"vibes": 0.5, "pluck": 0.4, "bass": 0.08, "brush": 0.3}, 2.2,
+                  delay={"time": beat * 0.75, "feedback": 0.25, "insts": {"vibes"}})
+
+
+def track_ch9_thermo():
+    """Bob Gets Hot: a low drone that warms up. A held D pad that swells over the loop
+    and settles again (cold, warm, cold), a slow bass pulse like a heartbeat,
+    shaker ticks that get busier as it warms (more jiggle), and a kalimba that only
+    comes out when it is warm. 84 bpm, D dorian. The loop is seamless."""
+    bpm = 84
+    beat = 60.0 / bpm
+    bars = 12
+    prog = [chord("D3 A3 F4"), chord("D3 A3 E4"), chord("C3 G3 E4"), chord("D3 A3 F4")]
+    ev = []
+    for bar in range(bars):
+        ch = prog[bar % 4]
+        b0 = bar * 4
+        warm = 0.5 - 0.5 * np.cos(2 * np.pi * bar / bars)  # 0 cold .. 1 warm .. back
+        ev.append((b0 * beat, 3.9 * beat, ch[0] - 12, "bass", 0.45))
+        ev.append(((b0 + 2) * beat, 1.5 * beat, ch[0] - 12, "bass", 0.3))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.25 + 0.1 * warm))
+        n_shake = 2 + int(round(warm * 6))
+        for k in range(n_shake * 2):
+            ev.append(((b0 + k * 4 / (n_shake * 2)) * beat, 0.1, 0, "shaker", 0.1 + 0.15 * warm))
+        if warm > 0.4:
+            for k, m in enumerate([ch[2] + 12, ch[1] + 12, ch[2] + 14, ch[0] + 24]):
+                ev.append(((b0 + k) * beat, 0.9 * beat, m, "kalimba", 0.12 + 0.2 * warm))
+    return render(ev, bars * 4 * beat, {"pad": 0.9, "kalimba": 0.6, "bass": 0.1, "shaker": 0.2}, 3.0,
+                  delay={"time": beat * 0.5, "feedback": 0.35, "insts": {"kalimba"}})
+
+
+def track_ch_charge():
+    """Opposites Attract: a crackly little electro loop. A plucked arpeggio that
+    jumps between a high and a low voice every note (plus, minus, plus, minus),
+    a bell that pings when they meet in the middle, a ticking hat like static
+    and a bass that only plays roots. 112 bpm, E minor."""
+    bpm = 112
+    beat = 60.0 / bpm
+    bars = 16
+    prog = [chord("E3 G3 B3"), chord("C3 E3 G3"), chord("D3 F#3 A3"), chord("B2 D#3 F#3")]
+    ev = []
+    for bar in range(bars):
+        ch = prog[(bar // 2) % 4]
+        b0 = bar * 4
+        ev.append((b0 * beat, 1.8 * beat, ch[0] - 12, "bass", 0.5))
+        ev.append(((b0 + 2.5) * beat, 1.2 * beat, ch[0] - 12, "bass", 0.35))
+        for k in range(8):
+            hi = k % 2 == 0
+            m = ch[k // 2 % 3] + (24 if hi else 12)
+            ev.append(((b0 + k * 0.5) * beat, 0.4 * beat, m, "pluck", 0.16 if hi else 0.12))
+            ev.append(((b0 + k * 0.5) * beat, 0.05, 0, "hat", 0.08 + (0.06 if k % 4 == 2 else 0.0)))
+        if bar % 2 == 1:
+            ev.append(((b0 + 3) * beat, 1.0 * beat, ch[1] + 24, "bell", 0.18))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.12))
+    return render(ev, bars * 4 * beat, {"pluck": 0.5, "bell": 0.6, "pad": 0.9, "bass": 0.1}, 2.4,
+                  delay={"time": beat * 0.75, "feedback": 0.3, "insts": {"pluck", "bell"}})
+
+
+def track_ch_magnet():
+    """Round and Round: an arpeggio that goes round a circle of six notes and never
+    stops, over a slow pad; every fourth bar the circle turns the other way (flip
+    the field, flip the turn). A soft brush keeps time. 100 bpm, A dorian."""
+    bpm = 100
+    beat = 60.0 / bpm
+    bars = 16
+    prog = [chord("A2 E3 C4"), chord("G2 D3 B3"), chord("F2 C3 A3"), chord("G2 D3 B3")]
+    ev = []
+    for bar in range(bars):
+        ch = prog[bar % 4]
+        b0 = bar * 4
+        circle = [ch[0] + 24, ch[1] + 12, ch[2] + 12, ch[0] + 24 + 7, ch[2] + 12 + 2, ch[1] + 24]
+        if bar % 8 >= 4:
+            circle = circle[::-1]
+        for k in range(12):
+            ev.append(((b0 + k / 3.0) * beat, 0.5 * beat, circle[(bar * 12 + k) % 6], "vibes", 0.16))
+        ev.append((b0 * beat, 3.9 * beat, ch[0] - 12, "bass", 0.45))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.18))
+        for k in (1, 3):
+            ev.append(((b0 + k) * beat, 0.2, 0, "brush", 0.18))
+    return render(ev, bars * 4 * beat, {"vibes": 0.5, "pad": 0.9, "bass": 0.1, "brush": 0.3}, 2.6,
+                  delay={"time": beat * 2.0 / 3.0, "feedback": 0.35, "insts": {"vibes"}})
+
+
+def track_ch_nuclear():
+    """Falling Apart: a calm, slightly eerie loop. A low pad, a heartbeat bass, and
+    Geiger-like ticks whose pattern is fixed but sounds random; a bell motif that
+    halves every two bars (8 notes, 4, 2, 1), then starts again. 90 bpm, D minor."""
+    bpm = 90
+    beat = 60.0 / bpm
+    bars = 16
+    prog = [chord("D3 F3 A3"), chord("A#2 D3 F3"), chord("C3 E3 G3"), chord("A2 C#3 E3")]
+    rng = np.random.default_rng(7)
+    ticks = sorted(rng.uniform(0, 4, size=9))
+    motif = [midi(n) for n in ["D5", "F5", "A5", "C6", "A5", "F5", "E5", "D5"]]
+    ev = []
+    for bar in range(bars):
+        ch = prog[(bar // 2) % 4]
+        b0 = bar * 4
+        ev.append((b0 * beat, 0.6 * beat, ch[0] - 12, "bass", 0.45))
+        ev.append(((b0 + 0.5) * beat, 0.6 * beat, ch[0] - 12, "bass", 0.3))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.2))
+        for k, x in enumerate(ticks):
+            ev.append(((b0 + x) * beat, 0.03, 0, "hat", 0.06 + 0.05 * (k % 3 == 0)))
+        if bar % 2 == 0:
+            n = 8 >> ((bar // 2) % 4)
+            for k in range(n):
+                ev.append(((b0 + k * 8.0 / 8) * beat, 0.8 * beat, motif[k], "bell", 0.16))
+    return render(ev, bars * 4 * beat, {"bell": 0.7, "pad": 0.9, "bass": 0.1}, 3.0,
+                  delay={"time": beat * 0.75, "feedback": 0.4, "insts": {"bell"}})
+
+
+def track_ch_rotation():
+    """Bob Gets a Size: a slow waltz that turns. Bass on one, plucked chords on two and
+    three, a vibes tune that circles up and back down, and a brush that swirls. 3/4,
+    96 bpm, G major / E minor. The loop is seamless."""
+    bpm = 96
+    beat = 60.0 / bpm
+    bars = 16
+    prog = [chord("G3 B3 D4"), chord("E3 G3 B3"), chord("C3 E3 G3"), chord("D3 F#3 A3")]
+    tune = [midi(n) for n in ["D5", "G5", "B5", "G5", "E5", "G5", "C5", "E5", "G5", "F#5", "A5", "D5"]]
+    ev = []
+    for bar in range(bars):
+        ch = prog[bar % 4]
+        b0 = bar * 3
+        ev.append((b0 * beat, 1.8 * beat, ch[0] - 12, "bass", 0.45))
+        for k in (1, 2):
+            for m in ch:
+                ev.append(((b0 + k) * beat, 0.8 * beat, m, "pluck", 0.14))
+        ev.append(((b0 + 1.5) * beat, 0.05, 0, "brush", 0.07))
+        ev.append(((b0 + 2.5) * beat, 0.05, 0, "brush", 0.07))
+        if bar % 8 >= 2:
+            for k in range(3):
+                ev.append(((b0 + k) * beat, 0.9 * beat, tune[(bar % 4) * 3 + k], "vibes", 0.16))
+    return render(ev, bars * 3 * beat, {"vibes": 0.6, "pluck": 0.7, "bass": 0.1, "brush": 0.3}, 2.2,
+                  delay={"time": beat * 0.75, "feedback": 0.3, "insts": {"vibes"}})
+
+
 TRACKS = {
     "ch1_line": track_ch1_line,
     "ch2_up": track_ch2_up,
@@ -427,6 +624,12 @@ TRACKS = {
     "ch5_osc": track_ch5_osc,
     "ch6_waves": track_ch6_waves,
     "ch7_light": track_ch7_light,
+    "ch8_momentum": track_ch8_momentum,
+    "ch9_thermo": track_ch9_thermo,
+    "ch_charge": track_ch_charge,
+    "ch_magnet": track_ch_magnet,
+    "ch_nuclear": track_ch_nuclear,
+    "ch_rotation": track_ch_rotation,
 }
 
 

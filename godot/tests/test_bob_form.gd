@@ -17,6 +17,37 @@ func test_the_foot_point_only_moves_down_when_the_body_grows() -> void:
 	check(UiKit.foot_of(p, 10.0, 3.0).y > UiKit.foot_of(p, 10.0, 2.5).y, "and keeps lowering it")
 
 
+func test_point_bob_is_a_point() -> void:
+	# Tom (2026-12-17): the point mass has to start as a point, not a ball.
+	check(UiKit.body_scale(UiKit.FORM_DOT) <= 0.25, "a dot is drawn at most a quarter of the disc")
+	check(is_equal_approx(UiKit.body_scale(UiKit.FORM_DISC), 1.0), "the disc is full size")
+	check(UiKit.body_scale(1.3) > UiKit.body_scale(UiKit.FORM_DOT), "the point swells while the face grows")
+	check(is_equal_approx(BobForms.form_value("point_bob"), UiKit.FORM_DOT), "the menu's Point Bob is a dot")
+
+
+func test_every_later_form_marks_bob_himself() -> void:
+	# Tom (2026-12-17): from Force-aware Bob on, each form shows on Bob, so it
+	# is visible in the levels too.
+	var graph := ConceptGraph.load_default()
+	for stage in graph.evolution:
+		var id := str(stage["id"])
+		if id in ["point_bob", "moving_bob"]:
+			continue
+		check(id in UiKit.MARKS, "%s has a mark on Bob" % id)
+	var c := Control.new()
+	c.size = Vector2(200, 200)
+	c.draw.connect(func():
+		for id in UiKit.MARKS:
+			UiKit.form_mark = id
+			for r in [11.0, 24.0, 60.0]:
+				UiKit.draw_bob(c, Vector2(100, 100), r, Vector2.LEFT, Vector2(0.2, 0.1)))
+	tree.root.add_child(c)
+	await tree.process_frame
+	UiKit.form_mark = ""
+	c.queue_free()
+	check(true, "every mark draws")
+
+
 func test_every_form_draws_every_mood_without_error() -> void:
 	var c := Control.new()
 	c.size = Vector2(400, 400)

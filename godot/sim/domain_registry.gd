@@ -3,16 +3,15 @@ extends RefCounted
 ## Maps domain ids from level JSON onto DomainModule implementations.
 ##
 ## Every domain in the spec has an id here so levels and concept data can
-## already refer to it. Mechanics, the wave layer (oscillations, waves) and
-## optics are implemented; a level that asks for a planned module fails
+## already refer to it. Mechanics, electricity and magnetism (em), radioactivity
+## (nuclear), the wave layer (oscillations, waves),
+## optics, momentum (collisions) and thermo (heat) are implemented; a level that asks for a planned module fails
 ## validation with a readable message instead of silently running with
 ## missing physics.
 
 const BASE := "mechanics"
 const PLANNED := {
-	"thermo": "ThermoModule",
 	"fluid": "FluidModule",
-	"em": "EMModule",
 	"quantum": "QuantumModule",
 	"solid_state": "SolidStateModule",
 	"theoretical": "TheoreticalPhysicsModule",
@@ -20,7 +19,7 @@ const PLANNED := {
 
 
 ## Implemented layers above the base.
-const IMPLEMENTED := ["wave", "optics"]
+const IMPLEMENTED := ["em", "nuclear", "wave", "optics", "momentum", "thermo", "gas", "rotation"]
 
 
 static func is_implemented(id: String) -> bool:
@@ -32,14 +31,18 @@ static func is_known(id: String) -> bool:
 
 
 static func create(id: String) -> DomainModule:
-	match id:
-		"mechanics":
-			return MechanicsModule.new()
-		"wave":
-			return WaveModule.new()
-		"optics":
-			return OpticsModule.new()
-	return null
+	var made: Variant = {
+		"mechanics": MechanicsModule,
+		"em": EMModule,
+		"nuclear": NuclearModule,
+		"wave": WaveModule,
+		"optics": OpticsModule,
+		"momentum": MomentumModule,
+		"thermo": ThermoModule,
+		"gas": GasModule,
+		"rotation": RotationModule,
+	}.get(id)
+	return null if made == null else (made as GDScript).new()
 
 
 ## Build the stack for a level. Mechanics is always the bottom layer, the

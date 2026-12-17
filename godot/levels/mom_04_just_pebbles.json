@@ -1,0 +1,98 @@
+{
+  "id": "mom_04",
+  "domain": "momentum",
+  "title": "No Fuel, Just Pebbles",
+  "dimensions": 2,
+  "objectives": [
+    "reach the flag without juice",
+    "hold the stick to throw pebbles the other way"
+  ],
+  "concepts": [
+    "momentum",
+    "recoil",
+    "newtons_third_law"
+  ],
+  "math_unlock": [
+    "vectors"
+  ],
+  "physics_unlock": [
+    "recoil"
+  ],
+  "modules": [
+    "mechanics",
+    "momentum"
+  ],
+  "story": {
+    "intro": [
+      "Bob's tank is empty. Bob's pockets are not: eight pebbles.",
+      "Throw a pebble one way and Bob drifts the other. Every throw, a little lighter."
+    ],
+    "hint": "Hold the stick where you want to go: Bob throws pebbles behind him. First up, then over the spikes.",
+    "win": "Every pebble flew backwards and Bob flew forwards. That is all a rocket does, with more pebbles.",
+    "fail_hazard": "The spikes got Bob. Go up first, then across.",
+    "fail_time": "Too slow. Again!"
+  },
+  "rules": {
+    "push_force": 0,
+    "fuel": 8,
+    "par_time": 35
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.0,
+    "bob": {
+      "position": [
+        3,
+        3
+      ],
+      "pebbles": 8,
+      "pebble_mass": 0.15
+    },
+    "hazards": [
+      {
+        "rect": [
+          9,
+          0,
+          2.5,
+          10
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        18.5,
+        9,
+        4.5,
+        4
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        0,
+        1
+      ],
+      "duration": 0.4
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 6.0
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.4
+    }
+  ]
+}

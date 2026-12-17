@@ -1,0 +1,155 @@
+{
+  "id": "thermo_02",
+  "domain": "thermo",
+  "title": "Pressure Lift",
+  "dimensions": 2,
+  "objectives": [
+    "heat the gas under the lid",
+    "ride it up, hop out onto the cliff"
+  ],
+  "concepts": [
+    "temperature",
+    "pressure"
+  ],
+  "math_unlock": [
+    "ratios"
+  ],
+  "physics_unlock": [
+    "pressure"
+  ],
+  "modules": [
+    "mechanics",
+    "thermo"
+  ],
+  "story": {
+    "intro": [
+      "Under this lid is a box of gas. The stove sits on top of the lid.",
+      "Bob wonders what the gas will do once it gets warm. It has nowhere to go but up."
+    ],
+    "hint": "Sit in the stove and push right. The hotter the gas, the harder it pushes the lid up. Hop out at the top.",
+    "win": "Hot gas pushed the lid up, and Bob with it. More heat, more pressure. Bob has invented the lift, roughly.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Too slow. Again!"
+  },
+  "rules": {
+    "push_force": 4,
+    "fuel": 3,
+    "par_time": 20
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.2,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        1.2,
+        1.15
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          4,
+          1
+        ]
+      },
+      {
+        "rect": [
+          8,
+          0,
+          16,
+          7
+        ]
+      }
+    ],
+    "zones": [
+      {
+        "rect": [
+          4,
+          0,
+          4,
+          0.5
+        ],
+        "temp": 0.0,
+        "label": "gas"
+      }
+    ],
+    "pistons": [
+      {
+        "zone": 0,
+        "rect": [
+          4,
+          0.5,
+          4,
+          0.5
+        ],
+        "rise": 6.5
+      }
+    ],
+    "heaters": [
+      {
+        "position": [
+          6,
+          1.15
+        ],
+        "zone": 0,
+        "piston": 0
+      }
+    ],
+    "goal": {
+      "rect": [
+        17,
+        7,
+        4,
+        2.5
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.9
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 2.6
+    },
+    {
+      "push": [
+        0,
+        -1
+      ],
+      "duration": 0.35
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.3
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.2
+    }
+  ]
+}

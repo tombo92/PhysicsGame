@@ -1,0 +1,121 @@
+{
+  "id": "mag_04",
+  "domain": "em",
+  "title": "S-Bend",
+  "dimensions": 2,
+  "objectives": [
+    "let the field turn you up",
+    "flip your charge to turn the other way"
+  ],
+  "concepts": [
+    "magnetic_force",
+    "charge"
+  ],
+  "math_unlock": [
+    "circles"
+  ],
+  "physics_unlock": [
+    "magnetic_force"
+  ],
+  "modules": [
+    "mechanics",
+    "em"
+  ],
+  "story": {
+    "intro": [
+      "New ability: the button flips Bob's charge. Plus becomes minus, minus becomes plus.",
+      "In a magnet, a minus turns the other way round than a plus."
+    ],
+    "hint": "Wait until you point straight up, then press the ability button.",
+    "win": "Flip the charge and the magnet pushes the other way: an S instead of a circle. Bob is very pleased with his new button.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Round and round. Flip when you point straight up. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 0.1,
+    "par_time": 15,
+    "abilities": [
+      "flip"
+    ]
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        2,
+        3
+      ],
+      "velocity": [
+        2,
+        0
+      ],
+      "charge": 1
+    },
+    "walls": [
+      {
+        "rect": [
+          10,
+          0,
+          14,
+          5.6
+        ]
+      },
+      {
+        "rect": [
+          10,
+          8.6,
+          14,
+          4.4
+        ]
+      }
+    ],
+    "magnets": [
+      {
+        "rect": [
+          4,
+          0,
+          4,
+          13
+        ],
+        "b": -1,
+        "label": ""
+      }
+    ],
+    "goal": {
+      "rect": [
+        20,
+        5.6,
+        3,
+        3
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 2.57
+    },
+    {
+      "ability": true,
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.1
+    }
+  ]
+}

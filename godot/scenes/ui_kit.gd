@@ -18,6 +18,14 @@ const TOUCH := 60.0
 ## What every Bob wears today: "", "hat", "easter", "valentine",
 ## "halloween" (see EasterEggs).
 static var costume := ""
+## Bob's evolution form (concept_graph "evolution" id). From Force-aware Bob
+## on, every form leaves one small mark on Bob himself (Tom 2026-12-17), so
+## the form shows in the levels too, not only in the menu. "" = none.
+static var form_mark := ""
+## Forms that have a mark (_draw_trait / _draw_brows). Point and Moving Bob
+## are a point: nothing to mark.
+const MARKS := ["force_aware_bob", "energy_aware_bob", "field_interacting_bob", "charged_bob", "wave_bob",
+	"luminous_bob", "social_bob", "warm_bob", "spinning_bob", "quantum_bob", "theoretical_bob"]
 ## Seconds for costume animation; < 0 means the real clock (tools pin it).
 static var anim_clock := -1.0
 static var _fonts := {}
@@ -268,12 +276,22 @@ const BREATH_PERIOD := 2.6
 const LIGHT := Vector2(-0.3, -0.34)
 ## Shading steps of the sphere (opaque circles, no alpha seams).
 const SHADE_STEPS := 18
+## Point Bob's bright core, as a share of the disc he grows into. He is a
+## point mass: no size, only light (never under POINT_MIN_PX on screen).
+const POINT_SIZE := 0.2
+const POINT_MIN_PX := 2.5
+
+
+## How big Bob's body is drawn for a head radius of 1: a point at FORM_DOT,
+## full size from 1.6 on (the face grows in meanwhile).
+static func body_scale(form: float) -> float:
+	return lerpf(POINT_SIZE, 1.0, smoothstep(1.0, 1.6, form))
 
 
 ## Where the 3D Bob's body touches the ground (and the contact shadow
 ## lies), for a head of radius r at p.
 static func foot_of(p: Vector2, r: float, form := FORM_DISC) -> Vector2:
-	return p + Vector2(0, r * (1.04 + 0.5 * clampf(form - FORM_DISC, 0.0, 1.0)))
+	return p + Vector2(0, r * (1.04 + 0.72 * clampf(form - FORM_DISC, 0.0, 1.0)))
 
 
 static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
@@ -283,9 +301,11 @@ static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
 	var fk := smoothstep(1.15, 1.9, form)
 	var bk := clampf(form - FORM_DISC, 0.0, 1.0)
 	var clock := anim_clock if anim_clock >= 0.0 else Time.get_ticks_msec() / 1000.0
-	var foot := foot_of(p, r, form)
-	# A dot is a little smaller than the disc it grows into.
-	var rb := r * lerpf(0.9, 1.0, smoothstep(1.0, 1.6, form))
+	# Point Bob is a point: a tiny white-hot core in his glow, which swells
+	# into the disc while the face comes out. pk = how much point is left.
+	var pk := 1.0 - smoothstep(1.0, 1.6, form)
+	var rb := maxf(r * body_scale(form), minf(POINT_MIN_PX, r))
+	var foot := foot_of(p, rb, form)
 	# Resting Bob breathes: the swell keeps his underside on the shadow.
 	var amount := clampf(stretch.length(), 0.0, 0.4)
 	var breath := sin(clock * TAU / BREATH_PERIOD) * (1.0 - clampf(amount * 8.0, 0.0, 1.0))
@@ -294,7 +314,10 @@ static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
 		var thick := 1.0 + 0.25 * (1.0 - fk)
 		draw_glow(ci, p, r * 5.0, Color(Palette.BOB_GLOW, 0.22 * glow * thick * pulse))
 		draw_glow(ci, p, r * 2.4, Color(Palette.BOB_GLOW, 0.45 * glow * thick * pulse))
-	_draw_contact_shadow(ci, foot, rb * (1.0 + 0.1 * bk), amount)
+	if pk < 1.0:
+		_draw_contact_shadow(ci, foot, rb * (1.0 + 0.1 * bk), amount, 1.0 - pk)
+	if pk > 0.0:
+		_draw_twinkle(ci, p, r, pk, clock)
 	if bk > 0.0:
 		_draw_body(ci, p, rb, bk, clock, stretch)
 	var rot := stretch.angle() if amount > 0.001 else 0.0
@@ -305,6 +328,10 @@ static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
 	var bp := p + Vector2(0, rb * (1.0 - sy)) if amount < 0.001 else p
 	ci.draw_set_transform(bp, rot, Vector2(sx, sy))
 	_draw_sphere(ci, rb, r)
+	if form_mark != "" and fk > 0.5:
+		_draw_trait(ci, form_mark, rb, r, clock)
+	if pk > 0.0:
+		ci.draw_circle(Vector2.ZERO, rb * 0.6, Color(1, 1, 1, 0.9 * pk))
 	if fk < 1.0 and mood in ["sleep", "dead"]:
 		# No face to close or cross out: the dot just dims.
 		ci.draw_circle(Vector2.ZERO, rb, Color(Palette.BACKGROUND, 0.4 * (1.0 - fk)))
@@ -313,10 +340,101 @@ static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if fk > 0.02:
 		_draw_face(ci, bp, rb * fk, rb, look, mood, fk)
-	if costume != "":
+	if form_mark == "force_aware_bob" and fk > 0.5 and mood in ["normal", "blink", "wow"]:
+		_draw_brows(ci, bp, rb, look)
+	if costume != "" and pk < 0.5:  # a point has nowhere to wear a hat
 		var frame := Transform2D(rot, Vector2.ZERO) * Transform2D(0.0, Vector2(sx, sy), 0.0, Vector2.ZERO) \
 				* Transform2D(-rot, Vector2.ZERO)
 		Costumes.draw(ci, bp, rb, costume, frame, stretch)
+
+
+## One mark per form, on Bob's own body (origin = his centre, squash frame
+## already set), big and plain enough to survive at 11 px. `shown` is the
+## on-screen radius: below 14 px the fine lines are dropped.
+static func _draw_trait(ci: CanvasItem, id: String, r: float, shown: float, clock: float) -> void:
+	var w := maxf(1.2, r * 0.07)
+	match id:
+		"energy_aware_bob":
+			# A tank: amber fills his lower part below the eyes, its level sloshing.
+			var tilt := sin(clock * 3.0) * 0.08
+			var pts := PackedVector2Array()
+			for i in 21:
+				pts.append(Vector2.from_angle(lerpf(0.24 + tilt, PI - 0.24 + tilt, i / 20.0)) * r * 0.97)
+			ci.draw_colored_polygon(pts, Color(Palette.ACCELERATION, 0.45))
+			ci.draw_line(pts[0], pts[pts.size() - 1], Color(Palette.ACCELERATION, 0.9), w, true)
+		"field_interacting_bob":
+			# Field lines run over him like meridians on a globe.
+			for k in [0.42, 0.8]:
+				_ellipse(ci, Vector2.ZERO, Vector2(r * k, r * 0.98), Color(Palette.FIELD, 0.75), w)
+		"charged_bob":
+			# A little plus sign, like a freckle he is proud of.
+			var c := Vector2(r * 0.5, -r * 0.42)
+			var s := r * 0.2
+			ci.draw_circle(c, s * 1.35, Color(EMView.PLUS, 0.25))
+			ci.draw_line(c - Vector2(s, 0), c + Vector2(s, 0), EMView.PLUS, maxf(1.5, w * 1.3), true)
+			ci.draw_line(c - Vector2(0, s), c + Vector2(0, s), EMView.PLUS, maxf(1.5, w * 1.3), true)
+		"wave_bob":
+			# A ripple runs round his middle.
+			var pts := PackedVector2Array()
+			for i in 25:
+				var x := lerpf(-0.9, 0.9, i / 24.0)
+				pts.append(Vector2(x * r, r * (0.45 + 0.1 * sin(x * 9.0 - clock * 4.0))))
+			ci.draw_polyline(pts, Color(Palette.VELOCITY, 0.85), w * 1.2, true)
+		"luminous_bob":
+			# A rainbow crown along his top edge.
+			var n := Palette.SPECTRUM.size()
+			for i in n:
+				var a0 := PI + 0.35 + (PI - 0.7) * i / n
+				ci.draw_arc(Vector2.ZERO, r * 0.9, a0, a0 + (PI - 0.7) / n, 6, Palette.SPECTRUM[i], w * 1.8, true)
+		"social_bob":
+			# Rob rides along, stuck to his side, asleep.
+			var c := Vector2(r * 0.78, r * 0.55)
+			ci.draw_circle(c, r * 0.32, Color("8b93a8"))
+			ci.draw_circle(c + LIGHT * r * 0.1, r * 0.22, Color("b6bdcf"))
+			if shown >= 14.0:
+				for side in [-1.0, 1.0]:
+					var e := c + Vector2(side * r * 0.1, r * 0.03)
+					ci.draw_line(e - Vector2(r * 0.05, 0), e + Vector2(r * 0.05, 0), Palette.BOB_EYE, maxf(1.0, w * 0.7))
+		"warm_bob":
+			# Warmed through (he glows a shade more orange), with rosy cheeks.
+			ci.draw_circle(Vector2.ZERO, r * 0.98, Color(ThermoView.HOT, 0.2 + 0.05 * sin(clock * 2.0)))
+			for side in [-1.0, 1.0]:
+				ci.draw_circle(Vector2(side * r * 0.52, r * 0.26), r * 0.14, Color("ff7a6a", 0.6))
+		"spinning_bob":
+			# A stripe across his face that turns slowly.
+			var sd := Vector2.from_angle(clock * 1.6)
+			ci.draw_line(-sd * r * 0.85, sd * r * 0.85, Color(Palette.BOB_GLOW, 0.55), maxf(1.5, w * 1.2))
+			ci.draw_circle(sd * r * 0.85, maxf(1.5, w * 0.8), Color(1, 1, 1, 0.8))
+		"quantum_bob":
+			# He is not quite sure where his edge is: a second rim, slightly off.
+			var off := Vector2(sin(clock * 7.0), cos(clock * 5.0)) * r * 0.09
+			ci.draw_arc(off, r * 1.02, 0, TAU, 36, Color("b49bff", 0.7), w, true)
+			ci.draw_arc(-off * 0.6, r * 0.98, 0, TAU, 36, Color(Palette.VELOCITY, 0.5), w * 0.8, true)
+		"theoretical_bob":
+			# Blueprint: a dashed symmetry axis and a drafting rim.
+			var y := -r
+			while y < r:
+				ci.draw_line(Vector2(0, y), Vector2(0, minf(y + r * 0.16, r)), Color(Palette.FIELD, 0.85), w, true)
+				y += r * 0.3
+			ci.draw_arc(Vector2.ZERO, r * 0.96, 0, TAU, 36, Color(Palette.FIELD, 0.8), w, true)
+
+
+static func _ellipse(ci: CanvasItem, c: Vector2, ax: Vector2, color: Color, width: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 33:
+		pts.append(c + Vector2(cos(TAU * i / 32.0) * ax.x, sin(TAU * i / 32.0) * ax.y))
+	ci.draw_polyline(pts, color, width, true)
+
+
+## Force-aware Bob is smug about it: two determined eyebrows.
+static func _draw_brows(ci: CanvasItem, p: Vector2, r: float, look: Vector2) -> void:
+	var l := (look.normalized() if look.length() > 0.001 else Vector2.ZERO) * r * 0.2
+	var w := maxf(1.5, r * 0.09)
+	for side in [-1.0, 1.0]:
+		var c: Vector2 = p + l + Vector2(side * r * 0.31, r * (EYE_Y - 0.3))
+		# Inner ends low, outer ends high: determined, slightly smug.
+		ci.draw_line(c + Vector2(-side * r * 0.12, r * 0.05), c + Vector2(side * r * 0.12, -r * 0.04),
+				Palette.BOB_EYE, w, true)
 
 
 ## One round body from opaque circles that shrink towards the light: smooth
@@ -382,34 +500,71 @@ static func _draw_face(ci: CanvasItem, p: Vector2, fr: float, r: float, look: Ve
 ## The soft shadow that tells the eye the camera looks down a little and
 ## that Bob stands on something. One smooth blob (the glow texture, black),
 ## flattened by TILT; it widens when he squashes.
-static func _draw_contact_shadow(ci: CanvasItem, foot: Vector2, r: float, squash := 0.0) -> void:
+static func _draw_contact_shadow(ci: CanvasItem, foot: Vector2, r: float, squash := 0.0, alpha := 1.0) -> void:
 	var w := r * 0.95 * (1.0 + squash * 0.6)
 	ci.draw_set_transform(foot, 0.0, Vector2(1.0, TILT))
-	ci.draw_texture_rect(glow_texture(), Rect2(Vector2(-w, -w), Vector2(w, w) * 2.0), false, Color(0, 0, 0, 0.6))
+	ci.draw_texture_rect(glow_texture(), Rect2(Vector2(-w, -w), Vector2(w, w) * 2.0), false,
+			Color(0, 0, 0, 0.6 * alpha))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## 3D Bob: a small body hangs under the big head and the head hides most of
-## it, as it does from slightly above. Two feet shuffle with his speed. `k`
-## 0..1 grows it out from behind the head.
+## Point Bob's sparkle: four thin rays that fade to their tips and turn
+## slowly, like a star seen through a lens. It says "point of light", not
+## "small ball", at any size. `k` fades it out as he grows a body.
+static func _draw_twinkle(ci: CanvasItem, p: Vector2, r: float, k: float, clock: float) -> void:
+	var reach := r * (0.95 + 0.12 * sin(clock * 2.1)) * k
+	var half := maxf(0.8, r * 0.05) * k
+	var hot := Color(Palette.BOB.lightened(0.5), 0.85 * k)
+	var clear := Color(Palette.BOB_GLOW, 0.0)
+	for i in 4:
+		var d := Vector2.from_angle(clock * 0.25 + PI * 0.5 * i + PI * 0.25)
+		var n := Vector2(-d.y, d.x) * half
+		var tip := reach * (1.0 if i % 2 == 0 else 0.7)
+		ci.draw_polygon(PackedVector2Array([p + n, p + d * tip, p - n]), PackedColorArray([hot, clear, hot]))
+
+
+## 3D Bob: a small round body under the big head, seen from slightly
+## above, so the head hides its top. Two stubby arms and two feet, all shaded
+## like the head (light top left), a soft shadow where the head overlaps the
+## body. Feet and arms shuffle with his speed. `k` 0..1 grows it out from
+## behind the head.
 static func _draw_body(ci: CanvasItem, p: Vector2, r: float, k: float, clock: float, stretch: Vector2) -> void:
-	var base := Palette.BOB.lerp(Palette.BOB_GLOW, 0.35)
-	var shade := base.darkened(0.3)
+	var base := Palette.BOB.lerp(Palette.BOB_GLOW, 0.15)
+	var limb := base.darkened(0.05)
 	var walk := clampf(stretch.length() * 4.0, 0.0, 1.0)
 	var swing := sin(clock * 9.0) * walk
-	var foot := foot_of(p, r, FORM_BODY)
+	var idle := sin(clock * TAU / 2.6) * 0.05  # arms breathe with him
 	var ek := ease(k, 0.4)
-	# Feet first (the torso overlaps them by 0.05 r), then the bean-shaped torso.
+	var torso := p + Vector2(0, r * (0.5 + 0.78 * ek))
+	# Feet: flat shaded ovals, toes a little outwards, lifting in turn when he moves.
 	for side in [-1.0, 1.0]:
-		var f := foot + Vector2(side * r * 0.24, -r * 0.2 - maxf(0.0, swing * side) * r * 0.16)
-		ci.draw_set_transform(f, 0.0, Vector2(1.0, 0.56))
-		ci.draw_circle(Vector2.ZERO, r * 0.16 * ek, shade)
-	var torso := p + Vector2(0, r * (0.6 + 0.45 * ek))
-	ci.draw_set_transform(torso, 0.0, Vector2(1.0, 0.86))
-	ci.draw_circle(Vector2.ZERO, r * 0.42 * ek, shade)
-	ci.draw_circle(LIGHT * r * 0.2 * ek, r * 0.34 * ek, base)
+		var f := torso + Vector2(side * r * 0.24, r * 0.38 * ek - maxf(0.0, swing * side) * r * 0.14)
+		_draw_ball(ci, f, Vector2(r * 0.2, r * 0.13) * ek, limb, side * 0.2)
+	# Arms: stubby ovals hanging from the shoulders, swinging against the feet.
+	for side in [-1.0, 1.0]:
+		var a := torso + Vector2(side * r * 0.44, -r * 0.04 - side * swing * r * 0.06)
+		_draw_ball(ci, a, Vector2(r * 0.13, r * 0.21) * ek, limb, side * (-0.5 - idle + swing * 0.25))
+	_draw_ball(ci, torso, Vector2(r * 0.46, r * 0.44) * ek, base, 0.0)
+	# The head's shadow on the shoulders, so head and body read as two parts.
+	ci.draw_set_transform(p + Vector2(0, r * 0.95), 0.0, Vector2(1.0, 0.28))
+	ci.draw_texture_rect(glow_texture(), Rect2(Vector2(-r, -r) * 0.7 * ek, Vector2(r, r) * 1.4 * ek), false,
+			Color(0, 0, 0, 0.45))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+
+## A small shaded oval (semi-axes `size`, turned by `rot`) lit from the top
+## left like the head: dark rim to bright core, opaque steps, no seams.
+static func _draw_ball(ci: CanvasItem, c: Vector2, size: Vector2, base: Color, rot: float) -> void:
+	if size.x < 0.3 or size.y < 0.3:
+		return
+	ci.draw_set_transform(c, rot, Vector2(1.0, size.y / size.x))
+	# Same warm rim as the head, so arms and feet are Bob, not grey parts.
+	var rim := Palette.BOB_GLOW.lerp(base, 0.35).darkened(0.14)
+	var core := base.lightened(0.08)
+	for i in 8:
+		var t := float(i) / 7.0
+		ci.draw_circle(LIGHT * size.x * 0.5 * t, size.x * (1.0 - 0.7 * t), rim.lerp(core, pow(t, 0.8)))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 static func draw_arrow(ci: CanvasItem, from: Vector2, to: Vector2, color: Color, width: float) -> void:

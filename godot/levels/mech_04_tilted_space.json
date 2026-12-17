@@ -16,7 +16,7 @@
     "hint": "Get Bob going fast, then let the tilt slow him down for you. It is a free brake.",
     "win": "The tilt pushed Bob the whole time, so his speed changed the whole time. Bob concludes: a push is a push, whoever does it. Bob names it 'force'."
   },
-  "rules": { "push_force": 4, "fuel": -1 },
+  "rules": { "push_force": 4, "fuel": -1, "par_time": 20 },
   "world": {
     "bounds": [0, -1, 40, 2],
     "bob": { "position": [3, 0] },

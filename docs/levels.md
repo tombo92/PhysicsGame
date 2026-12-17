@@ -94,8 +94,63 @@ corner.
     "receivers": [{ "position": [19, 8.15], "radius": 0.55, "colour": "red", "glyph": "triangle" }],
     // Open (doors) or solid (bridges) while every receiver in `needs` is awake.
     "doors": [{ "rect": [20, 1, 0.6, 5], "needs": [0] }],
-    "bridges": [{ "rect": [8, 1.6, 6, 0.4], "needs": [0] }]
+    "bridges": [{ "rect": [8, 1.6, 6, 0.4], "needs": [0] }],
+
+    // Chapter 8 (module "momentum"). Round bodies Bob can hit; collisions
+    // conserve momentum. restitution 1 = elastic (default); sticky pucks
+    // catch Bob and move on with him as one body. face: Rob's sleepy face.
+    // A puck of mass >= 2.5 is drawn as a rock. Pucks ignore spikes.
+    "pucks": [{ "position": [11, 6.5], "velocity": [0, 0], "mass": 4, "radius": 0.9,
+      "restitution": 1, "sticky": false, "label": "rock", "face": false }],
+    // Pressure plates latch down when a puck (not Bob) of at least `mass`
+    // slides over them. In a momentum level `doors.needs` lists plates.
+    "plates": [{ "rect": [13, 5.3, 2.4, 2.4], "mass": 3, "label": "heavy" }]
+    // bob.pebbles / bob.pebble_mass: Bob throws pebbles instead of pushing
+    // (set rules.fuel to the pebble count; push_force is unused).
+
+    // Chapter 9 (module "thermo"). Gas zones with a temperature 0..1; hot gas
+    // pushes Bob up by lift * T N/kg; leak pulls T towards ambient.
+    "zones": [{ "rect": [0, 1, 8, 12], "temp": 0.1, "lift": 9, "leak": 0.04, "ambient": 0.1, "label": "gas" }],
+    // Heat flows from hot to cold on its own: rate * (Ta - Tb) per second.
+    "flows": [{ "a": 0, "b": 1, "rate": 0.35 }],
+    // Stoves Bob sits in: right heats, left cools, pull down hops out.
+    // "piston": ride on that piston's lid. bob.heater: start seated.
+    "heaters": [{ "position": [3.5, 1.15], "zone": 0, "launch": 3, "piston": -1 }],
+    // A lid at rect when T = 0, `rise` metres higher at T = 1 (solid).
+    "pistons": [{ "zone": 0, "rect": [4, 0.5, 4, 0.5], "rise": 6.5 }],
+    // Solid until its zone reaches `melt`, then gone for good.
+    "ice": [{ "rect": [15.5, 1, 1, 6], "zone": 2, "melt": 0.5 }],
+
+    // ── Electricity and magnetism (modules: ["mechanics", "em"]) ──
+    // bob.charge: -1, 0 or +1 at the start.
+    // A charged ball: pushes like charges away, pulls opposite ones in,
+    // charge / r^2 (capped inside `core`). Solid.
+    "charges": [{ "position": [17, 11], "charge": 900, "core": 0.8, "label": "+" }],
+    // Two plates with an even field between them (force per unit charge).
+    "capacitors": [{ "rect": [6, 0.8, 12, 9], "field": [0, -6] }],
+    // Wool (-1), glass (+1), ground (0): set Bob's charge while he is inside.
+    "chargers": [{ "rect": [3, 5, 1.5, 0.6], "charge": -1, "label": "wool" }],
+    // Magnetic field out of the screen (b > 0, dots) or into it (b < 0,
+    // crosses): turns a moving charge, q v x B. Never changes his speed.
+    "magnets": [{ "rect": [12, 0, 10.5, 13], "b": -1 }],
+    // A wire loop: lights up for good when a charged Bob goes through at
+    // >= 1 m/s; doors list the loops they need.
+    "coils": [{ "rect": [3, 1, 1.4, 3], "label": "loop" }],
+    "doors": [{ "rect": [16, 1, 0.6, 6], "needs": [0] }],
+
+    // ── Radioactivity (modules: ["mechanics", "nuclear"]) ──
+    // A lump of unstable nuclei: N(t) = nuclei * 0.5^(t / half_life); solid
+    // until N / nuclei drops below `gone_below`.
+    "lumps": [{ "rect": [5, 4.6, 8, 0.4], "nuclei": 64, "half_life": 4, "gone_below": 0.5, "label": "bridge" }],
+    // A ray of alpha, beta or gamma, a hazard up to the first sheet that
+    // stops it: paper stops alpha, aluminium alpha and beta, lead all three.
+    "sources": [{ "position": [12, 4.15], "direction": [0, -1], "kind": "alpha", "length": 4.3 }],
+    "sheets": [{ "rect": [10.5, 3.4, 3, 0.3], "material": "paper" }]
   },
+
+  // Abilities (docs/design/abilities.md): "rules": {"abilities": ["brake"]}
+  // lets the ability button fire it, once the player has unlocked it. A
+  // solution step can fire it: { "ability": true, "push": [0, 0], "duration": 0.1 }.
 
   // Proof the level can be won; replayed by tests/test_levels.gd
   "solution": [
@@ -127,3 +182,11 @@ corner.
    solution, and not won by doing nothing.
 4. Keep the spec's key constraint (§13): the level should only introduce a
    concept Bob needs right now to reach the goal.
+
+## Rotation keys (module `rotation`)
+
+- `bob.radius`: Bob's size (default 0.45). `bob.seat`: `"tower:i"` or `"peg:wheel:peg"` to start seated.
+- `grips` `[{rect}]`: rough floor, Bob rolls (push gives 2/3 of the speed; ice does not turn him).
+- `towers` `[{position, r0, r_min, r_max, omega0, launch}]`: pedestal. Up spreads, down tucks (angular momentum is kept), holding sideways 0.3 s lets go along the stripe.
+- `wheels` `[{center, radius, inertia, friction, pegs: [[radius, angle]], turns, door, rise, start_angle}]`: torque = peg radius times push; turns only if it beats `friction`. One-way (clockwise), stops after `turns`.
+- Seats cost no juice. Use `par_time`; solution replays must tolerate a 0.4 s window.

@@ -30,8 +30,8 @@
   },
   "rules": {
     "push_force": 2,
-    "fuel": 6,
-    "time_limit": 45
+    "fuel": 8,
+    "par_time": 60
   },
   "world": {
     "bounds": [

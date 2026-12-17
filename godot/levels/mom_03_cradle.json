@@ -1,0 +1,163 @@
+{
+  "id": "mom_03",
+  "domain": "momentum",
+  "title": "Cradle",
+  "dimensions": 2,
+  "objectives": [
+    "send something down the tube onto the plate",
+    "then up through the door"
+  ],
+  "concepts": [
+    "momentum",
+    "conservation"
+  ],
+  "math_unlock": [
+    "arithmetic"
+  ],
+  "physics_unlock": [
+    "conservation"
+  ],
+  "modules": [
+    "mechanics",
+    "momentum"
+  ],
+  "story": {
+    "intro": [
+      "Four pucks sit in a tube, nose to tail. The plate is at the far end, and Bob does not fit past them.",
+      "Bob wonders what happens if he knocks on the first one."
+    ],
+    "hint": "Hit the first puck straight on. Watch the last one.",
+    "win": "Only the last puck moved, as if the push went straight through the others. It did. Momentum gets passed on, nothing gets lost.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Too slow. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 2.4,
+    "par_time": 40
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.2,
+    "bob": {
+      "position": [
+        3,
+        6.5
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          8,
+          7.0,
+          16,
+          2.2
+        ]
+      },
+      {
+        "rect": [
+          8,
+          0,
+          16,
+          6.0
+        ]
+      }
+    ],
+    "pucks": [
+      {
+        "position": [
+          8.5,
+          6.5
+        ]
+      },
+      {
+        "position": [
+          9.42,
+          6.5
+        ]
+      },
+      {
+        "position": [
+          10.34,
+          6.5
+        ]
+      },
+      {
+        "position": [
+          11.26,
+          6.5
+        ]
+      }
+    ],
+    "plates": [
+      {
+        "rect": [
+          13.5,
+          6,
+          2.5,
+          1
+        ]
+      }
+    ],
+    "doors": [
+      {
+        "rect": [
+          0,
+          8.8,
+          8,
+          0.4
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        18,
+        10,
+        3,
+        2.5
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.6
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 3.0
+    },
+    {
+      "push": [
+        0,
+        1
+      ],
+      "duration": 0.6
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 1.6
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.6
+    }
+  ]
+}

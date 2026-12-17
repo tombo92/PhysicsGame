@@ -29,6 +29,9 @@ func _ready() -> void:
 	chapters = ChapterCatalog.load_default()
 	get_window().size_changed.connect(_fit_window)
 	_fit_window()
+	if _wants_spike_3d():
+		_start_spike_3d()
+		return
 	_fade = ColorRect.new()
 	_fade.color = Palette.BACKGROUND_BOTTOM
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -57,7 +60,31 @@ func _hand_off_loading_screen() -> void:
 		return
 	var view := get_viewport_rect().size
 	var p := menu._hero.get_global_rect().get_center()
-	page.bobHere(p.x / view.x, p.y / view.y, MainMenu.HERO_BOB_RADIUS / view.x)
+	# The loader's Bob shrinks to the size the menu draws (a point at first).
+	var shown := MainMenu.HERO_BOB_RADIUS * UiKit.body_scale(BobForms.form_value(menu._form))
+	page.bobHere(p.x / view.x, p.y / view.y, shown / view.x)
+
+
+## 3D spike (docs/design/3d-entry.md §7 step 1): /game/bob?engine=3d&spike=3d,
+## locally `-- --spike3d`. Only the 3D engine has Node3D, so the spike is
+## loaded by path and only when the engine can run it.
+static func _wants_spike_3d() -> bool:
+	if not ClassDB.class_exists("Node3D"):
+		return false
+	if "--spike3d" in OS.get_cmdline_user_args():
+		return true
+	if OS.has_feature("web"):
+		var loc = JavaScriptBridge.get_interface("location")
+		return loc != null and "spike=3d" in str(loc.search)
+	return false
+
+
+func _start_spike_3d() -> void:
+	add_child(load("res://spike3d/deep_spike.gd").new())
+	if OS.has_feature("web"):
+		var page = JavaScriptBridge.get_interface("window")
+		if page != null and page.bobHere != null:
+			page.bobHere()
 
 
 func _fit_window() -> void:

@@ -1,0 +1,145 @@
+{
+  "id": "thermo_01",
+  "domain": "thermo",
+  "title": "Jitterbugs",
+  "dimensions": 2,
+  "objectives": [
+    "sit in the stove, push right to heat",
+    "pull down to hop out and float up"
+  ],
+  "concepts": [
+    "temperature",
+    "pressure"
+  ],
+  "math_unlock": [
+    "averages"
+  ],
+  "physics_unlock": [
+    "temperature"
+  ],
+  "modules": [
+    "mechanics",
+    "thermo"
+  ],
+  "story": {
+    "intro": [
+      "The shaft is full of tiny particles, too cold to do much. They just crawl.",
+      "There is a stove at the bottom. Sit in it and the stick turns the heat up or down."
+    ],
+    "hint": "In the stove: push right to heat. When they are buzzing, pull down to hop out and let them carry you up.",
+    "win": "Hot particles zip about and hit harder, so the hot gas held Bob up. Temperature is just how hard everything jiggles.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Too slow. Again!"
+  },
+  "rules": {
+    "push_force": 4,
+    "fuel": 2.5,
+    "par_time": 25
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.2,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        1.2,
+        1.15
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          1
+        ]
+      },
+      {
+        "rect": [
+          9,
+          7.5,
+          15,
+          0.5
+        ]
+      }
+    ],
+    "zones": [
+      {
+        "rect": [
+          0,
+          1,
+          8,
+          12
+        ],
+        "temp": 0.1,
+        "lift": 9,
+        "leak": 0.04,
+        "ambient": 0.1,
+        "label": "gas"
+      }
+    ],
+    "heaters": [
+      {
+        "position": [
+          3.5,
+          1.15
+        ],
+        "zone": 0
+      }
+    ],
+    "goal": {
+      "rect": [
+        18,
+        8,
+        3.5,
+        2.5
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.8
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.9
+    },
+    {
+      "push": [
+        0,
+        -1
+      ],
+      "duration": 0.35
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 3.0
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.2
+    }
+  ]
+}

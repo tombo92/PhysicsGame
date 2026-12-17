@@ -1,5 +1,6 @@
 {
   "coming_soon_from": "field_03",
+  "prefetch_3d_from": "mag_03",
   "levels": [
     "mech_01_bob_exists.json",
     "mech_02_brakes.json",
@@ -17,6 +18,17 @@
     "field_02_heavy_thing.json",
     "field_03_orbit.json",
     "field_04_tug.json",
+    "em_01_static_cling.json",
+    "em_02_like_repels.json",
+    "em_03_between_the_plates.json",
+    "em_04_grounded.json",
+    "mag_01_round_the_bend.json",
+    "mag_02_speed_check.json",
+    "mag_03_wire_loop.json",
+    "mag_04_s_bend.json",
+    "rad_01_two_clocks.json",
+    "rad_02_shields.json",
+    "rad_03_count_the_halvings.json",
     "osc_01_boing.json",
     "osc_02_swing.json",
     "osc_03_calm.json",
@@ -30,6 +42,19 @@
     "light_03_turn_the_mirror.json",
     "light_04_bent_straw.json",
     "light_05_light_pipe.json",
-    "light_06_rainbow_key.json"
+    "light_06_rainbow_key.json",
+    "mom_01_newtons_billiards.json",
+    "mom_02_heavy_neighbour.json",
+    "mom_03_cradle.json",
+    "mom_04_just_pebbles.json",
+    "mom_05_sticky.json",
+    "mom_06_bank_shot.json",
+    "thermo_01_jitterbugs.json",
+    "thermo_02_pressure_lift.json",
+    "thermo_03_it_spreads.json",
+    "thermo_04_just_right.json",
+    "spin_01_bob_has_a_size.json",
+    "spin_02_pirouette.json",
+    "spin_03_wheel_of_doors.json"
   ]
 }

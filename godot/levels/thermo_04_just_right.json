@@ -1,0 +1,157 @@
+{
+  "id": "thermo_04",
+  "domain": "thermo",
+  "title": "Just Right",
+  "dimensions": 2,
+  "objectives": [
+    "the lid is too high: cool the gas",
+    "stop at the gap, then roll out"
+  ],
+  "concepts": [
+    "temperature",
+    "pressure"
+  ],
+  "math_unlock": [
+    "ratios"
+  ],
+  "physics_unlock": [
+    "thermal_equilibrium"
+  ],
+  "modules": [
+    "mechanics",
+    "thermo"
+  ],
+  "story": {
+    "intro": [
+      "The gas under Bob is far too hot, and the lid has shot up past the way out.",
+      "A stove can cool, too. Bob just has to stop at the right temperature. Not too hot, not too cold."
+    ],
+    "hint": "Push left to cool, a little at a time. When the lid lines up with the gap, pull down to hop out and roll right.",
+    "win": "Cooler gas, less pressure, lower lid. Temperature is a dial, not a switch, and Bob found the middle.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Too slow. Again!"
+  },
+  "rules": {
+    "push_force": 4,
+    "fuel": 1.5,
+    "par_time": 15
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.2,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        6,
+        7.15
+      ],
+      "heater": 0
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          4,
+          13
+        ]
+      },
+      {
+        "rect": [
+          8,
+          0,
+          16,
+          4
+        ]
+      },
+      {
+        "rect": [
+          8,
+          6.2,
+          16,
+          6.8
+        ]
+      }
+    ],
+    "zones": [
+      {
+        "rect": [
+          4,
+          0,
+          4,
+          0.5
+        ],
+        "temp": 1.0,
+        "label": "gas"
+      }
+    ],
+    "pistons": [
+      {
+        "zone": 0,
+        "rect": [
+          4,
+          0.5,
+          4,
+          0.5
+        ],
+        "rise": 5.5
+      }
+    ],
+    "heaters": [
+      {
+        "position": [
+          6,
+          1.15
+        ],
+        "zone": 0,
+        "piston": 0
+      }
+    ],
+    "goal": {
+      "rect": [
+        17,
+        4,
+        4,
+        2.2
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        -1,
+        0
+      ],
+      "duration": 0.6
+    },
+    {
+      "push": [
+        0,
+        -1
+      ],
+      "duration": 0.35
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.0
+    }
+  ]
+}

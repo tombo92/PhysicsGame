@@ -141,9 +141,102 @@
       ]
     },
     {
+      "id": "ch_charge",
+      "domain": "em",
+      "kicker": "Chapter 5 · Charge",
+      "title": "Opposites Attract",
+      "levels": [
+        "em_01",
+        "em_02",
+        "em_03",
+        "em_04"
+      ],
+      "intro": [
+        {
+          "scene": "rub",
+          "text": "Bob rolls over a woolly rug. Something rubs off. Or rather, on: Bob now carries a tiny bit of extra charge."
+        },
+        {
+          "scene": "cling",
+          "text": "A charge pulls on the opposite kind and pushes its own kind away. From across the room, like the heavy thing did."
+        },
+        {
+          "scene": "push",
+          "text": "Plus and minus attract. Plus and plus repel. Bob tries this with everything. Everything has an opinion."
+        },
+        {
+          "scene": "plates",
+          "text": "Between two charged plates the push is the same everywhere: an even field, like a second gravity that only charges feel."
+        },
+        {
+          "scene": "drain",
+          "text": "Touch the ground and the charge drains away. Bob is neutral again, and a little disappointed."
+        }
+      ]
+    },
+    {
+      "id": "ch_magnet",
+      "domain": "em",
+      "kicker": "Chapter 6 · Magnetism",
+      "title": "Round and Round",
+      "levels": [
+        "mag_01",
+        "mag_02",
+        "mag_03",
+        "mag_04"
+      ],
+      "intro": [
+        {
+          "scene": "dots",
+          "text": "Some fields point straight into the screen, away from you. Bob cannot see that direction. He draws it as little crosses: the tail of an arrow flying away."
+        },
+        {
+          "scene": "curl",
+          "text": "Standing still, a charge feels nothing in them. Moving, it gets pushed sideways, never forwards."
+        },
+        {
+          "scene": "circle",
+          "text": "Always sideways means always turning: a circle. The faster Bob goes, the wider it gets."
+        },
+        {
+          "scene": "loop",
+          "text": "And the other way round: move a charge through a loop of wire and a current starts to flow. Bob has invented the generator. He tells nobody."
+        }
+      ]
+    },
+    {
+      "id": "ch_nuclear",
+      "domain": "nuclear",
+      "kicker": "Chapter 7 · Radioactivity",
+      "title": "Falling Apart",
+      "levels": [
+        "rad_01",
+        "rad_02",
+        "rad_03"
+      ],
+      "intro": [
+        {
+          "scene": "lump",
+          "text": "Some stuff is not quite stable. Every now and then, one of its tiny cores just gives up and falls apart."
+        },
+        {
+          "scene": "halve",
+          "text": "Which one goes next is pure chance. But wait one half-life and half of them are gone. Every single time."
+        },
+        {
+          "scene": "rays",
+          "text": "What flies off are rays: alpha, beta and gamma. Paper stops the first, aluminium the second, the third needs lead."
+        },
+        {
+          "scene": "clock",
+          "text": "Bob decides that a million surprises in a row are not a surprise. They are a clock."
+        }
+      ]
+    },
+    {
       "id": "ch5_osc",
       "domain": "wave",
-      "kicker": "Chapter 5 · Oscillations",
+      "kicker": "Chapter 8 · Oscillations",
       "title": "Bob Wobbles",
       "levels": [
         "osc_01",
@@ -177,7 +270,7 @@
     {
       "id": "ch6_waves",
       "domain": "wave",
-      "kicker": "Chapter 6 · Waves",
+      "kicker": "Chapter 9 · Waves",
       "title": "Making Waves",
       "levels": [
         "wave_01",
@@ -211,7 +304,7 @@
     {
       "id": "ch7_light",
       "domain": "optics",
-      "kicker": "Chapter 7 · Light",
+      "kicker": "Chapter 10 · Light",
       "title": "Bob Sees the Light",
       "levels": [
         "light_01",
@@ -241,6 +334,105 @@
         {
           "scene": "prism",
           "text": "Then a triangle of glass splits his light into… colours? Bob did not know he contained colours."
+        }
+      ]
+    },
+    {
+      "id": "ch8_momentum",
+      "domain": "momentum",
+      "kicker": "Chapter 11 · Momentum",
+      "title": "Bob Isn't Alone",
+      "levels": [
+        "mom_01",
+        "mom_02",
+        "mom_03",
+        "mom_04",
+        "mom_05",
+        "mom_06"
+      ],
+      "intro": [
+        {
+          "scene": "rob",
+          "text": "Bob has been alone in every level so far. Then, one morning, there is Rob. Rob is a puck. Rob is asleep."
+        },
+        {
+          "scene": "tap",
+          "text": "Bob bumps into Rob. Bob stops dead, and Rob slides off at exactly Bob's old speed. Nothing went missing. It just moved over."
+        },
+        {
+          "scene": "rock",
+          "text": "A rock four times his weight barely notices him. Bob bounces off it, insulted."
+        },
+        {
+          "scene": "cradle",
+          "text": "Bump a whole row, and the bump runs straight through everyone in the middle. Only the last one leaves."
+        },
+        {
+          "scene": "we",
+          "text": "Whatever moves keeps moving, until it hands its motion to someone else. Bob looks at Rob. Rob is still asleep. Bob decides they are friends anyway."
+        }
+      ]
+    },
+    {
+      "id": "ch9_thermo",
+      "domain": "thermo",
+      "kicker": "Chapter 12 · Heat",
+      "title": "Bob Gets Hot",
+      "levels": [
+        "thermo_01",
+        "thermo_02",
+        "thermo_03",
+        "thermo_04"
+      ],
+      "intro": [
+        {
+          "scene": "cold",
+          "text": "It is cold. Bob is not moving much. Nothing is moving much."
+        },
+        {
+          "scene": "jiggle",
+          "text": "Look closer: the air is made of tiny particles, crawling about. Warm them up and they zip."
+        },
+        {
+          "scene": "lid",
+          "text": "Fast particles hit harder. Put enough of them under a lid and the lid goes up."
+        },
+        {
+          "scene": "spread",
+          "text": "Heat never stays put. It wanders from hot to cold, on its own, until everything is the same."
+        },
+        {
+          "scene": "warm",
+          "text": "Bob warms up too. He jiggles a little. He decides he likes it."
+        }
+      ]
+    },
+    {
+      "id": "ch_rotation",
+      "domain": "rotation",
+      "kicker": "Chapter 13 · Rotation",
+      "title": "Bob Gets a Size",
+      "levels": [
+        "spin_01",
+        "spin_02",
+        "spin_03"
+      ],
+      "intro": [
+        {
+          "scene": "size",
+          "text": "Bob has always been a point. Today he notices he takes up room. He even has a front."
+        },
+        {
+          "scene": "roll",
+          "text": "A rolling Bob has to turn as well as move. Turning costs push, so he is slower than a sliding Bob."
+        },
+        {
+          "scene": "skater",
+          "text": "Pull your arms in and you spin faster. Nobody gave Bob extra push. He just keeps his spin."
+        },
+        {
+          "scene": "lever",
+          "text": "A long arm turns a heavy wheel more easily than a short one. Mind where you push."
         }
       ]
     }

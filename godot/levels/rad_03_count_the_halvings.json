@@ -1,0 +1,125 @@
+{
+  "id": "rad_03",
+  "domain": "nuclear",
+  "title": "Count the Halvings",
+  "dimensions": 2,
+  "objectives": [
+    "work out which door crumbles first",
+    "be on the right side of it"
+  ],
+  "concepts": [
+    "half_life",
+    "radioactivity"
+  ],
+  "math_unlock": [
+    "halving"
+  ],
+  "physics_unlock": [
+    "half_life"
+  ],
+  "modules": [
+    "mechanics",
+    "nuclear"
+  ],
+  "story": {
+    "intro": [
+      "Two doors, both made of 64 unstable crumbs. The top one halves every second, the bottom one only every three.",
+      "But read what each one needs before it gives way."
+    ],
+    "hint": "Top: 64, 32, 16, 8, 4, 2, 1, six halvings, six seconds. Bottom: 64 to 32, one halving, three seconds.",
+    "win": "Fast decay is not the same as gone soon. What counts is how many halvings it takes.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "That door took its time. Count the halvings. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 1.2,
+    "par_time": 10
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        2,
+        6.5
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          6,
+          6.3,
+          18,
+          0.4
+        ]
+      }
+    ],
+    "lumps": [
+      {
+        "rect": [
+          11,
+          6.7,
+          0.6,
+          6.3
+        ],
+        "nuclei": 64,
+        "half_life": 1,
+        "gone_below": 0.015625,
+        "label": "top door"
+      },
+      {
+        "rect": [
+          11,
+          0,
+          0.6,
+          6.3
+        ],
+        "nuclei": 64,
+        "half_life": 3,
+        "gone_below": 0.5,
+        "label": "bottom door"
+      }
+    ],
+    "goal": {
+      "rect": [
+        21,
+        0,
+        3,
+        13
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        0.6,
+        -0.8
+      ],
+      "duration": 0.4
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 2.6
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.8
+    }
+  ]
+}

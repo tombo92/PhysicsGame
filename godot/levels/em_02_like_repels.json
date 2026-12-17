@@ -1,0 +1,140 @@
+{
+  "id": "em_02",
+  "domain": "em",
+  "title": "Like Repels",
+  "dimensions": 2,
+  "objectives": [
+    "drop into the shaft",
+    "at the top, nudge right onto the ledge"
+  ],
+  "concepts": [
+    "charge",
+    "electric_force"
+  ],
+  "math_unlock": [
+    "signs"
+  ],
+  "physics_unlock": [
+    "electric_force"
+  ],
+  "modules": [
+    "mechanics",
+    "em"
+  ],
+  "story": {
+    "intro": [
+      "At the bottom of the shaft sits a ball with a plus on it, and a strip of glass on top.",
+      "Rub past glass and you come out with a plus too. What could go wrong."
+    ],
+    "hint": "Drop in and touch the glass. When the ball throws you up, push right at the top.",
+    "win": "Two pluses push each other away, the closer the harder. The ball threw Bob like a trampoline, without ever touching him.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Bob is still bouncing. Push right when he is at the top. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 0.8,
+    "par_time": 20
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.2,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        2,
+        5.15
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          8,
+          5
+        ],
+        "restitution": 0.2
+      },
+      {
+        "rect": [
+          8,
+          0,
+          2.6,
+          1
+        ]
+      },
+      {
+        "rect": [
+          10.6,
+          0,
+          13.4,
+          8.5
+        ],
+        "restitution": 0.2
+      }
+    ],
+    "chargers": [
+      {
+        "rect": [
+          8,
+          1,
+          2.6,
+          0.8
+        ],
+        "charge": 1,
+        "label": "glass"
+      }
+    ],
+    "charges": [
+      {
+        "position": [
+          9.3,
+          0.35
+        ],
+        "charge": 80.0,
+        "core": 0.4,
+        "label": "+"
+      }
+    ],
+    "goal": {
+      "rect": [
+        15,
+        8.5,
+        4,
+        2.5
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.4
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 7.6
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.4
+    }
+  ]
+}

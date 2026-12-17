@@ -76,8 +76,12 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
     chapter = next((c for c in chaps if target in c.get("levels", [])), {})
     opens_chapter = bool(chapter) and chapter["levels"][0] == target
     seen = [c["id"] for c in chaps if not (opens_chapter and c["id"] == chapter["id"])]
-    # Concepts don't gate levels, only the order does, so the earlier ids are enough.
-    progress = {"completed": ids[:i], "physics_known": [], "math_known": []}
+    # Concepts don't gate levels, only the order does; but abilities unlock
+    # with concepts, so Bob knows what the earlier levels taught.
+    known: list[str] = []
+    for _, lvl in levels[:i]:
+        known += [c for c in lvl.get("physics_unlock", []) if c not in known]
+    progress = {"completed": ids[:i], "physics_known": known, "math_known": []}
     settings = {"sound_on": True, "music_on": True, "seen_intros": seen}
 
     context = browser.new_context(viewport=VIEWPORT, device_scale_factor=1, is_mobile=True,
@@ -88,6 +92,8 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
     page.on("console", lambda m: errors.append(m.text)
             if m.type == "error" or "SCRIPT ERROR" in m.text else None)
     page.on("pageerror", lambda e: errors.append(f"exception: {e}"))
+    missing: list[str] = []
+    page.on("response", lambda r: missing.append(r.url) if r.status == 404 else None)
     # ?dev=1 opens the levels that are still "coming soon" for players.
     page.goto(base + smoke.PAGE + "?dev=1")
     time.sleep(1)
@@ -116,6 +122,8 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
     shot, t0 = 0, time.monotonic()
     ax, ay = STICK_ANCHOR
     for seg in level.get("solution", []):
+        if seg.get("ability"):
+            page.keyboard.press("e")   # the ability button's key
         px, py = seg["push"]
         if px or py:
             page.mouse.move(ax, ay)
@@ -131,6 +139,11 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
             page.mouse.up()
     time.sleep(3)
     page.screenshot(path=str(shots / f"{target}_4end.png"))
+    # The static test server has no /api/scores (the arcade score beacon after a win);
+    # that 404 is the proof of a win here, not an error.
+    others = [u for u in missing if not u.endswith("/api/scores")]
+    errors = [e for e in errors if others or "Failed to load resource" not in e]
+    errors += [f"404 {u}" for u in others]
     errors += [f"CSP: {v}" for v in page.evaluate("window.__csp")]
     context.close()
     return errors

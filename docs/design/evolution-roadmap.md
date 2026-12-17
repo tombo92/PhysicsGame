@@ -13,6 +13,15 @@
 
 ## TL;DR — what comes next
 
+**Update 2026-12-17 (Tom):** electricity, magnetism and radioactivity come
+directly after chapter 4. Built: ch5 "Opposites Attract" (charge, em_01-04,
+→ Charged Bob), ch6 "Round and Round" (magnetism and induction, mag_01-04,
+mag_04 uses the new flip-charge ability), ch7 "Falling Apart"
+(radioactivity, rad_01-02). The chapters below move back by three (the
+oscillations chapter is now ch8, heat ch12); their ids (ch5_osc, ...) stay
+so saves and music files keep working. A 3D chapter after magnetism is
+planned in `3d-entry.md`. Bob's abilities: `abilities.md`.
+
 Tom decided (2026-12-16) to follow the spec ladder, oscillations before
 waves:
 
@@ -213,7 +222,12 @@ there is room for them.
 - **Engine needs:** `OpticsModule` (GDScript): ray casting against segments and polygons, reflection/refraction, ≤ 16 bounces per beam per frame. Colour: a `world_colour` value in progress, a `canvas_item` shader on the backdrop blending from the ink palette to the coloured one (core Godot, no rebuild), and a saturation knob in `Palette`. Sockets are a new input mode in `LevelSession`, not a new control.
 - **Risks:** aiming precision on phones (snap + detents above); colour must not weaken goal/danger readability.
 
-### Chapter 8 — "Bob Isn't Alone" (momentum and collisions) → Social Bob
+### Chapter 8 — "Bob Isn't Alone" (momentum and collisions) → Social Bob → built
+
+Built in `godot/levels/mom_01`–`mom_06` with `MomentumModule` (top-down
+air table, no gravity, except mom_01 on a line). mom_07 Rendezvous is left
+for later: an orbit meeting needs a second steerable Bob. Plates under
+pucks open doors, so every level ends with Bob reaching the flag himself.
 
 **Core mechanic.** Other bodies (pucks, rocks, a sleepy "Rob") that Bob can
 hit. Momentum transfers; Bob can also throw mass to push himself (rocket).
@@ -233,7 +247,15 @@ hit. Momentum transfers; Bob can also throw mass to push himself (rocket).
 - Sound: pool-ball clacks with pitch by mass; music: a lazy jazz-trio loop.
 - Engine: multi-particle collisions in `SimKernel` (circle–circle, impulse), deterministic. GDScript fine up to ~50 bodies. Builds the base for thermo.
 
-### Chapter 9 — "Bob Gets Hot" (thermodynamics) → Warm Bob
+### Chapter 9 — "Bob Gets Hot" (thermodynamics) → Warm Bob → first part built
+
+Built: thermo_01 Jitterbugs (hot gas lifts Bob), thermo_02 Pressure Lift
+(piston), thermo_03 It Spreads (heat flow melts far ice), thermo_04 Just
+Right (cool to a temperature window) with `ThermoModule`: one temperature
+per zone, analytic, no particle simulation (the particles are only drawn).
+Not built yet: Can't Unmix, Tiny Engine and Maxwell's Bob need real
+particles (mixing, sorting); they wait for a measured particle budget on
+phones.
 
 **Core mechanic.** Temperature is jiggle: crowds of tiny particles. Bob
 heats or cools an area (new verb) to open valves, stir mixtures, run a tiny
@@ -262,6 +284,7 @@ spins. Angular momentum: tuck in to spin faster.
 | spin_01 Bob Has a Size | Rolling down a ramp is slower than sliding (energy goes into spin) |
 | spin_02 Pirouette ★ | Tuck in (new verb) and spin faster; spread out to slow down and land on a narrow flag |
 | spin_03 Wheel of Doors | A heavy wheel turns only with force at a lever arm far from the axle (torque) |
+| _built 2026-12-17:_ spin_01-03 (RotationModule, chapter `ch_rotation`, Spinning Bob). spin_01 is a flat runway, ice then grip, then a pit: the engine has no slopes, so the ramp became "grip is slower than ice". | |
 | spin_04 Gyro Balance | A spinning top does not fall over; ride it across spikes |
 | spin_05 Yo-Yo | A string unwinding converts falling into spinning |
 | spin_06 Curve Ball | Spin plus flow (ch4 currents) curves Bob's path |
@@ -270,6 +293,9 @@ spins. Angular momentum: tuck in to spin faster.
 - Engine: rigid-disc dynamics in GDScript; drawing a rotating stripe. No rebuild. Pairs well as the bridge into 3D (gyroscopes).
 
 ### Chapter 11 — "Another Direction" (3D) → Deep Bob — needs `?engine=3d`
+
+> Superseded in detail by [`3d-entry.md`](3d-entry.md) (2026-12-17): position,
+> one-stick camera control, 4 levels and the build steps.
 
 **Core mechanic.** Same push, a third axis. Short, orbit-heavy chapter that
 reuses ch4 ideas in 3D (inclined orbits, a well you can pass *over*).
@@ -310,6 +336,39 @@ identifies which receiver is moving; length contraction lets Bob fit
 through a gap only at high speed; "simultaneous" flashes disagree. Math:
 ratios, square roots, γ as Bob's "squish factor". Keep it playful and
 honest: no twin paradox lectures.
+
+> **Update 2026-12-17 (Tom): relativity and 4D come back later.** The speed
+> limit idea above is not a one-off chapter: from "Speed Limit" on, relativity
+> is picked up again in later levels (clock-tick doors, Doppler colour,
+> "which frame is still?" in ch16, fast particles in the particle chapter).
+> The big step is a **spacetime view** (4D = x, y, z and time): a Minkowski
+> diagram where Bob's path is a line, light is the 45 degree line he can never
+> cross, and "now" is a slice. Plan: ch14 introduces it in 1+1 dimensions (a
+> time axis next to the 1D track, like the ch1 line), a later chapter goes 2+1
+> (with the 3D engine's camera: time as the vertical axis, Bob's world line a
+> helix or a straight ray). Levels: meet a friend on the light cone; the door
+> that is open "at the same time" for one observer only; a twin who takes the
+> shorter path through time. Hidden math: vectors with 4 components, the
+> invariant interval, hyperbolas.
+
+**Ch12b "Smash!" (particle physics) -> Smasher Bob.** Tom (2026-12-17): particle
+physics before or after radioactivity. **Recommended: right after it** (after
+rad_03): radioactivity gives the decay and the conservation of charge, and
+the magnet chapter gives the curvature, so a bubble chamber is the natural
+next step. Core mechanic: Bob watches tracks in a bubble chamber (a ch6
+magnet field over a dark box): the curl direction tells the charge, the
+radius tells momentum over charge. Levels (6): track_01 Which Way It Curls
+(sign of charge, read two tracks), track_02 Heavy and Light (same push, bigger
+radius = more momentum), track_03 Missing Track (a neutral particle leaves no
+line: find where it must have gone from the V where it decays), track_04
+Pair Production (a photon becomes a + and a - curling apart), track_05
+Annihilation (+ meets -, two flashes go out back to back: momentum), track_06
+Collider (two beams, what comes out must add up: conservation as a puzzle).
+Verb: place a detector plate / choose the field strength. Reuses
+EMModule (magnetic circle, exact rotation) and NuclearModule (decay), plus
+a new TrackView drawing fading curved trails; no new physics engine. Hidden
+math: radius = m v / (q B) as a ratio, adding vectors that sum to zero.
+Ability candidate: "Annihilate" (Bob meets his antiparticle and flashes).
 
 **Ch15 "Probably Bob" (quantum) → Quantum Bob.** Bob spreads out (verb:
 spread / look). Tunneling through a thin wall with a probability shown as
@@ -388,10 +447,10 @@ Effort in Claude threads (one thread ≈ the size of the ch3+ch4 thread:
 | 3 | **Ch5 Bob Wobbles** (oscillations) + wave module + cups — done | M | High: next trunk step | timing windows on laggy phones |
 | 4 | **Ch6 Making Waves** + Wave Bob form — done; next **Ch7 Bob Sees the Light** + OpticsModule + sockets + colour | M + M–L | Very high | rope support feel; aiming on touch |
 | 5 | Stars (hidden until a chapter is done) + notebook/concept map | S–M | High retention for low cost | fair par values (use solver) |
-| 6 | Ch8 Bob Isn't Alone (multi-body) | M | Medium-high; unlocks thermo | collision determinism |
+| 6 | Ch8 Bob Isn't Alone (multi-body) — done | M | Medium-high; unlocks thermo | collision determinism |
 | 7 | Lab with URL sharing | M | High (replayability, zero server cost) | placing objects on a phone |
 | 8 | Ch10 rotation → Ch11 3D (engine=3d) | L | High wow, high cost | 3D readability, second engine in CI, reload |
-| 9 | Ch9 thermo | M | Medium | GDScript particle performance on phones |
+| 9 | Ch9 thermo — first 4 levels done (entropy/engine/Maxwell open) | M | Medium | GDScript particle performance on phones |
 | 10 | Daily puzzle, remixes, achievements | S each | Medium | generator quality |
 | 11 | Ch12 EM, Ch13 wave optics, Ch14 relativity, Ch15 quantum, Ch16 theoretical | M each | Story payoff | scope creep; keep each to 6 levels |
 
