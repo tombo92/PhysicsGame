@@ -42,6 +42,9 @@ func reset() -> void:
 	var mom := momentum()
 	if mom != null:
 		mom.setup(level.world_def, kernel, bob)
+	var heat := thermo()
+	if heat != null:
+		heat.setup(level.world_def, kernel.world, bob)
 	state = State.PLAYING
 	fail_reason = ""
 	fuel_left = level.fuel if level.has_limited_fuel() else INF
@@ -68,16 +71,25 @@ func momentum() -> MomentumModule:
 	return kernel.rules.get_module("momentum") as MomentumModule
 
 
+## The heat layer (chapter 9), or null in levels without one.
+func thermo() -> ThermoModule:
+	return kernel.rules.get_module("thermo") as ThermoModule
+
+
 ## Bob carries pebbles: the stick throws them instead of pushing.
 func throws_pebbles() -> bool:
 	var mom := momentum()
 	return mom != null and mom.throws_pebbles()
 
 
-## Bob sits in a lamp: the stick aims the beam and costs no juice.
+## Bob sits in a lamp (the stick aims the beam) or a stove (the stick
+## works the knob): either way it costs no juice.
 func in_lamp() -> bool:
 	var light := optics()
-	return light != null and light.is_holding_bob()
+	if light != null and light.is_holding_bob():
+		return true
+	var heat := thermo()
+	return heat != null and heat.is_holding_bob()
 
 
 ## Desired push, length <= 1. In 1D levels the vertical part is dropped.
@@ -90,6 +102,9 @@ func set_push(v: Vector2) -> void:
 func current_push() -> Vector2:
 	var light := optics()
 	if light != null and light.mute_left > 0.0:
+		return Vector2.ZERO
+	var heat := thermo()
+	if heat != null and heat.mute_left > 0.0:
 		return Vector2.ZERO
 	if momentum() != null and not throws_pebbles() and _push.length() < MomentumModule.AIM_ZONE:
 		return Vector2.ZERO  # a light touch only aims the cue line

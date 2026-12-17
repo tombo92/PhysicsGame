@@ -84,6 +84,7 @@ var _still_for := 0.0
 var _empty_for := 0.0
 var _stranded: Button
 var _fuel_shake := 0.0
+var _knob_clock := 0.0
 ## The time limit ticks for its last few seconds.
 const TICK_SECONDS := 5
 
@@ -121,6 +122,7 @@ func _ready() -> void:
 		Sfx.play("chime", [1.0, 1.26, 1.5, 2.0][i % 4])
 		Sfx.haptic(20))
 	_view.momentum_event.connect(_on_momentum)
+	_view.thermo_event.connect(_on_thermo)
 	_view.boinged.connect(func(strength: float):
 		Sfx.play("boing", lerpf(0.9, 1.15, strength))
 		Sfx.haptic(int(10 + 10 * strength)))
@@ -342,6 +344,20 @@ func _on_momentum(kind: String, value: float) -> void:
 			Sfx.haptic(8)
 		"press":
 			Sfx.play("clunk")
+			Sfx.haptic(30)
+
+
+## Chapter 9: the stove knob clicks (higher while heating, lower while
+## cooling), ice melts with a fizz.
+func _on_thermo(kind: String, value: float) -> void:
+	match kind:
+		"knob":
+			_knob_clock += get_process_delta_time()
+			if _knob_clock >= 0.12:
+				_knob_clock = 0.0
+				Sfx.play("tick", 1.3 if value > 0.0 else 0.8)
+		"melt":
+			Sfx.play("fizz")
 			Sfx.haptic(30)
 
 

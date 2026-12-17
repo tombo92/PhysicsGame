@@ -238,7 +238,15 @@ hit. Momentum transfers; Bob can also throw mass to push himself (rocket).
 - Sound: pool-ball clacks with pitch by mass; music: a lazy jazz-trio loop.
 - Engine: multi-particle collisions in `SimKernel` (circle–circle, impulse), deterministic. GDScript fine up to ~50 bodies. Builds the base for thermo.
 
-### Chapter 9 — "Bob Gets Hot" (thermodynamics) → Warm Bob
+### Chapter 9 — "Bob Gets Hot" (thermodynamics) → Warm Bob → first part built
+
+Built: thermo_01 Jitterbugs (hot gas lifts Bob), thermo_02 Pressure Lift
+(piston), thermo_03 It Spreads (heat flow melts far ice), thermo_04 Just
+Right (cool to a temperature window) with `ThermoModule`: one temperature
+per zone, analytic, no particle simulation (the particles are only drawn).
+Not built yet: Can't Unmix, Tiny Engine and Maxwell's Bob need real
+particles (mixing, sorting); they wait for a measured particle budget on
+phones.
 
 **Core mechanic.** Temperature is jiggle: crowds of tiny particles. Bob
 heats or cools an area (new verb) to open valves, stir mixtures, run a tiny
@@ -396,7 +404,7 @@ Effort in Claude threads (one thread ≈ the size of the ch3+ch4 thread:
 | 6 | Ch8 Bob Isn't Alone (multi-body) — done | M | Medium-high; unlocks thermo | collision determinism |
 | 7 | Lab with URL sharing | M | High (replayability, zero server cost) | placing objects on a phone |
 | 8 | Ch10 rotation → Ch11 3D (engine=3d) | L | High wow, high cost | 3D readability, second engine in CI, reload |
-| 9 | Ch9 thermo | M | Medium | GDScript particle performance on phones |
+| 9 | Ch9 thermo — first 4 levels done (entropy/engine/Maxwell open) | M | Medium | GDScript particle performance on phones |
 | 10 | Daily puzzle, remixes, achievements | S each | Medium | generator quality |
 | 11 | Ch12 EM, Ch13 wave optics, Ch14 relativity, Ch15 quantum, Ch16 theoretical | M each | Story payoff | scope creep; keep each to 6 levels |
 

@@ -11,13 +11,14 @@ extends RefCounted
 ##   wave_bob               wobbles and sends out rings
 ##   luminous_bob           is a light source: slow rays in every colour
 ##   social_bob             Rob drifts round him; they bump, and swap who moves
+##   warm_bob               a warm aura that breathes; he jiggles, gas buzzes round
 ##   quantum_bob            is also, faintly, somewhere else
 ##   theoretical_bob        sits on a symmetry axis with his mirror image
 ## At t = 0 every form has Bob at the centre (the web loading screen
 ## hands over there).
 
 const IDS := ["point_bob", "moving_bob", "force_aware_bob", "energy_aware_bob",
-	"field_interacting_bob", "wave_bob", "luminous_bob", "social_bob", "quantum_bob", "theoretical_bob"]
+	"field_interacting_bob", "wave_bob", "luminous_bob", "social_bob", "warm_bob", "quantum_bob", "theoretical_bob"]
 
 
 ## The forms that still live on a line are drawn as the fat dot he starts as.
@@ -112,6 +113,16 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
 			look = (rob - p).normalized()
 			if u > 0.25 and u < 0.5:
+				mood = "happy"
+		"warm_bob":
+			var heat := 0.5 + 0.5 * sin(t * 0.8)
+			UiKit.draw_glow(c, p, r * (4.5 + 1.5 * heat), Color(ThermoView.HOT, 0.12 + 0.12 * heat))
+			for k in 10:
+				var a := TAU * k / 10.0 + t * (0.4 + 0.8 * heat)
+				var rr := r * (1.9 + 0.5 * sin(t * (3.0 + k) + k))
+				c.draw_circle(p + Vector2.from_angle(a) * rr, 2.5, Color(ThermoView.temp_colour(heat), 0.7))
+			p += Vector2(sin(t * 31.0), cos(t * 27.0)) * r * 0.03 * heat
+			if heat > 0.8:
 				mood = "happy"
 		"quantum_bob":
 			var ghost := p + Vector2(sin(t * 1.7) * r * 2.2, cos(t * 1.3) * r * 0.6)

@@ -83,3 +83,14 @@ static func draw_gate(v: WorldView, wave: WaveModule, i: int) -> void:
 	var bar := Rect2(rr.position + Vector2(rr.size.x * 0.25, rr.size.y * (1.0 - k)),
 		Vector2(rr.size.x * 0.5, rr.size.y * k))
 	v.draw_rect(bar, Color(Palette.FIELD, 0.25 + 0.35 * k))
+
+
+## Pendulum rods go on top of the perception arrows, which point along
+## them, so a swing always reads as a swing. They stop at the cup's rim.
+static func draw_rods(v: WorldView, wave: WaveModule) -> void:
+	var r := v._bob_radius() * 1.45
+	for cup in wave.cups:
+		if cup.type == "pendulum":
+			var pv := v.to_screen(cup.pivot)
+			var p := v.to_screen(cup.pos)
+			UiKit.draw_rod(v, pv, p + (pv - p).normalized() * r * 1.1, Color(Palette.TEXT_DIM, 0.9), 3.0)

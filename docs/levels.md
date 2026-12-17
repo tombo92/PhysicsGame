@@ -107,6 +107,19 @@ corner.
     "plates": [{ "rect": [13, 5.3, 2.4, 2.4], "mass": 3, "label": "heavy" }]
     // bob.pebbles / bob.pebble_mass: Bob throws pebbles instead of pushing
     // (set rules.fuel to the pebble count; push_force is unused).
+
+    // Chapter 9 (module "thermo"). Gas zones with a temperature 0..1; hot gas
+    // pushes Bob up by lift * T N/kg; leak pulls T towards ambient.
+    "zones": [{ "rect": [0, 1, 8, 12], "temp": 0.1, "lift": 9, "leak": 0.04, "ambient": 0.1, "label": "gas" }],
+    // Heat flows from hot to cold on its own: rate * (Ta - Tb) per second.
+    "flows": [{ "a": 0, "b": 1, "rate": 0.35 }],
+    // Stoves Bob sits in: right heats, left cools, pull down hops out.
+    // "piston": ride on that piston's lid. bob.heater: start seated.
+    "heaters": [{ "position": [3.5, 1.15], "zone": 0, "launch": 3, "piston": -1 }],
+    // A lid at rect when T = 0, `rise` metres higher at T = 1 (solid).
+    "pistons": [{ "zone": 0, "rect": [4, 0.5, 4, 0.5], "rise": 6.5 }],
+    // Solid until its zone reaches `melt`, then gone for good.
+    "ice": [{ "rect": [15.5, 1, 1, 6], "zone": 2, "melt": 0.5 }]
   },
 
   // Proof the level can be won; replayed by tests/test_levels.gd

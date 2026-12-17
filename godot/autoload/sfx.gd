@@ -71,6 +71,10 @@ func _ready() -> void:
 		var thud := sin(TAU * lerpf(110.0, 60.0, minf(t / 0.2, 1.0)) * t) * exp(-t * 14.0) * 0.6
 		var latch := randf_range(-1.0, 1.0) * exp(-maxf(t - 0.08, 0.0) * 300.0) * 0.3 if t > 0.08 else 0.0
 		return thud + latch)
+	# Chapter 9: ice gives up, a crackle that hisses away.
+	_streams["fizz"] = _make(0.6, func(t: float) -> float:
+		var crack := randf_range(-1.0, 1.0) * (1.0 if randf() < 0.08 else 0.25) * exp(-t * 10.0)
+		return crack * 0.5 + sin(TAU * lerpf(900.0, 300.0, t / 0.6) * t) * 0.08 * exp(-t * 5.0))
 	# Bounce pad: a springy "boing" that bends up and wobbles.
 	_streams["boing"] = _make(0.45, func(t: float) -> float:
 		var f := 180.0 + 260.0 * (1.0 - exp(-t * 14.0)) + 25.0 * sin(TAU * 11.0 * t) * exp(-t * 6.0)

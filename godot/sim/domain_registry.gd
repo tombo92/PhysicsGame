@@ -4,13 +4,12 @@ extends RefCounted
 ##
 ## Every domain in the spec has an id here so levels and concept data can
 ## already refer to it. Mechanics, the wave layer (oscillations, waves),
-## optics and momentum (collisions) are implemented; a level that asks for a planned module fails
+## optics, momentum (collisions) and thermo (heat) are implemented; a level that asks for a planned module fails
 ## validation with a readable message instead of silently running with
 ## missing physics.
 
 const BASE := "mechanics"
 const PLANNED := {
-	"thermo": "ThermoModule",
 	"fluid": "FluidModule",
 	"em": "EMModule",
 	"quantum": "QuantumModule",
@@ -20,7 +19,7 @@ const PLANNED := {
 
 
 ## Implemented layers above the base.
-const IMPLEMENTED := ["wave", "optics", "momentum"]
+const IMPLEMENTED := ["wave", "optics", "momentum", "thermo"]
 
 
 static func is_implemented(id: String) -> bool:
@@ -41,6 +40,8 @@ static func create(id: String) -> DomainModule:
 			return OpticsModule.new()
 		"momentum":
 			return MomentumModule.new()
+		"thermo":
+			return ThermoModule.new()
 	return null
 
 

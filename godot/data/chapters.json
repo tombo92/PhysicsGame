@@ -279,6 +279,40 @@
           "text": "Whatever moves keeps moving, until it hands its motion to someone else. Bob looks at Rob. Rob is still asleep. Bob decides they are friends anyway."
         }
       ]
+    },
+    {
+      "id": "ch9_thermo",
+      "domain": "thermo",
+      "kicker": "Chapter 9 · Heat",
+      "title": "Bob Gets Hot",
+      "levels": [
+        "thermo_01",
+        "thermo_02",
+        "thermo_03",
+        "thermo_04"
+      ],
+      "intro": [
+        {
+          "scene": "cold",
+          "text": "It is cold. Bob is not moving much. Nothing is moving much."
+        },
+        {
+          "scene": "jiggle",
+          "text": "Look closer: the air is made of tiny particles, crawling about. Warm them up and they zip."
+        },
+        {
+          "scene": "lid",
+          "text": "Fast particles hit harder. Put enough of them under a lid and the lid goes up."
+        },
+        {
+          "scene": "spread",
+          "text": "Heat never stays put. It wanders from hot to cold, on its own, until everything is the same."
+        },
+        {
+          "scene": "warm",
+          "text": "Bob warms up too. He jiggles a little. He decides he likes it."
+        }
+      ]
     }
   ]
 }

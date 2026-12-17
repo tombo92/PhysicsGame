@@ -37,5 +37,5 @@ func test_every_spec_domain_is_known() -> void:
 		check(DomainRegistry.is_known(id), "%s should be a known domain" % id)
 	check(not DomainRegistry.is_known("astrology"), "unknown ids are rejected")
 	check(DomainRegistry.is_implemented("mechanics"), "mechanics is implemented")
-	check(not DomainRegistry.is_implemented("thermo"), "thermo is not implemented yet")
-	check(DomainRegistry.create("thermo") == null, "planned modules cannot be created")
+	check(not DomainRegistry.is_implemented("fluid"), "fluid is not implemented yet")
+	check(DomainRegistry.create("fluid") == null, "planned modules cannot be created")

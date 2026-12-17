@@ -38,6 +38,8 @@ signal mirror_turned
 signal lamp_woke(index: int)
 ## Chapter 8: "clack" (value: the heavier mass), "stick", "throw", "press".
 signal momentum_event(kind: String, value: float)
+## Chapter 9: "seat", "hop", "melt" (value: ice index), "knob" (-1..1).
+signal thermo_event(kind: String, value: float)
 
 ## Walls at least this springy are drawn (and sound) as bounce pads.
 const BOUNCY := 0.9
@@ -108,6 +110,7 @@ const DARK_SHADER := preload("res://scenes/darkness.gdshader")
 var pond_cache: Array[Dictionary] = []
 ## Chapter 8 event counters already shown (MomentumView.track).
 var mom_seen := {}
+var thermo_seen := {}
 
 
 func _ready() -> void:
@@ -186,6 +189,8 @@ func clear_trail() -> void:
 			_last_lamp_release = light.release_serial
 		if session.momentum() != null:
 			MomentumView.sync(self, session.momentum())
+		if session.thermo() != null:
+			ThermoView.sync(self, session.thermo())
 
 
 # ── Effects the level screen triggers ──────────────────────────────────
@@ -323,6 +328,8 @@ func _track_bob(delta: float) -> void:
 		riding = LightView.track(self, light, riding)
 	if session.momentum() != null:
 		riding = MomentumView.track(self, session.momentum(), riding)
+	if session.thermo() != null:
+		riding = ThermoView.track(self, session.thermo(), riding)
 	if wave != null and wave.release_serial != _last_release:
 		# Hopping out of a cup is a jump, not a collision.
 		_last_release = wave.release_serial
@@ -406,6 +413,8 @@ func _draw_over() -> void:
 	var light := session.optics()
 	if light != null:
 		LightView.draw_exit_hint(self, _over, light, _anim)
+	if session.thermo() != null:
+		ThermoView.draw_exit_hint(self, _over, session.thermo(), _anim)
 	_draw_stick()
 
 
@@ -499,11 +508,13 @@ func _draw() -> void:
 		LightView.draw_world(self, session.optics(), _anim)
 	if session.momentum() != null:
 		MomentumView.draw_world(self, session.momentum(), _anim)
+	if session.thermo() != null:
+		ThermoView.draw_world(self, session.thermo(), _anim)
 	_draw_trail()
 	if _bob_visible:
 		_draw_bob()
 	if wave != null:
-		_draw_rods(wave)
+		WaveView.draw_rods(self, wave)
 
 
 func _draw_fx() -> void:
@@ -972,17 +983,6 @@ func _draw_oscillators(wave: WaveModule) -> void:
 			UiKit.draw_spring(ci, base, p - (p - base).normalized() * r, r * 0.9, Color(Palette.TEXT_DIM, 0.8))
 		var up := Vector2(cup.opening.x, -cup.opening.y)
 		UiKit.draw_cup(ci, p + up * -r * 0.25, r, up, col)
-
-
-## Pendulum rods go on top of the perception arrows, which point along
-## them, so a swing always reads as a swing. They stop at the cup's rim.
-func _draw_rods(wave: WaveModule) -> void:
-	var r := _bob_radius() * 1.45
-	for cup in wave.cups:
-		if cup.type == "pendulum":
-			var pv := to_screen(cup.pivot)
-			var p := to_screen(cup.pos)
-			UiKit.draw_rod(self, pv, p + (pv - p).normalized() * r * 1.1, Color(Palette.TEXT_DIM, 0.9), 3.0)
 
 
 # ── Waves (chapter 6) ───────────────────────────────────────────────────

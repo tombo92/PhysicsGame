@@ -113,6 +113,19 @@ opposite the stick every 0.35 s, Bob recoils by m u / M and gets lighter,
 and the juice bar counts pebbles. `MomentumView` (`scenes/momentum_view.gd`)
 draws pucks, plates, doors, momentum arrows (m v) and the dotted cue line
 that shows where a resting Bob will go; `StoryMomentum` draws the intro.
+
+## Heat (chapter 9)
+
+`ThermoModule` (`sim/modules/thermo_module.gd`, domain id `thermo`) keeps
+one temperature per gas zone (0..1) and derives everything from it
+analytically, so runs replay exactly: hot gas lifts Bob (`lift` * T),
+`flows` move heat from hot to cold zones (the sum stays the same), piston
+lids sit `rise` * T above their rest position, ice melts once its zone is
+warm enough. Stoves are sockets like the lamps of chapter 7: seated, the
+stick's sideways part turns the heat up or down, pulling down hops out, and
+sitting costs no juice (`LevelSession.in_lamp` covers both). The particles
+are drawn by `ThermoView` only (Lissajous paths whose speed grows with
+sqrt(T)), so they cost nothing in the simulation.
 ## Levels (§11)
 
 Levels are JSON, listed in play order in `levels/index.json`; the format

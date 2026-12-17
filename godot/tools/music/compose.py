@@ -479,6 +479,34 @@ def track_ch8_momentum():
                   delay={"time": beat * 0.75, "feedback": 0.25, "insts": {"vibes"}})
 
 
+def track_ch9_thermo():
+    """Bob Gets Hot: a low drone that warms up. A held D pad that swells over the loop
+    and settles again (cold, warm, cold), a slow bass pulse like a heartbeat,
+    shaker ticks that get busier as it warms (more jiggle), and a kalimba that only
+    comes out when it is warm. 84 bpm, D dorian. The loop is seamless."""
+    bpm = 84
+    beat = 60.0 / bpm
+    bars = 12
+    prog = [chord("D3 A3 F4"), chord("D3 A3 E4"), chord("C3 G3 E4"), chord("D3 A3 F4")]
+    ev = []
+    for bar in range(bars):
+        ch = prog[bar % 4]
+        b0 = bar * 4
+        warm = 0.5 - 0.5 * np.cos(2 * np.pi * bar / bars)  # 0 cold .. 1 warm .. back
+        ev.append((b0 * beat, 3.9 * beat, ch[0] - 12, "bass", 0.45))
+        ev.append(((b0 + 2) * beat, 1.5 * beat, ch[0] - 12, "bass", 0.3))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.25 + 0.1 * warm))
+        n_shake = 2 + int(round(warm * 6))
+        for k in range(n_shake * 2):
+            ev.append(((b0 + k * 4 / (n_shake * 2)) * beat, 0.1, 0, "shaker", 0.1 + 0.15 * warm))
+        if warm > 0.4:
+            for k, m in enumerate([ch[2] + 12, ch[1] + 12, ch[2] + 14, ch[0] + 24]):
+                ev.append(((b0 + k) * beat, 0.9 * beat, m, "kalimba", 0.12 + 0.2 * warm))
+    return render(ev, bars * 4 * beat, {"pad": 0.9, "kalimba": 0.6, "bass": 0.1, "shaker": 0.2}, 3.0,
+                  delay={"time": beat * 0.5, "feedback": 0.35, "insts": {"kalimba"}})
+
+
 TRACKS = {
     "ch1_line": track_ch1_line,
     "ch2_up": track_ch2_up,
@@ -488,6 +516,7 @@ TRACKS = {
     "ch6_waves": track_ch6_waves,
     "ch7_light": track_ch7_light,
     "ch8_momentum": track_ch8_momentum,
+    "ch9_thermo": track_ch9_thermo,
 }
 
 

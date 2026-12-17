@@ -36,9 +36,9 @@ func test_missing_keys_are_reported() -> void:
 
 func test_planned_domain_is_rejected_with_a_clear_message() -> void:
 	var d := _base()
-	d.domain = "thermo"
+	d.domain = "fluid"
 	var l := LevelData.from_dict(d)
-	check(not l.is_valid(), "thermo is not implemented")
+	check(not l.is_valid(), "fluid is not implemented")
 	check("; ".join(l.errors).contains("not implemented yet"), "says why: %s" % [l.errors])
 
 
