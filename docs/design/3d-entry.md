@@ -89,6 +89,12 @@ walks only left and right, like in the 2D chapters, and stick up hops; the
 Everything below about "flying through a ring" now reads "walking through
 a gate".
 
+**Look (Tom, 2026-12-17):** out of proportion on purpose, a huge head on a
+tiny body, and the body itself properly proportioned; cute. Details in
+`docs/art-style.md`. Consequence for the camera: from the tilted floor view
+the big head hides most of the body, so Bob reads as a face from the front
+and as a ball from above; the lane view is where the figure is seen.
+
 The one-stick rule holds (no tap, no second button, no drag). The
 roadmap's "fixed orbit camera with one-finger drag" **breaks it**: the
 floating joystick appears wherever the finger lands, so a drag gesture
