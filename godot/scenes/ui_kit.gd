@@ -261,7 +261,13 @@ const FORM_DISC := 2.0
 const FORM_BODY := 3.0
 ## How far the camera looks down: 0 = from the side, 1 = straight from above.
 const TILT := 0.28
-const EYE_Y := -0.02
+const EYE_Y := 0.03
+## Bob breathes at rest: a slow swell of 2.5 % (period in s, art-style.md says 2-3).
+const BREATH_PERIOD := 2.6
+## Where the light comes from, in multiples of r (top left, a little above).
+const LIGHT := Vector2(-0.3, -0.34)
+## Shading steps of the sphere (opaque circles, no alpha seams).
+const SHADE_STEPS := 18
 
 
 ## Where the 3D Bob's body touches the ground (and the contact shadow
@@ -277,59 +283,94 @@ static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
 	var fk := smoothstep(1.15, 1.9, form)
 	var bk := clampf(form - FORM_DISC, 0.0, 1.0)
 	var clock := anim_clock if anim_clock >= 0.0 else Time.get_ticks_msec() / 1000.0
-	_draw_contact_shadow(ci, foot_of(p, r, form), r * (1.0 + 0.1 * bk))
-	if bk > 0.0:
-		_draw_body(ci, p, r, bk, clock, stretch)
+	var foot := foot_of(p, r, form)
+	# A dot is a little smaller than the disc it grows into.
+	var rb := r * lerpf(0.9, 1.0, smoothstep(1.0, 1.6, form))
+	# Resting Bob breathes: the swell keeps his underside on the shadow.
+	var amount := clampf(stretch.length(), 0.0, 0.4)
+	var breath := sin(clock * TAU / BREATH_PERIOD) * (1.0 - clampf(amount * 8.0, 0.0, 1.0))
 	if glow > 0.0:
-		var thick := 1.0 + 0.25 * (1.0 - fk)  # a dot has only its glow to say "here I am"
-		draw_glow(ci, p, r * 5.0, Color(Palette.BOB_GLOW, 0.22 * glow * thick))
-		draw_glow(ci, p, r * 2.4, Color(Palette.BOB_GLOW, 0.45 * glow * thick))
-	var amount := clampf(stretch.length(), 0.0, 0.45)
+		var pulse := 1.0 + 0.14 * breath * (1.0 - fk)  # a dot has only its glow to show it lives
+		var thick := 1.0 + 0.25 * (1.0 - fk)
+		draw_glow(ci, p, r * 5.0, Color(Palette.BOB_GLOW, 0.22 * glow * thick * pulse))
+		draw_glow(ci, p, r * 2.4, Color(Palette.BOB_GLOW, 0.45 * glow * thick * pulse))
+	_draw_contact_shadow(ci, foot, rb * (1.0 + 0.1 * bk), amount)
+	if bk > 0.0:
+		_draw_body(ci, p, rb, bk, clock, stretch)
 	var rot := stretch.angle() if amount > 0.001 else 0.0
 	var sx := 1.0 + amount
-	var sy := 1.0 / sqrt(sx) if amount > 0.0 else 1.0
-	ci.draw_set_transform(p, rot, Vector2(sx, sy))
-	ci.draw_circle(Vector2.ZERO, r, Palette.BOB_GLOW.lerp(Palette.BOB, 0.55))
-	# A lighter core towards the top-left gives him a little volume.
-	ci.draw_circle(Vector2(-r * 0.08, -r * 0.1), r * 0.86, Palette.BOB)
-	ci.draw_circle(Vector2(-r * 0.34, -r * 0.4), r * 0.2, Color(1, 1, 1, 0.95))
+	var sy := 1.0 / sx  # a squashed Bob keeps his volume
+	sx *= 1.0 - 0.02 * breath
+	sy *= 1.0 + 0.025 * breath
+	var bp := p + Vector2(0, rb * (1.0 - sy)) if amount < 0.001 else p
+	ci.draw_set_transform(bp, rot, Vector2(sx, sy))
+	_draw_sphere(ci, rb, r)
 	if fk < 1.0 and mood in ["sleep", "dead"]:
 		# No face to close or cross out: the dot just dims.
-		ci.draw_circle(Vector2.ZERO, r, Color(Palette.BACKGROUND, 0.4 * (1.0 - fk)))
+		ci.draw_circle(Vector2.ZERO, rb, Color(Palette.BACKGROUND, 0.4 * (1.0 - fk)))
 	elif fk < 1.0 and mood == "happy":
-		draw_glow(ci, Vector2.ZERO, r * 3.2, Color(Palette.BOB_GLOW, 0.3 * (1.0 - fk)))
+		draw_glow(ci, Vector2.ZERO, rb * 3.2, Color(Palette.BOB_GLOW, 0.3 * (1.0 - fk)))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if fk > 0.02:
-		_draw_face(ci, p, r * fk, r, look, mood)
+		_draw_face(ci, bp, rb * fk, rb, look, mood, fk)
 	if costume != "":
 		var frame := Transform2D(rot, Vector2.ZERO) * Transform2D(0.0, Vector2(sx, sy), 0.0, Vector2.ZERO) \
 				* Transform2D(-rot, Vector2.ZERO)
-		Costumes.draw(ci, p, r, costume, frame, stretch)
+		Costumes.draw(ci, bp, rb, costume, frame, stretch)
 
 
-## The face at scale fr (r while the dot is still growing one).
-static func _draw_face(ci: CanvasItem, p: Vector2, fr: float, r: float, look: Vector2, mood: String) -> void:
-	var l := look.normalized() * fr * 0.22 if look.length() > 0.001 else Vector2.ZERO
+## One round body from opaque circles that shrink towards the light: smooth
+## volume with no seams, and no texture. Origin = his centre (the caller
+## has set the squash transform). `shown` is the on-screen radius, which
+## decides how much detail survives.
+static func _draw_sphere(ci: CanvasItem, r: float, shown: float) -> void:
+	var rim := Palette.BOB_GLOW.lerp(Palette.BOB, 0.25).darkened(0.1)
+	var core := Palette.BOB.lightened(0.0)
+	for i in SHADE_STEPS:
+		var k := float(i) / (SHADE_STEPS - 1)
+		var c := rim.lerp(core, pow(k, 0.8))
+		ci.draw_circle(LIGHT * r * 0.5 * k, r * (1.0 - 0.8 * k), c)
+	if shown >= 14.0:
+		# Bounce light on the shadow side, and a small oval glint.
+		ci.draw_arc(Vector2.ZERO, r * 0.94, deg_to_rad(20), deg_to_rad(100), 10,
+				Color(Palette.BOB_GLOW, 0.5), maxf(1.0, r * 0.05), true)
+	if shown >= 9.0:
+		ci.draw_circle(LIGHT * r * 1.05 + Vector2(0, r * 0.03), r * 0.13, Color(1, 1, 1, 0.9))
+
+
+## The face at scale fr (r while the dot is still growing one). `fk` is how
+## far the face has grown: eyes first appear closed, then open.
+static func _draw_face(ci: CanvasItem, p: Vector2, fr: float, r: float, look: Vector2, mood: String,
+		fk := 1.0) -> void:
+	var dir := look.normalized() if look.length() > 0.001 else Vector2.ZERO
+	var l := dir * fr * 0.2
+	# Eyes sit on a ball: looking sideways they turn away and narrow.
+	var narrow := 1.0 - 0.3 * absf(dir.x)
 	var w := maxf(1.5, r * 0.11) * clampf(fr / r, 0.3, 1.0)
+	if mood == "normal" and fk < 0.6:
+		mood = "blink"
 	for side in [-1.0, 1.0]:
-		var e: Vector2 = p + Vector2(side * fr * 0.36, fr * EYE_Y) + l
+		var e: Vector2 = p + Vector2(side * fr * 0.31 * lerpf(1.0, narrow, 0.5), fr * EYE_Y) + l
 		match mood:
 			"blink", "sleep":
 				ci.draw_line(e - Vector2(fr * 0.13, 0), e + Vector2(fr * 0.13, 0), Palette.BOB_EYE, w, true)
 			"happy":
-				ci.draw_arc(e + Vector2(0, fr * 0.06), fr * 0.14, PI * 1.1, PI * 1.9, 8, Palette.BOB_EYE, w, true)
+				ci.draw_arc(e + Vector2(0, fr * 0.07), fr * 0.15, PI * 1.1, PI * 1.9, 8, Palette.BOB_EYE, w, true)
 			"dead":
-				var d := fr * 0.11
+				var d := fr * 0.12
 				ci.draw_line(e - Vector2(d, d), e + Vector2(d, d), Palette.BOB_EYE, w, true)
 				ci.draw_line(e + Vector2(-d, d), e + Vector2(d, -d), Palette.BOB_EYE, w, true)
 			"wow":
-				ci.draw_circle(e, fr * 0.17, Palette.BOB_EYE)
-				ci.draw_circle(e + Vector2(-fr * 0.05, -fr * 0.06), fr * 0.06, Color.WHITE)
+				ci.draw_circle(e, fr * 0.19, Palette.BOB_EYE)
+				ci.draw_circle(e + Vector2(-fr * 0.06, -fr * 0.07), fr * 0.065, Color.WHITE)
 			_:
-				ci.draw_set_transform(e, 0.0, Vector2(0.75, 1.0))
-				ci.draw_circle(Vector2.ZERO, fr * 0.15, Palette.BOB_EYE)
+				# 0.13 x 0.19 r, at least 2 x 3 px.
+				var ry := maxf(fr * 0.19, 1.5)
+				ci.draw_set_transform(e, 0.0, Vector2(maxf(0.13 * fr, 1.0) / ry * narrow, 1.0))
+				ci.draw_circle(Vector2.ZERO, ry, Palette.BOB_EYE)
 				ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-				ci.draw_circle(e + Vector2(-fr * 0.03, -fr * 0.06), fr * 0.045, Color.WHITE)
+				if fr >= 9.0:
+					ci.draw_circle(e + Vector2(-fr * 0.035, -fr * 0.07), fr * 0.06, Color.WHITE)
 	if mood == "happy" or mood == "wow":
 		var m := p + Vector2(0, fr * (0.34 + EYE_Y + 0.08)) + l * 0.5
 		if mood == "happy":
@@ -338,11 +379,13 @@ static func _draw_face(ci: CanvasItem, p: Vector2, fr: float, r: float, look: Ve
 			ci.draw_circle(m, fr * 0.09, Palette.BOB_EYE)
 
 
-## The flat shadow that tells the eye the camera looks down a little.
-static func _draw_contact_shadow(ci: CanvasItem, foot: Vector2, r: float) -> void:
+## The soft shadow that tells the eye the camera looks down a little and
+## that Bob stands on something. One smooth blob (the glow texture, black),
+## flattened by TILT; it widens when he squashes.
+static func _draw_contact_shadow(ci: CanvasItem, foot: Vector2, r: float, squash := 0.0) -> void:
+	var w := r * 0.95 * (1.0 + squash * 0.6)
 	ci.draw_set_transform(foot, 0.0, Vector2(1.0, TILT))
-	ci.draw_circle(Vector2.ZERO, r * 0.85, Color(0, 0, 0, 0.26))
-	ci.draw_circle(Vector2.ZERO, r * 0.6, Color(0, 0, 0, 0.3))
+	ci.draw_texture_rect(glow_texture(), Rect2(Vector2(-w, -w), Vector2(w, w) * 2.0), false, Color(0, 0, 0, 0.6))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -350,20 +393,23 @@ static func _draw_contact_shadow(ci: CanvasItem, foot: Vector2, r: float) -> voi
 ## it, as it does from slightly above. Two feet shuffle with his speed. `k`
 ## 0..1 grows it out from behind the head.
 static func _draw_body(ci: CanvasItem, p: Vector2, r: float, k: float, clock: float, stretch: Vector2) -> void:
-	var base := Palette.BOB.darkened(0.18)
-	var shade := Palette.BOB.darkened(0.4)
+	var base := Palette.BOB.lerp(Palette.BOB_GLOW, 0.35)
+	var shade := base.darkened(0.3)
 	var walk := clampf(stretch.length() * 4.0, 0.0, 1.0)
 	var swing := sin(clock * 9.0) * walk
 	var foot := foot_of(p, r, FORM_BODY)
-	var ease_k := ease(k, 0.4)
-	var torso := p + Vector2(0, r * (0.55 + 0.35 * ease_k))
+	var ek := ease(k, 0.4)
+	# Feet first (the torso overlaps them by 0.05 r), then the bean-shaped torso.
 	for side in [-1.0, 1.0]:
-		var f := foot + Vector2(side * r * 0.3, -r * 0.1 - maxf(0.0, swing * side) * r * 0.18)
-		ci.draw_set_transform(f, 0.0, Vector2(1.0, 0.55))
-		ci.draw_circle(Vector2.ZERO, r * 0.2 * ease_k, shade)
-	ci.draw_set_transform(torso, 0.0, Vector2(0.8, 1.0))
-	ci.draw_circle(Vector2.ZERO, r * 0.5 * ease_k, base)
+		var f := foot + Vector2(side * r * 0.24, -r * 0.2 - maxf(0.0, swing * side) * r * 0.16)
+		ci.draw_set_transform(f, 0.0, Vector2(1.0, 0.56))
+		ci.draw_circle(Vector2.ZERO, r * 0.16 * ek, shade)
+	var torso := p + Vector2(0, r * (0.6 + 0.45 * ek))
+	ci.draw_set_transform(torso, 0.0, Vector2(1.0, 0.86))
+	ci.draw_circle(Vector2.ZERO, r * 0.42 * ek, shade)
+	ci.draw_circle(LIGHT * r * 0.2 * ek, r * 0.34 * ek, base)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 
 
 static func draw_arrow(ci: CanvasItem, from: Vector2, to: Vector2, color: Color, width: float) -> void:
