@@ -24,7 +24,7 @@ const LEVEL_KEYS := {
 		"solution",
 	],
 	"story": ["intro", "hint", "win", "fail_hazard", "fail_time"],
-	"rules": ["push_force", "fuel", "time_limit", "abilities"],
+	"rules": ["push_force", "fuel", "par_time", "time_limit", "abilities"],
 	"world":
 	[
 		"bounds",

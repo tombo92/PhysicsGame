@@ -33,7 +33,7 @@ const ALL := {
 	"loops": {"name": "Loop-de-Loop-de-Loop", "line": "Swing all the way round 3 times in one try.",
 			"tier": "gold"},
 	"last_drop": {"name": "Last Drop", "line": "Win with less than 2 % of the juice left.", "tier": "gold"},
-	"photo_finish": {"name": "Photo Finish", "line": "Win with less than 0.3 s left on the clock.",
+	"photo_finish": {"name": "Photo Finish", "line": "Earn a clock star with less than 0.3 s to spare.",
 			"tier": "gold", "secret": true},
 	"streak5": {"name": "Hot Streak", "line": "Win 5 levels in a row without failing or restarting.",
 			"tier": "gold"},

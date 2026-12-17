@@ -342,6 +342,7 @@ func _chapter_block(col: VBoxContainer, ch: Dictionary, idx: Array[int]) -> void
 		card.level = levels[i]
 		card.number = i + 1
 		card.done = GameProgress.model.is_completed(levels[i].id)
+		card.clock_star = GameProgress.model.has_clock_star(levels[i].id)
 		card.soon = i >= playable
 		card.done = card.done and not card.soon
 		card.disabled = not _is_unlocked(i)

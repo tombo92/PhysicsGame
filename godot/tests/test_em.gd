@@ -118,7 +118,7 @@ func test_chapter_levels_need_the_charge() -> void:
 		d.erase("chargers")
 		d.bob.erase("charge")
 		var flat := LevelData.from_dict({"id": l.id, "domain": "em", "title": "t", "modules": ["mechanics", "em"],
-			"rules": {"push_force": l.push_force, "fuel": l.fuel, "time_limit": l.time_limit}, "world": d})
+			"rules": {"push_force": l.push_force, "fuel": l.fuel, "par_time": l.par_time}, "world": d})
 		check(LevelSession.new(flat).run_solution(l.solution) != LevelSession.State.WON,
 			"%s: without a charge the same plan does not win" % id)
 

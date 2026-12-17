@@ -13,7 +13,7 @@ var level: LevelData
 var kernel: SimKernel
 var bob: Particle
 var state := State.PLAYING
-## "hazard" or "time" when state is LOST.
+## "hazard" when state is LOST (time never loses, see LevelData.par_time).
 var fail_reason := ""
 var fuel_left := INF
 var elapsed := 0.0
@@ -251,11 +251,14 @@ func _evaluate() -> void:
 			state = State.WON
 			bob.thrust = Vector2.ZERO
 			return
-	if level.time_limit > 0.0 and elapsed > level.time_limit:
-		_lose("time")
 
 
 func _lose(reason: String) -> void:
 	state = State.LOST
 	fail_reason = reason
 	bob.thrust = Vector2.ZERO
+
+
+## Won within the level's par time: the bonus clock star.
+func beat_par() -> bool:
+	return level.par_time > 0.0 and elapsed <= level.par_time

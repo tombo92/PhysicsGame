@@ -12,7 +12,6 @@ func _init() -> void:
 	var waypoints: Array = JSON.parse_string(args[1])
 	var speed := float(args[2]) if args.size() > 2 else 3.0
 	level.fuel = -1.0
-	level.time_limit = 0.0
 	var s := LevelSession.new(level)
 	var segs: Array = []
 	var used := 0.0
