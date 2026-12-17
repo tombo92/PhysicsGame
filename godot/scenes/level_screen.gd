@@ -69,7 +69,6 @@ var _result_timer := -1.0
 var _resolved := false
 var _clock := 0.0
 var _had_fuel := true
-var _last_tick := -1
 ## The level waits behind its briefing card until the player taps "Let's go",
 ## and again whenever they reopen it with the "?" button.
 var paused := false
@@ -88,7 +87,6 @@ var _stranded: Button
 var _fuel_shake := 0.0
 var _knob_clock := 0.0
 ## The time limit ticks for its last few seconds.
-const TICK_SECONDS := 5
 
 
 func setup(p_level: LevelData, p_has_next: bool, p_index := 0) -> void:
@@ -223,11 +221,6 @@ func _play_running_sounds() -> void:
 	if _had_fuel and not has_fuel:
 		_on_out_of_juice()
 	_had_fuel = has_fuel
-	if level.time_limit > 0.0:
-		var left := int(ceilf(level.time_limit - session.elapsed))
-		if left <= TICK_SECONDS and left > 0 and left != _last_tick:
-			Sfx.play("tick", 1.0 + 0.08 * (TICK_SECONDS - left))
-		_last_tick = left
 
 
 func goal_line() -> String:
@@ -442,7 +435,6 @@ func _restart() -> void:
 	if _ability_button != null:
 		_ability_button.pips = session.ability_uses_left
 	_had_fuel = true
-	_last_tick = -1
 	_juice_warned = 0
 	_still_for = 0.0
 	_empty_for = 0.0
@@ -465,11 +457,18 @@ func _on_won() -> void:
 	Sfx.haptic(40)
 	Music.duck(1.4)
 	_fx.feed(_fx.watcher.won())
-	var result: Dictionary = GameProgress.complete(level)
+	var result: Dictionary = GameProgress.complete(level, session.beat_par())
 	ArcadeScore.submit(Trophies.score(GameProgress.model))
 	var body := PackedStringArray([level.line("win", "Bob made it. Bob is as surprised as you are.")])
 	if not result.new_physics.is_empty():
 		body.append("New idea: %s." % ", ".join(_pretty(result.new_physics)))
+	if level.par_time > 0.0:
+		if session.beat_par():
+			body.append("Clock star! %s s, under %s s.%s" % [_num(snappedf(session.elapsed, 0.1)), _num(level.par_time),
+					"" if result.new_clock_star else " (Already yours.)"])
+		else:
+			body.append("Done in %s s. Under %s s earns the clock star, if Bob feels like it." % [
+					_num(snappedf(session.elapsed, 0.1)), _num(level.par_time)])
 	var evolved: Dictionary = result.evolved_to
 	if not evolved.is_empty():
 		body.append("Bob evolved into %s! %s" % [evolved.get("name", "?"), evolved.get("blurb", "")])
@@ -931,8 +930,8 @@ func _build_briefing() -> void:
 		_brief_chip(chips, "No juice: %d pebbles to throw" % session.momentum().pebbles_total, Palette.ACCELERATION)
 	elif level.has_limited_fuel():
 		_brief_chip(chips, "Juice: %s s of pushing" % _num(level.fuel), Palette.ACCELERATION)
-	if level.time_limit > 0.0:
-		_brief_chip(chips, "Clock: %s s" % _num(level.time_limit), Palette.HAZARD)
+	if level.par_time > 0.0:
+		_brief_chip(chips, "Bonus star: under %s s" % _num(level.par_time), Palette.GOAL)
 	if session.kernel.world.gravity != Vector2.ZERO:
 		_brief_chip(chips, "Gravity: on", Palette.FIELD)
 	if session.active_ability() != "":

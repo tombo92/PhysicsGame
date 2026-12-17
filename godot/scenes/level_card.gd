@@ -6,6 +6,8 @@ extends Button
 var level: LevelData
 var number := 1
 var done := false
+## Won within the level's par time once: a small gold star by the tick.
+var clock_star := false
 ## Not playable yet for anyone (MainMenu.playable): locked, labeled "coming soon".
 var soon := false
 
@@ -73,6 +75,8 @@ func _draw() -> void:
 		draw_circle(ic, 15.0, Color(Palette.GOAL, 0.2))
 		draw_polyline(PackedVector2Array([ic + Vector2(-7, 0), ic + Vector2(-2, 6), ic + Vector2(8, -6)]), Palette.GOAL,
 				3.5, true)
+		if clock_star:
+			_star(ic + Vector2(-26, -13), 7.0)
 	elif not disabled:
 		var bob := sin(Time.get_ticks_msec() / 220.0) * 2.0
 		draw_colored_polygon(PackedVector2Array([ic + Vector2(-6 + bob, -10), ic + Vector2(9 + bob, 0),
@@ -88,3 +92,11 @@ func _lock(c: Vector2) -> void:
 	var col := Palette.TEXT_FAINT
 	draw_rect(Rect2(c + Vector2(-8, -2), Vector2(16, 12)), col)
 	draw_arc(c + Vector2(0, -3), 5.5, PI, TAU, 12, col, 2.5, true)
+
+
+## The bonus clock star: five points, gold.
+func _star(c: Vector2, r: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 10:
+		pts.append(c + Vector2.from_angle(-PI * 0.5 + PI * i / 5.0) * (r if i % 2 == 0 else r * 0.45))
+	draw_colored_polygon(pts, Palette.ACCENT)

@@ -18,6 +18,14 @@ const TOUCH := 60.0
 ## What every Bob wears today: "", "hat", "easter", "valentine",
 ## "halloween" (see EasterEggs).
 static var costume := ""
+## Bob's evolution form (concept_graph "evolution" id). From Force-aware Bob
+## on, every form leaves one small mark on Bob himself (Tom 2026-12-17), so
+## the form shows in the levels too, not only in the menu. "" = none.
+static var form_mark := ""
+## Forms that have a mark (_draw_trait / _draw_brows). Point and Moving Bob
+## are a point: nothing to mark.
+const MARKS := ["force_aware_bob", "energy_aware_bob", "field_interacting_bob", "charged_bob", "wave_bob",
+	"luminous_bob", "social_bob", "warm_bob", "quantum_bob", "theoretical_bob"]
 ## Seconds for costume animation; < 0 means the real clock (tools pin it).
 static var anim_clock := -1.0
 static var _fonts := {}
@@ -320,6 +328,8 @@ static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
 	var bp := p + Vector2(0, rb * (1.0 - sy)) if amount < 0.001 else p
 	ci.draw_set_transform(bp, rot, Vector2(sx, sy))
 	_draw_sphere(ci, rb, r)
+	if form_mark != "" and fk > 0.5:
+		_draw_trait(ci, form_mark, rb, r, clock)
 	if pk > 0.0:
 		ci.draw_circle(Vector2.ZERO, rb * 0.6, Color(1, 1, 1, 0.9 * pk))
 	if fk < 1.0 and mood in ["sleep", "dead"]:
@@ -330,10 +340,96 @@ static func draw_bob(ci: CanvasItem, p: Vector2, r: float, look := Vector2.ZERO,
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if fk > 0.02:
 		_draw_face(ci, bp, rb * fk, rb, look, mood, fk)
+	if form_mark == "force_aware_bob" and fk > 0.5 and mood in ["normal", "blink", "wow"]:
+		_draw_brows(ci, bp, rb, look)
 	if costume != "" and pk < 0.5:  # a point has nowhere to wear a hat
 		var frame := Transform2D(rot, Vector2.ZERO) * Transform2D(0.0, Vector2(sx, sy), 0.0, Vector2.ZERO) \
 				* Transform2D(-rot, Vector2.ZERO)
 		Costumes.draw(ci, bp, rb, costume, frame, stretch)
+
+
+## One mark per form, on Bob's own body (origin = his centre, squash frame
+## already set), big and plain enough to survive at 11 px. `shown` is the
+## on-screen radius: below 14 px the fine lines are dropped.
+static func _draw_trait(ci: CanvasItem, id: String, r: float, shown: float, clock: float) -> void:
+	var w := maxf(1.2, r * 0.07)
+	match id:
+		"energy_aware_bob":
+			# A tank: amber fills his lower part below the eyes, its level sloshing.
+			var tilt := sin(clock * 3.0) * 0.08
+			var pts := PackedVector2Array()
+			for i in 21:
+				pts.append(Vector2.from_angle(lerpf(0.24 + tilt, PI - 0.24 + tilt, i / 20.0)) * r * 0.97)
+			ci.draw_colored_polygon(pts, Color(Palette.ACCELERATION, 0.45))
+			ci.draw_line(pts[0], pts[pts.size() - 1], Color(Palette.ACCELERATION, 0.9), w, true)
+		"field_interacting_bob":
+			# Field lines run over him like meridians on a globe.
+			for k in [0.42, 0.8]:
+				_ellipse(ci, Vector2.ZERO, Vector2(r * k, r * 0.98), Color(Palette.FIELD, 0.75), w)
+		"charged_bob":
+			# A little plus sign, like a freckle he is proud of.
+			var c := Vector2(r * 0.5, -r * 0.42)
+			var s := r * 0.2
+			ci.draw_circle(c, s * 1.35, Color(EMView.PLUS, 0.25))
+			ci.draw_line(c - Vector2(s, 0), c + Vector2(s, 0), EMView.PLUS, maxf(1.5, w * 1.3), true)
+			ci.draw_line(c - Vector2(0, s), c + Vector2(0, s), EMView.PLUS, maxf(1.5, w * 1.3), true)
+		"wave_bob":
+			# A ripple runs round his middle.
+			var pts := PackedVector2Array()
+			for i in 25:
+				var x := lerpf(-0.9, 0.9, i / 24.0)
+				pts.append(Vector2(x * r, r * (0.45 + 0.1 * sin(x * 9.0 - clock * 4.0))))
+			ci.draw_polyline(pts, Color(Palette.VELOCITY, 0.85), w * 1.2, true)
+		"luminous_bob":
+			# A rainbow crown along his top edge.
+			var n := Palette.SPECTRUM.size()
+			for i in n:
+				var a0 := PI + 0.35 + (PI - 0.7) * i / n
+				ci.draw_arc(Vector2.ZERO, r * 0.9, a0, a0 + (PI - 0.7) / n, 6, Palette.SPECTRUM[i], w * 1.8, true)
+		"social_bob":
+			# Rob rides along, stuck to his side, asleep.
+			var c := Vector2(r * 0.78, r * 0.55)
+			ci.draw_circle(c, r * 0.32, Color("8b93a8"))
+			ci.draw_circle(c + LIGHT * r * 0.1, r * 0.22, Color("b6bdcf"))
+			if shown >= 14.0:
+				for side in [-1.0, 1.0]:
+					var e := c + Vector2(side * r * 0.1, r * 0.03)
+					ci.draw_line(e - Vector2(r * 0.05, 0), e + Vector2(r * 0.05, 0), Palette.BOB_EYE, maxf(1.0, w * 0.7))
+		"warm_bob":
+			# Warmed through (he glows a shade more orange), with rosy cheeks.
+			ci.draw_circle(Vector2.ZERO, r * 0.98, Color(ThermoView.HOT, 0.2 + 0.05 * sin(clock * 2.0)))
+			for side in [-1.0, 1.0]:
+				ci.draw_circle(Vector2(side * r * 0.52, r * 0.26), r * 0.14, Color("ff7a6a", 0.6))
+		"quantum_bob":
+			# He is not quite sure where his edge is: a second rim, slightly off.
+			var off := Vector2(sin(clock * 7.0), cos(clock * 5.0)) * r * 0.09
+			ci.draw_arc(off, r * 1.02, 0, TAU, 36, Color("b49bff", 0.7), w, true)
+			ci.draw_arc(-off * 0.6, r * 0.98, 0, TAU, 36, Color(Palette.VELOCITY, 0.5), w * 0.8, true)
+		"theoretical_bob":
+			# Blueprint: a dashed symmetry axis and a drafting rim.
+			var y := -r
+			while y < r:
+				ci.draw_line(Vector2(0, y), Vector2(0, minf(y + r * 0.16, r)), Color(Palette.FIELD, 0.85), w, true)
+				y += r * 0.3
+			ci.draw_arc(Vector2.ZERO, r * 0.96, 0, TAU, 36, Color(Palette.FIELD, 0.8), w, true)
+
+
+static func _ellipse(ci: CanvasItem, c: Vector2, ax: Vector2, color: Color, width: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 33:
+		pts.append(c + Vector2(cos(TAU * i / 32.0) * ax.x, sin(TAU * i / 32.0) * ax.y))
+	ci.draw_polyline(pts, color, width, true)
+
+
+## Force-aware Bob is smug about it: two determined eyebrows.
+static func _draw_brows(ci: CanvasItem, p: Vector2, r: float, look: Vector2) -> void:
+	var l := (look.normalized() if look.length() > 0.001 else Vector2.ZERO) * r * 0.2
+	var w := maxf(1.5, r * 0.09)
+	for side in [-1.0, 1.0]:
+		var c: Vector2 = p + l + Vector2(side * r * 0.31, r * (EYE_Y - 0.3))
+		# Inner ends low, outer ends high: determined, slightly smug.
+		ci.draw_line(c + Vector2(-side * r * 0.12, r * 0.05), c + Vector2(side * r * 0.12, -r * 0.04),
+				Palette.BOB_EYE, w, true)
 
 
 ## One round body from opaque circles that shrink towards the light: smooth

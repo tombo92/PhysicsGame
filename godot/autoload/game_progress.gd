@@ -10,14 +10,15 @@ var graph: ConceptGraph
 func _ready() -> void:
 	graph = ConceptGraph.load_default()
 	load_progress()
+	_sync_colour()
 
 
 func current_stage() -> Dictionary:
 	return graph.stage_for(model.physics_known)
 
 
-func complete(level: LevelData) -> Dictionary:
-	var result := model.complete(level, graph)
+func complete(level: LevelData, beat_par := false) -> Dictionary:
+	var result := model.complete(level, graph, beat_par)
 	_sync_colour()
 	save_progress()
 	return result
@@ -32,9 +33,12 @@ func load_progress() -> void:
 	_sync_colour()
 
 
-## The world keeps its colour once Bob has met the prism (chapter 7).
+## The world keeps its colour once Bob has met the prism (chapter 7), and
+## Bob wears the mark of the form he has reached (UiKit.form_mark).
 func _sync_colour() -> void:
 	Palette.colour = 1.0 if model.physics_known.has("colour") else 0.0
+	if graph != null:
+		UiKit.form_mark = str(current_stage().get("id", ""))
 
 
 func save_progress() -> void:

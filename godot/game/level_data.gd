@@ -21,8 +21,9 @@ var story := {}
 var push_force := 4.0
 ## Seconds of full-strength pushing. < 0 = unlimited.
 var fuel := -1.0
-## Seconds. <= 0 = no limit.
-var time_limit := 0.0
+## Seconds for the bonus clock star (Tom 2026-12-17: time is only ever a
+## bonus, never a way to lose). <= 0 = no clock in this level.
+var par_time := 0.0
 ## Abilities this level allows (rules.abilities, see Abilities). The first
 ## one is the one the ability button fires.
 var abilities := PackedStringArray()
@@ -136,7 +137,10 @@ func _parse(d: Dictionary) -> void:
 	var rules: Dictionary = d.get("rules", {})
 	push_force = float(rules.get("push_force", 4.0))
 	fuel = float(rules.get("fuel", -1.0))
-	time_limit = float(rules.get("time_limit", 0.0))
+	par_time = float(rules.get("par_time", 0.0))
+	if not rules.has("par_time") and float(rules.get("time_limit", 0.0)) > 0.0:
+		# Old levels: a fail deadline becomes a generous par.
+		par_time = generous_par(float(rules["time_limit"]))
 	abilities = PackedStringArray(rules.get("abilities", []))
 	for a in abilities:
 		if not Abilities.is_known(a):
@@ -206,3 +210,8 @@ static func _rect(v: Variant, fallback := Rect2()) -> Rect2:
 	if v is Array and v.size() == 4:
 		return Rect2(float(v[0]), float(v[1]), float(v[2]), float(v[3]))
 	return fallback
+
+
+## A par from an old fail deadline: 25 % more, rounded up to 5 s.
+static func generous_par(deadline: float) -> float:
+	return ceilf(deadline * 1.25 / 5.0) * 5.0
