@@ -57,7 +57,9 @@ func _hand_off_loading_screen() -> void:
 		return
 	var view := get_viewport_rect().size
 	var p := menu._hero.get_global_rect().get_center()
-	page.bobHere(p.x / view.x, p.y / view.y, MainMenu.HERO_BOB_RADIUS / view.x)
+	# The loader's Bob shrinks to the size the menu draws (a point at first).
+	var shown := MainMenu.HERO_BOB_RADIUS * UiKit.body_scale(BobForms.form_value(menu._form))
+	page.bobHere(p.x / view.x, p.y / view.y, shown / view.x)
 
 
 func _fit_window() -> void:

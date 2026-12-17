@@ -51,7 +51,7 @@ func _draw_forms() -> void:
 	var cell := size.x / FORM_STEPS.size()
 	var rows := [[cell * 0.3, "normal", Vector2.ZERO, 0.0], [cell * 0.3, "happy", Vector2(0.25, 0), 0.0],
 			[13.0, "normal", Vector2.ZERO, 1.0], [13.0, "normal", Vector2(0.25, 0), 1.0]]
-	var y := size.y * 0.3
+	var y := size.y * 0.2
 	for row in rows:
 		for i in FORM_STEPS.size():
 			var f: float = FORM_STEPS[i]
@@ -62,7 +62,7 @@ func _draw_forms() -> void:
 			if row[3] == 0.0:
 				draw_string(UiKit.font(), Vector2(x - 24, y + cell * 0.55), "%.2f" % f, HORIZONTAL_ALIGNMENT_LEFT, -1,
 						16, Palette.TEXT_DIM)
-		y += size.y * 0.24
+		y += size.y * 0.22
 
 
 func _draw_evolution() -> void:

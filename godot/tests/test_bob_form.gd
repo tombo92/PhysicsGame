@@ -17,6 +17,14 @@ func test_the_foot_point_only_moves_down_when_the_body_grows() -> void:
 	check(UiKit.foot_of(p, 10.0, 3.0).y > UiKit.foot_of(p, 10.0, 2.5).y, "and keeps lowering it")
 
 
+func test_point_bob_is_a_point() -> void:
+	# Tom (2026-12-17): the point mass has to start as a point, not a ball.
+	check(UiKit.body_scale(UiKit.FORM_DOT) <= 0.25, "a dot is drawn at most a quarter of the disc")
+	check(is_equal_approx(UiKit.body_scale(UiKit.FORM_DISC), 1.0), "the disc is full size")
+	check(UiKit.body_scale(1.3) > UiKit.body_scale(UiKit.FORM_DOT), "the point swells while the face grows")
+	check(is_equal_approx(BobForms.form_value("point_bob"), UiKit.FORM_DOT), "the menu's Point Bob is a dot")
+
+
 func test_every_form_draws_every_mood_without_error() -> void:
 	var c := Control.new()
 	c.size = Vector2(400, 400)
