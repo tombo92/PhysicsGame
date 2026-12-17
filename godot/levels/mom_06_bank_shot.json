@@ -34,7 +34,8 @@
   },
   "rules": {
     "push_force": 3,
-    "fuel": 1.1
+    "fuel": 1.1,
+    "par_time": 25
   },
   "world": {
     "bounds": [
@@ -46,8 +47,8 @@
     "bounds_restitution": 0.5,
     "bob": {
       "position": [
-        3,
-        4.5
+        7,
+        5
       ]
     },
     "pucks": [
@@ -57,7 +58,8 @@
           6.5
         ],
         "label": "Rob",
-        "face": true
+        "face": true,
+        "radius": 0.8
       }
     ],
     "walls": [
@@ -81,10 +83,10 @@
     "plates": [
       {
         "rect": [
-          13.6,
-          8.2,
-          2.4,
-          2.4
+          13.2,
+          7.6,
+          3.4,
+          3.4
         ]
       }
     ],
@@ -113,8 +115,8 @@
   "solution": [
     {
       "push": [
-        1,
-        0.2
+        0.985,
+        0.174
       ],
       "duration": 0.7
     }
