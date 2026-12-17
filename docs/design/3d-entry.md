@@ -327,5 +327,9 @@ before the 3D kernel exists.
    and the curled-up look (the 2D disc Bob with a 3D shading) are still to
    be designed.
 2. Does walking cost juice at all? Proposal: no, only air pushes do.
-3. Which existing levels, if any, may switch to body mode retroactively
-   (as optional remixes at tier 2)?
+3. ~~Retroactive body mode for old levels?~~ **Decided by Tom
+   (2026-12-17):** old 2D levels may later get remix variants that let Bob
+   use his body. The originals stay in point mode (`rules.mode` "point",
+   unchanged). A remix is a separate level entry that points at the original
+   layout, so progress, trophies and solvability tests of the original are
+   untouched. Which levels get a remix, and when, is still open.
