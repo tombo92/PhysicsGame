@@ -197,3 +197,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "chore(web): export of ${GITHUB_SHA::7}"
           git push origin HEAD:main
+      - name: Start the Homeserver bump workflow
+        # Lets the Homeserver pin this build at once instead of polling every
+        # few hours (its Actions minutes are billed). Optional: without the
+        # secret HOMESERVER_DISPATCH_TOKEN (fine-grained token, Actions write
+        # on tombo92/Homeserver only) the Homeserver's own 4-hour poll still
+        # picks the build up. Never fails this job.
+        env:
+          GH_TOKEN: ${{ secrets.HOMESERVER_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "No dispatch token set; the Homeserver polls itself."; exit 0; fi
+          gh workflow run bump-bob.yml --repo tombo92/Homeserver --ref main || echo "::warning::Could not start the Homeserver bump workflow."
