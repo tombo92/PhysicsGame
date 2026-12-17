@@ -112,7 +112,7 @@ static func _scene_cradle(o: StoryIntro, c: Vector2, u: float, t: float) -> void
 		_arrow(o, Vector2(bob_x, y), u, speed * 0.9)
 
 
-## Bob and Rob drift side by side. Bob says "we".
+## Bob and Rob drift side by side. Bob wonders. ("We" is saved for mom_06.)
 static func _scene_we(o: StoryIntro, c: Vector2, u: float, t: float) -> void:
 	var drift := Vector2(sin(t * 0.8) * u * 0.3, 0)
 	var y := c.y + u * 0.45
@@ -122,4 +122,4 @@ static func _scene_we(o: StoryIntro, c: Vector2, u: float, t: float) -> void:
 	o._bob(bob, u, Vector2(1, -0.2), "happy" if t > 0.8 else "normal")
 	if t > 1.2:
 		var a := clampf((t - 1.2) / 0.4, 0.0, 1.0)
-		o._text(bob + Vector2(-u * 0.5, -u * 1.3), "we", int(u * 0.6), Color(Palette.ACCENT, a))
+		o._text(bob + Vector2(-u * 0.2, -u * 1.3), "?", int(u * 0.6), Color(Palette.ACCENT, a))

@@ -123,3 +123,13 @@ func test_chapter_levels_teach_their_lesson() -> void:
 	var plan := [{"push": [1, 0], "duration": half}, {"push": [0, 0], "duration": 1.0},
 		{"push": [-1, 0], "duration": half}]
 	check(brake.run_solution(plan) != LevelSession.State.WON, "mom_01 cannot be won by braking")
+
+
+func test_light_touch_only_aims() -> void:
+	# Game-designer review: the cue line must be visible before Bob moves.
+	var s := _session({"pucks": [{"position": [12, 6]}]}, {"fuel": 1.0, "push_force": 3})
+	s.run_solution([{"push": [0.3, 0], "duration": 1.0}], 0.0)
+	near(s.bob.velocity.length(), 0.0, 1e-6, "a light touch does not push")
+	near(s.fuel_left, 1.0, 1e-6, "and costs no juice")
+	s.run_solution([{"push": [0.6, 0], "duration": 0.2}], 0.0)
+	check(s.bob.velocity.x > 0.0, "a firmer push does")

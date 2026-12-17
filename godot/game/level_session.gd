@@ -91,6 +91,8 @@ func current_push() -> Vector2:
 	var light := optics()
 	if light != null and light.mute_left > 0.0:
 		return Vector2.ZERO
+	if momentum() != null and not throws_pebbles() and _push.length() < MomentumModule.AIM_ZONE:
+		return Vector2.ZERO  # a light touch only aims the cue line
 	return _push if fuel_left > 0.0 or in_lamp() else Vector2.ZERO
 
 

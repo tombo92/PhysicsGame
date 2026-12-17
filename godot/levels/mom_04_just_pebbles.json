@@ -24,7 +24,7 @@
   ],
   "story": {
     "intro": [
-      "Bob's tank is empty. Bob's pockets are not: six pebbles.",
+      "Bob's tank is empty. Bob's pockets are not: eight pebbles.",
       "Throw a pebble one way and Bob drifts the other. Every throw, a little lighter."
     ],
     "hint": "Hold the stick where you want to go: Bob throws pebbles behind him. First up, then over the spikes.",
@@ -34,7 +34,7 @@
   },
   "rules": {
     "push_force": 0,
-    "fuel": 6,
+    "fuel": 8,
     "time_limit": 25
   },
   "world": {
@@ -50,7 +50,7 @@
         3,
         3
       ],
-      "pebbles": 6,
+      "pebbles": 8,
       "pebble_mass": 0.15
     },
     "hazards": [

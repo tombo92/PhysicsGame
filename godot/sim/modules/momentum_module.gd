@@ -34,6 +34,9 @@ const THROW_SPEED := 6.0
 const THROW_EVERY := 0.35
 ## The stick must be pushed at least this far to throw.
 const THROW_MIN := 0.5
+## In push levels a stick held lighter than this only aims (the cue line):
+## no thrust, no juice. Same idea as THROW_MIN and the lamps' dead zone.
+const AIM_ZONE := 0.35
 const PEBBLE_RADIUS := 0.12
 const PEBBLE_RESTITUTION := 0.6
 ## Collisions softer than this (impulse, N s) make no sound.

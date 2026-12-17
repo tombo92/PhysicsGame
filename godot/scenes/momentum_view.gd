@@ -33,11 +33,11 @@ static func draw_world(v: WorldView, mom: MomentumModule, t: float) -> void:
 			var pv := Vector2(p.velocity.x, -p.velocity.y) * p.mass * P_SCALE * s
 			var from := at + pv.normalized() * (p.radius * s + 3.0)
 			UiKit.draw_arrow(v, from, from + pv, Color(Palette.VELOCITY, 0.8), 3.0)
-		if mom.info[i].label != "":
+		if mom.info[i].label != "" and v.session.level.dimensions == 2:
 			var tag: String = mom.info[i].label
 			if absf(p.mass - 1.0) > 0.01 and not mom.info[i].pebble:
 				tag += "  ×%s" % _num(p.mass)
-			var size := clampi(int(s * 0.42), 11, 16)
+			var size := clampi(int(s * 0.42), 12, 16)
 			# Above the puck: goals write "stop here" below themselves.
 			_label(v, at - Vector2(0, p.radius * s + 6.0), tag, size, Palette.TEXT_DIM)
 
@@ -117,7 +117,7 @@ static func _draw_plate(v: WorldView, plate: Dictionary, s: float, t: float) -> 
 		v.draw_rect(Rect2(c - Vector2(k, k * 0.25), Vector2(k * 2.0, k * 0.5)), Color(col, 0.9))
 	var need := float(plate.mass)
 	if need > 1.0:
-		var size := clampi(int(s * 0.42), 11, 16)
+		var size := clampi(int(s * 0.42), 12, 16)
 		_label(v, Vector2(c.x, r.end.y + size + 2.0), "needs ×%s" % _num(need), size, Palette.TEXT_DIM)
 
 
@@ -135,7 +135,9 @@ static func _draw_door(v: WorldView, d: Dictionary) -> void:
 
 
 ## Where a resting Bob is about to go: a dotted line along the stick, up to
-## the first puck it would meet. Helps aiming a hit (a pool cue).
+## the first puck it would meet. Helps aiming a hit (a pool cue). A light
+## touch (below MomentumModule.AIM_ZONE) only aims, so the line can be
+## lined up before Bob moves.
 static func _draw_cue(v: WorldView, mom: MomentumModule, s: float) -> void:
 	var session := v.session
 	if session.state != LevelSession.State.PLAYING or session.bob.velocity.length() > CUE_SPEED:
@@ -143,7 +145,7 @@ static func _draw_cue(v: WorldView, mom: MomentumModule, s: float) -> void:
 	var push := BobInput.get_push()
 	if session.level.dimensions == 1:
 		push.y = 0.0
-	if push.length() < 0.2 or session.fuel_left <= 0.0:
+	if push.length() < 0.12 or session.fuel_left <= 0.0:
 		return
 	var dir := push.normalized()
 	var o := session.bob.position
