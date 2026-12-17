@@ -284,6 +284,7 @@ spins. Angular momentum: tuck in to spin faster.
 | spin_01 Bob Has a Size | Rolling down a ramp is slower than sliding (energy goes into spin) |
 | spin_02 Pirouette ★ | Tuck in (new verb) and spin faster; spread out to slow down and land on a narrow flag |
 | spin_03 Wheel of Doors | A heavy wheel turns only with force at a lever arm far from the axle (torque) |
+| _built 2026-12-17:_ spin_01-03 (RotationModule, chapter `ch_rotation`, Spinning Bob). spin_01 is a flat runway, ice then grip, then a pit: the engine has no slopes, so the ramp became "grip is slower than ice". | |
 | spin_04 Gyro Balance | A spinning top does not fall over; ride it across spikes |
 | spin_05 Yo-Yo | A string unwinding converts falling into spinning |
 | spin_06 Curve Ball | Spin plus flow (ch4 currents) curves Bob's path |

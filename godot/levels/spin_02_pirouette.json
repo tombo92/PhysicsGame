@@ -1,0 +1,163 @@
+{
+  "id": "spin_02",
+  "domain": "rotation",
+  "title": "Pirouette",
+  "dimensions": 2,
+  "objectives": [
+    "spin on the tower",
+    "let go when the stripe points through the slit"
+  ],
+  "concepts": [
+    "rotation",
+    "angular_momentum"
+  ],
+  "math_unlock": [
+    "ratios"
+  ],
+  "physics_unlock": [
+    "angular_momentum"
+  ],
+  "modules": [
+    "mechanics",
+    "rotation"
+  ],
+  "story": {
+    "intro": [
+      "Bob spins on a pedestal. The stripe shows where he would fly if he let go.",
+      "Pull his arms in and he spins faster. Spread out and he slows down. Same spin, smaller Bob, quicker turn."
+    ],
+    "hint": "Push up to spread out and slow the stripe, down to tuck in. When it points through the slit, hold sideways to let go.",
+    "win": "Arms in, faster spin. Arms out, slower. A skater could have told Bob, and would have, at length.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Ouch. Again!"
+  },
+  "rules": {
+    "push_force": 4,
+    "par_time": 10
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.0,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        4,
+        7.5
+      ],
+      "radius": 0.45,
+      "seat": "tower:0"
+    },
+    "walls": [
+      {
+        "rect": [
+          3,
+          0,
+          2,
+          6.5
+        ]
+      },
+      {
+        "rect": [
+          10,
+          0,
+          1,
+          5.5
+        ]
+      },
+      {
+        "rect": [
+          10,
+          9.5,
+          1,
+          3.5
+        ]
+      }
+    ],
+    "towers": [
+      {
+        "position": [
+          4,
+          6.5
+        ],
+        "r0": 1.0,
+        "r_min": 0.45,
+        "r_max": 1.3,
+        "omega0": 2.0,
+        "launch": 0.0
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          0.5
+        ]
+      },
+      {
+        "rect": [
+          0,
+          12.5,
+          24,
+          0.5
+        ]
+      },
+      {
+        "rect": [
+          23.5,
+          0.5,
+          0.5,
+          12
+        ]
+      },
+      {
+        "rect": [
+          11,
+          0.5,
+          0.01,
+          5.0
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        14,
+        5,
+        4,
+        5
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        0,
+        1
+      ],
+      "duration": 0.5
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 4.35
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.4
+    }
+  ]
+}

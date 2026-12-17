@@ -63,6 +63,9 @@ func reset() -> void:
 	var particles := gas()
 	if particles != null:
 		particles.setup(level.world_def, kernel.world, bob)
+	var spin := rotation()
+	if spin != null:
+		spin.setup(level.world_def, kernel.world, bob)
 	state = State.PLAYING
 	fail_reason = ""
 	fuel_left = level.fuel if level.has_limited_fuel() else INF
@@ -100,6 +103,11 @@ func em() -> EMModule:
 	return kernel.rules.get_module("em") as EMModule
 
 
+## The rotation layer (chapter "Bob Gets a Size"), or null.
+func rotation() -> RotationModule:
+	return kernel.rules.get_module("rotation") as RotationModule
+
+
 ## The gas particle layer (chapter 9, part 2), or null.
 func gas() -> GasModule:
 	return kernel.rules.get_module("gas") as GasModule
@@ -125,6 +133,9 @@ func in_lamp() -> bool:
 	var heat := thermo()
 	if heat != null and heat.is_holding_bob():
 		return true
+	var spin := rotation()
+	if spin != null and spin.is_holding_bob():
+		return true
 	var particles := gas()
 	return particles != null and particles.is_holding_bob()
 
@@ -145,6 +156,9 @@ func current_push() -> Vector2:
 		return Vector2.ZERO  # the thumb is still pulling down from the hop
 	var particles := gas()
 	if particles != null and particles.mute_left > 0.0 and _push.y < 0.0:
+		return Vector2.ZERO
+	var spin := rotation()
+	if spin != null and spin.mute_left > 0.0:
 		return Vector2.ZERO
 	if momentum() != null and not throws_pebbles() and _push.length() < MomentumModule.AIM_ZONE:
 		return Vector2.ZERO  # a light touch only aims the cue line

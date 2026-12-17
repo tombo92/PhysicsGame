@@ -51,6 +51,9 @@
     "thermo_01_jitterbugs.json",
     "thermo_02_pressure_lift.json",
     "thermo_03_it_spreads.json",
-    "thermo_04_just_right.json"
+    "thermo_04_just_right.json",
+    "spin_01_bob_has_a_size.json",
+    "spin_02_pirouette.json",
+    "spin_03_wheel_of_doors.json"
   ]
 }

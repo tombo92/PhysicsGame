@@ -1,0 +1,114 @@
+{
+  "id": "spin_01",
+  "domain": "rotation",
+  "title": "Bob Has a Size",
+  "dimensions": 2,
+  "objectives": [
+    "race across the ice and the grip",
+    "fly over the pit to the flag"
+  ],
+  "concepts": [
+    "rotation",
+    "rolling"
+  ],
+  "math_unlock": [
+    "radians"
+  ],
+  "physics_unlock": [
+    "rotation"
+  ],
+  "modules": [
+    "mechanics",
+    "rotation"
+  ],
+  "story": {
+    "intro": [
+      "Bob has a size now. It is small and round, and it comes with a stripe.",
+      "On ice Bob slides and the stripe stays put. On grip he rolls, and rolling takes a share of every push for the turning."
+    ],
+    "hint": "Hold right. Watch the speed when the grip begins: rolling takes a third.",
+    "win": "Bob turns as well as moves. Part of the push went into the spin. That is the price of a round Bob.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Ouch. Again!"
+  },
+  "rules": {
+    "push_force": 4,
+    "fuel": 2.1,
+    "par_time": 6
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.2,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        1.2,
+        3.45
+      ],
+      "radius": 0.45
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          14,
+          3
+        ]
+      },
+      {
+        "rect": [
+          18,
+          0,
+          6,
+          1.5
+        ]
+      }
+    ],
+    "grips": [
+      {
+        "rect": [
+          5,
+          2,
+          9,
+          1
+        ]
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          14,
+          0,
+          4,
+          0.6
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        19.5,
+        1.5,
+        3,
+        2.2
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 2.0
+    }
+  ]
+}

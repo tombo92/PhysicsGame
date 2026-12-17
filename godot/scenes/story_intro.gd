@@ -21,7 +21,7 @@ const SCENES: Array[String] = ["void", "spark", "wake", "line", "nudge", "flag",
 	"rob", "tap", "rock", "cradle", "we",
 	"cold", "jiggle", "lid", "spread", "warm",
 	"rub", "cling", "push", "plates", "drain", "dots", "curl", "circle", "loop",
-	"lump", "halve", "rays", "clock"]
+	"lump", "halve", "rays", "clock", "size", "roll", "skater", "lever"]
 const TYPE_SPEED := 42.0  # characters per second
 const TITLE_SECONDS := 2.2
 
@@ -242,6 +242,8 @@ func _draw_stage() -> void:
 		StoryMomentum.draw(self, scene, c, u, _t)
 	elif StoryThermo.SCENES.has(scene):
 		StoryThermo.draw(self, scene, c, u, _t)
+	elif StorySpin.SCENES.has(scene):
+		StorySpin.draw(self, scene, c, u, _t)
 	elif StoryEM.SCENES.has(scene):
 		StoryEM.draw(self, scene, c, u, _t)
 

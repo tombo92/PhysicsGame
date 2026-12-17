@@ -406,6 +406,35 @@
           "text": "Bob warms up too. He jiggles a little. He decides he likes it."
         }
       ]
+    },
+    {
+      "id": "ch_rotation",
+      "domain": "rotation",
+      "kicker": "Chapter 13 · Rotation",
+      "title": "Bob Gets a Size",
+      "levels": [
+        "spin_01",
+        "spin_02",
+        "spin_03"
+      ],
+      "intro": [
+        {
+          "scene": "size",
+          "text": "Bob has always been a point. Today he notices he takes up room. He even has a front."
+        },
+        {
+          "scene": "roll",
+          "text": "A rolling Bob has to turn as well as move. Turning costs push, so he is slower than a sliding Bob."
+        },
+        {
+          "scene": "skater",
+          "text": "Pull your arms in and you spin faster. Nobody gave Bob extra push. He just keeps his spin."
+        },
+        {
+          "scene": "lever",
+          "text": "A long arm turns a heavy wheel more easily than a short one. Mind where you push."
+        }
+      ]
     }
   ]
 }

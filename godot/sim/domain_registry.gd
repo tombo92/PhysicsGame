@@ -19,7 +19,7 @@ const PLANNED := {
 
 
 ## Implemented layers above the base.
-const IMPLEMENTED := ["em", "nuclear", "wave", "optics", "momentum", "thermo", "gas"]
+const IMPLEMENTED := ["em", "nuclear", "wave", "optics", "momentum", "thermo", "gas", "rotation"]
 
 
 static func is_implemented(id: String) -> bool:
@@ -40,6 +40,7 @@ static func create(id: String) -> DomainModule:
 		"momentum": MomentumModule,
 		"thermo": ThermoModule,
 		"gas": GasModule,
+		"rotation": RotationModule,
 	}.get(id)
 	return null if made == null else (made as GDScript).new()
 

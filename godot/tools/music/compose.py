@@ -590,6 +590,32 @@ def track_ch_nuclear():
                   delay={"time": beat * 0.75, "feedback": 0.4, "insts": {"bell"}})
 
 
+def track_ch_rotation():
+    """Bob Gets a Size: a slow waltz that turns. Bass on one, plucked chords on two and
+    three, a vibes tune that circles up and back down, and a brush that swirls. 3/4,
+    96 bpm, G major / E minor. The loop is seamless."""
+    bpm = 96
+    beat = 60.0 / bpm
+    bars = 16
+    prog = [chord("G3 B3 D4"), chord("E3 G3 B3"), chord("C3 E3 G3"), chord("D3 F#3 A3")]
+    tune = [midi(n) for n in ["D5", "G5", "B5", "G5", "E5", "G5", "C5", "E5", "G5", "F#5", "A5", "D5"]]
+    ev = []
+    for bar in range(bars):
+        ch = prog[bar % 4]
+        b0 = bar * 3
+        ev.append((b0 * beat, 1.8 * beat, ch[0] - 12, "bass", 0.45))
+        for k in (1, 2):
+            for m in ch:
+                ev.append(((b0 + k) * beat, 0.8 * beat, m, "pluck", 0.14))
+        ev.append(((b0 + 1.5) * beat, 0.05, 0, "brush", 0.07))
+        ev.append(((b0 + 2.5) * beat, 0.05, 0, "brush", 0.07))
+        if bar % 8 >= 2:
+            for k in range(3):
+                ev.append(((b0 + k) * beat, 0.9 * beat, tune[(bar % 4) * 3 + k], "vibes", 0.16))
+    return render(ev, bars * 3 * beat, {"vibes": 0.6, "pluck": 0.7, "bass": 0.1, "brush": 0.3}, 2.2,
+                  delay={"time": beat * 0.75, "feedback": 0.3, "insts": {"vibes"}})
+
+
 TRACKS = {
     "ch1_line": track_ch1_line,
     "ch2_up": track_ch2_up,
@@ -603,6 +629,7 @@ TRACKS = {
     "ch_charge": track_ch_charge,
     "ch_magnet": track_ch_magnet,
     "ch_nuclear": track_ch_nuclear,
+    "ch_rotation": track_ch_rotation,
 }
 
 

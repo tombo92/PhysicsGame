@@ -19,7 +19,8 @@ extends RefCounted
 ## hands over there).
 
 const IDS := ["point_bob", "moving_bob", "force_aware_bob", "energy_aware_bob",
-	"field_interacting_bob", "charged_bob", "wave_bob", "luminous_bob", "social_bob", "warm_bob", "quantum_bob",
+	"field_interacting_bob", "charged_bob", "wave_bob", "luminous_bob", "social_bob", "warm_bob",
+	"spinning_bob", "quantum_bob",
 	"theoretical_bob"]
 
 
@@ -133,6 +134,14 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 			look = (rob - p).normalized()
 			if u > 0.25 and u < 0.5:
 				mood = "happy"
+		"spinning_bob":
+			var spin := t * 3.0
+			UiKit.draw_glow(c, p, r * 4.0, Color(Palette.BOB_GLOW, 0.14))
+			for k in 3:
+				var a := spin - k * 0.5
+				c.draw_arc(p, r * 1.5, a, a + 0.4, 8, Color(Palette.BOB_GLOW, 0.7 - 0.2 * k), 3.0, true)
+			var d := Vector2.from_angle(spin)
+			c.draw_line(p - d * r * 0.9, p + d * r * 0.9, Color(Palette.BOB_GLOW, 0.8), maxf(2.0, r * 0.16))
 		"warm_bob":
 			var heat := 0.5 + 0.5 * sin(t * 0.8)
 			UiKit.draw_glow(c, p, r * (4.5 + 1.5 * heat), Color(ThermoView.HOT, 0.12 + 0.12 * heat))

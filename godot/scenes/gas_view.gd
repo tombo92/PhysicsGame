@@ -45,7 +45,7 @@ static func _draw_wall(v: WorldView, gas: GasModule, i: int) -> void:
 		v.draw_rect(Rect2(r.position + Vector2(0, r.size.y * 0.8), Vector2(r.size.x, r.size.y * 0.2)),
 			Color(Palette.WALL_EDGE, 0.5))
 		return
-	var open := w.kind == "gate" and gas.gate_open and int(gas.seat.get("gate", -1)) == i
+	var open: bool = w.kind == "gate" and gas.gate_open and int(gas.seat.get("gate", -1)) == i
 	if open:
 		v.draw_rect(r, Color(Palette.ACCENT, 0.18))
 		v.draw_rect(r, Color(Palette.ACCENT, 0.7), false, 2.0)

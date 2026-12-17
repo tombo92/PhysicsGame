@@ -92,6 +92,8 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
     page.on("console", lambda m: errors.append(m.text)
             if m.type == "error" or "SCRIPT ERROR" in m.text else None)
     page.on("pageerror", lambda e: errors.append(f"exception: {e}"))
+    missing: list[str] = []
+    page.on("response", lambda r: missing.append(r.url) if r.status == 404 else None)
     # ?dev=1 opens the levels that are still "coming soon" for players.
     page.goto(base + smoke.PAGE + "?dev=1")
     time.sleep(1)
@@ -137,6 +139,11 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
             page.mouse.up()
     time.sleep(3)
     page.screenshot(path=str(shots / f"{target}_4end.png"))
+    # The static test server has no /api/scores (the arcade score beacon after a win);
+    # that 404 is the proof of a win here, not an error.
+    others = [u for u in missing if not u.endswith("/api/scores")]
+    errors = [e for e in errors if others or "Failed to load resource" not in e]
+    errors += [f"404 {u}" for u in others]
     errors += [f"CSP: {v}" for v in page.evaluate("window.__csp")]
     context.close()
     return errors

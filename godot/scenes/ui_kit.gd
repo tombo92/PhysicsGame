@@ -25,7 +25,7 @@ static var form_mark := ""
 ## Forms that have a mark (_draw_trait / _draw_brows). Point and Moving Bob
 ## are a point: nothing to mark.
 const MARKS := ["force_aware_bob", "energy_aware_bob", "field_interacting_bob", "charged_bob", "wave_bob",
-	"luminous_bob", "social_bob", "warm_bob", "quantum_bob", "theoretical_bob"]
+	"luminous_bob", "social_bob", "warm_bob", "spinning_bob", "quantum_bob", "theoretical_bob"]
 ## Seconds for costume animation; < 0 means the real clock (tools pin it).
 static var anim_clock := -1.0
 static var _fonts := {}
@@ -400,6 +400,11 @@ static func _draw_trait(ci: CanvasItem, id: String, r: float, shown: float, cloc
 			ci.draw_circle(Vector2.ZERO, r * 0.98, Color(ThermoView.HOT, 0.2 + 0.05 * sin(clock * 2.0)))
 			for side in [-1.0, 1.0]:
 				ci.draw_circle(Vector2(side * r * 0.52, r * 0.26), r * 0.14, Color("ff7a6a", 0.6))
+		"spinning_bob":
+			# A stripe across his face that turns slowly.
+			var sd := Vector2.from_angle(clock * 1.6)
+			ci.draw_line(-sd * r * 0.85, sd * r * 0.85, Color(Palette.BOB_GLOW, 0.55), maxf(1.5, w * 1.2))
+			ci.draw_circle(sd * r * 0.85, maxf(1.5, w * 0.8), Color(1, 1, 1, 0.8))
 		"quantum_bob":
 			# He is not quite sure where his edge is: a second rim, slightly off.
 			var off := Vector2(sin(clock * 7.0), cos(clock * 5.0)) * r * 0.09

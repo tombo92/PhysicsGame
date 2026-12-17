@@ -182,3 +182,11 @@ corner.
    solution, and not won by doing nothing.
 4. Keep the spec's key constraint (§13): the level should only introduce a
    concept Bob needs right now to reach the goal.
+
+## Rotation keys (module `rotation`)
+
+- `bob.radius`: Bob's size (default 0.45). `bob.seat`: `"tower:i"` or `"peg:wheel:peg"` to start seated.
+- `grips` `[{rect}]`: rough floor, Bob rolls (push gives 2/3 of the speed; ice does not turn him).
+- `towers` `[{position, r0, r_min, r_max, omega0, launch}]`: pedestal. Up spreads, down tucks (angular momentum is kept), holding sideways 0.3 s lets go along the stripe.
+- `wheels` `[{center, radius, inertia, friction, pegs: [[radius, angle]], turns, door, rise, start_angle}]`: torque = peg radius times push; turns only if it beats `friction`. One-way (clockwise), stops after `turns`.
+- Seats cost no juice. Use `par_time`; solution replays must tolerate a 0.4 s window.
