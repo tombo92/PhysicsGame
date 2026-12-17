@@ -72,7 +72,29 @@ corner.
     // A pond with two coherent sources; deadly where the time-averaged
     // intensity cos^2(pi * path difference / wavelength) is above deadly_above.
     "ponds": [{ "rect": [0, 0, 24, 14], "sources": [[10, 1], [14, 1]], "wavelength": 2.6,
-      "deadly_above": 0.6, "speed": 2.0 }]
+      "deadly_above": 0.6, "speed": 2.0 }],
+
+    // Light (chapter 7): needs "domain": "optics" and "modules": ["mechanics", "optics"].
+    // "dark" (0..1) dims everything but Bob, lamps, awake receivers, the goal and beams.
+    "dark": 0.6,
+    // A lamp. Rolling into it seats Bob (bob.socket starts him there) and lights it.
+    // The stick aims (15° steps, only into the half circle around "facing"),
+    // pulling back against "facing" for 0.3 s hops him out with "launch" m/s.
+    // The beam stays where it was aimed. "white": true shines all colours.
+    "sockets": [{ "position": [4, 1.15], "facing": [0, 1], "aim": 90, "launch": 3, "white": false }],
+    // Two-sided flat mirror; with a pedestal, each bump turns it one detent
+    // (`step` degrees, clockwise when bumped from the left) over `steps` detents.
+    "mirrors": [{ "center": [16.6, 4], "length": 2.2, "angle": 95.5, "step": 7.5, "steps": 6,
+      "detent": 0, "pedestal": [16, 1, 1.2, 1.6] }],
+    // Glass polygon (any winding): refraction and total internal reflection.
+    // dispersion > 0 splits white light into red/green/blue (n - d, n, n + d).
+    "glass": [{ "points": [[8, 4], [12, 4], [10, 7.46]], "n": 1.5, "dispersion": 0.12, "label": "prism" }],
+    // Sleeping lamps; "colour" "" = any light, else red/green/blue (white light holds all).
+    // Glyph (circle, triangle, square) is drawn too, for colour-blind players.
+    "receivers": [{ "position": [19, 8.15], "radius": 0.55, "colour": "red", "glyph": "triangle" }],
+    // Open (doors) or solid (bridges) while every receiver in `needs` is awake.
+    "doors": [{ "rect": [20, 1, 0.6, 5], "needs": [0] }],
+    "bridges": [{ "rect": [8, 1.6, 6, 0.4], "needs": [0] }]
   },
 
   // Proof the level can be won; replayed by tests/test_levels.gd
@@ -97,7 +119,10 @@ corner.
    mostly coasts: launches, bounces, orbits). Then check how forgiving
    the level is by replaying a few near-miss variants of the solution
    (`tools/sweep_timing.gd` shifts one segment and prints the winning
-   window): at least 0.4 s is about right for a phone.
+   window): at least 0.4 s is about right for a phone. For light levels,
+   `tools/aim_sweep.gd` prints which aims wake which receivers at every
+   mirror notch: aiming straight at the target should not work where the
+   lesson is a bounce or a bend (tests/test_optics.gd checks it).
 3. Run the tests. They check the level is valid, winnable with its
    solution, and not won by doing nothing.
 4. Keep the spec's key constraint (§13): the level should only introduce a

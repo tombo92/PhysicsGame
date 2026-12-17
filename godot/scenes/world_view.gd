@@ -30,6 +30,13 @@ signal looped
 ## A clock pendulum (clock = true) or Bob's own cup passed the middle.
 signal ticked(clock: bool)
 
+## Chapter 7: Bob sat down in a lamp, turned its beam, bumped a mirror
+## round a notch, or woke a sleeping lamp (index into receivers).
+signal seated
+signal aimed
+signal mirror_turned
+signal lamp_woke(index: int)
+
 ## Walls at least this springy are drawn (and sound) as bounce pads.
 const BOUNCY := 0.9
 
@@ -85,14 +92,33 @@ var _last_cup := 0
 var _last_loop := 0
 var _clock_flash := 0.0
 var _cup_flash := 0.0
+var _last_enter := 0
+var _last_aim := 0
+var _last_bump := 0
+var _last_lit := 0
+var _last_lamp_release := 0
+## Chapter 7's darkness, a shader over the world (hidden elsewhere).
+var _dark: ColorRect
+## Above the darkness and the light: the stick and the lamp's exit hint.
+var _over: Control
+const DARK_SHADER := preload("res://scenes/darkness.gdshader")
 # Ponds: per pond, an image refreshed every frame from precomputed distances.
-var _pond_cache: Array[Dictionary] = []
+var pond_cache: Array[Dictionary] = []
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = false
 	resized.connect(_fit)
+	_dark = ColorRect.new()
+	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dark.color = Color.WHITE
+	var dm := ShaderMaterial.new()
+	dm.shader = DARK_SHADER
+	_dark.material = dm
+	_dark.visible = false
+	add_child(_dark)
 	_fx = Control.new()
 	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -101,6 +127,11 @@ func _ready() -> void:
 	_fx.material = add
 	_fx.draw.connect(_draw_fx)
 	add_child(_fx)
+	_over = Control.new()
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_over.draw.connect(_draw_over)
+	add_child(_over)
 
 	_panel_box = UiKit.box(Palette.WORLD, 14, Palette.BOUNDS, 2, 0)
 	_panel_box.shadow_color = Color(0, 0, 0, 0.45)
@@ -123,7 +154,7 @@ func _ready() -> void:
 
 func set_session(s: LevelSession) -> void:
 	session = s
-	_pond_cache.clear()
+	pond_cache.clear()
 	clear_trail()
 	_fit()
 
@@ -142,6 +173,13 @@ func clear_trail() -> void:
 			_last_clock = wave.clock_serial
 			_last_cup = wave.cup_serial
 			_last_loop = wave.loop_serial
+		var light := session.optics()
+		if light != null:
+			_last_enter = light.enter_serial
+			_last_aim = light.aim_serial
+			_last_bump = light.bump_serial
+			_last_lit = light.lit_serial
+			_last_lamp_release = light.release_serial
 
 
 # ── Effects the level screen triggers ──────────────────────────────────
@@ -211,6 +249,26 @@ func world_rect() -> Rect2:
 	return rect_to_screen(session.kernel.world.bounds) if session != null else Rect2()
 
 
+## Effects other views (LightView) add: a ring and a burst of sparks.
+func add_ring(p: Vector2, r: float, life: float, color: Color) -> void:
+	_rings.append({"p": p, "r": r, "t": 0.0, "life": life, "color": color})
+
+
+func add_sparks(p: Vector2, n: int, color: Color) -> void:
+	for i in n:
+		var a := randf() * TAU
+		_spawn(p, Vector2(cos(a), sin(a)) * randf_range(60, 200), randf_range(0.4, 0.8), randf_range(1.5, 3.0), color)
+
+
+func bob_shown() -> bool:
+	return _bob_visible
+
+
+## Pixels per metre at the current fit.
+func px_per_m() -> float:
+	return _scale
+
+
 func to_screen(p: Vector2) -> Vector2:
 	var b := session.kernel.world.bounds
 	return Vector2(_origin.x + (p.x - b.position.x) * _scale, _origin.y + (b.end.y - p.y) * _scale) + _shake_offset
@@ -237,21 +295,26 @@ func _process(delta: float) -> void:
 		_pad_hits[k].t += delta
 	if session != null:
 		var show_tank := session.level.has_limited_fuel() and session.state == LevelSession.State.PLAYING \
-			and (BobInput.get_push() != Vector2.ZERO or juice_low or _empty_flash > 0.0)
+			and not session.in_lamp() and (BobInput.get_push() != Vector2.ZERO or juice_low or _empty_flash > 0.0)
 		_tank_alpha = move_toward(_tank_alpha, 1.0 if show_tank else 0.0, delta * (8.0 if show_tank else 2.5))
 	_clock_flash = move_toward(_clock_flash, 0.0, delta * 3.0)
 	_cup_flash = move_toward(_cup_flash, 0.0, delta * 6.0)
 	if session != null:
 		_track_bob(delta)
+		LightView.update_darkness(self, _dark)
 	_step_particles(delta)
 	queue_redraw()
 	_fx.queue_redraw()
+	_over.queue_redraw()
 
 
 func _track_bob(delta: float) -> void:
 	var bob := session.bob
 	var wave := session.waves()
-	var riding := wave != null and wave.bob_cup >= 0
+	var riding := (wave != null and wave.bob_cup >= 0) or session.in_lamp()
+	var light := session.optics()
+	if light != null:
+		riding = LightView.track(self, light, riding)
 	if wave != null and wave.release_serial != _last_release:
 		# Hopping out of a cup is a jump, not a collision.
 		_last_release = wave.release_serial
@@ -327,6 +390,15 @@ func _track_bob(delta: float) -> void:
 		var start := Vector2(randf_range(g.position.x, g.end.x), g.end.y - randf() * g.size.y * 0.3)
 		_spawn(start, Vector2(randf_range(-8, 8), randf_range(-50, -25)), randf_range(0.8, 1.6), randf_range(1.0, 2.2),
 				Palette.GOAL)
+
+
+func _draw_over() -> void:
+	if session == null:
+		return
+	var light := session.optics()
+	if light != null:
+		LightView.draw_exit_hint(self, _over, light, _anim)
+	_draw_stick()
 
 
 ## Index of the bounce pad Bob is touching, or -1.
@@ -411,20 +483,23 @@ func _draw() -> void:
 			_wall_box.draw(get_canvas_item(), rect_to_screen(wall.rect))
 	var wave := session.waves()
 	for i in w.ponds.size():
-		_draw_pond(i, w.ponds[i])
+		WaveView.draw_pond(self, i, w.ponds[i])
 	if wave != null:
 		_draw_oscillators(wave)
-		_draw_ropes(wave)
+		WaveView.draw_ropes(self, wave)
+	if session.optics() != null:
+		LightView.draw_world(self, session.optics(), _anim)
 	_draw_trail()
 	if _bob_visible:
 		_draw_bob()
 	if wave != null:
 		_draw_rods(wave)
-	_draw_stick()
 
 
 func _draw_fx() -> void:
 	# Additive layer: light that adds up where it overlaps.
+	if session != null and session.optics() != null:
+		LightView.draw_beams(self, _fx, session.optics(), _anim)
 	for q in _parts:
 		var k: float = q.life / q.total
 		var c: Color = q.color
@@ -825,29 +900,29 @@ func _draw_stick() -> void:
 	var empty := tank and session.fuel_left <= 0.0
 	var reach := (c - a).limit_length(radius)
 	var k := reach.length() / radius
-	draw_circle(a, radius, Color(1, 1, 1, 0.05))
-	draw_arc(a, radius, 0, TAU, 64, Color(1, 1, 1, 0.22 if not tank else 0.10), 2.5, true)
+	_over.draw_circle(a, radius, Color(1, 1, 1, 0.05))
+	_over.draw_arc(a, radius, 0, TAU, 64, Color(1, 1, 1, 0.22 if not tank else 0.10), 2.5, true)
 	if tank and not empty:
 		var col := _tank_color()
-		draw_arc(a, radius, -PI * 0.5, -PI * 0.5 + TAU * session.fuel_fraction(), 64, col, 5.0, true)
+		_over.draw_arc(a, radius, -PI * 0.5, -PI * 0.5 + TAU * session.fuel_fraction(), 64, col, 5.0, true)
 	if empty:
 		var flash := _empty_flash / 0.35
 		if reach.length() > 4.0:
-			draw_dashed_line(a, a + reach, Color(Palette.TEXT_FAINT, 0.3 + 0.5 * flash), 3.0, 8.0, true, true)
-		draw_arc(a, radius, 0, TAU, 64, Color(Palette.HAZARD, 0.5 * flash), 4.0, true)
-		draw_circle(a + reach, 11.0, Color(Palette.TEXT_FAINT, 0.8))
+			_over.draw_dashed_line(a, a + reach, Color(Palette.TEXT_FAINT, 0.3 + 0.5 * flash), 3.0, 8.0, true, true)
+		_over.draw_arc(a, radius, 0, TAU, 64, Color(Palette.HAZARD, 0.5 * flash), 4.0, true)
+		_over.draw_circle(a + reach, 11.0, Color(Palette.TEXT_FAINT, 0.8))
 		var f := UiKit.font(700)
 		var w := f.get_string_size("empty", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var label_a := clampf(_juice_toast / 0.3, 0.0, 1.0) * (0.6 + 0.4 * flash)
 		if label_a > 0.01:
-			draw_string(f, a + Vector2(-w * 0.5, radius + 22.0), "empty", HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
+			_over.draw_string(f, a + Vector2(-w * 0.5, radius + 22.0), "empty", HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
 				Color(Palette.HAZARD.lightened(0.2), label_a))
 		return
 	if reach.length() > 4.0:
-		UiKit.draw_arrow(self, a, a + reach, Color(Palette.ACCELERATION, 0.4 + 0.5 * k), 5.0)
-	UiKit.draw_glow(self, a + reach, 44.0, Color(Palette.ACCELERATION, 0.25 * k))
-	draw_circle(a + reach, 22.0, Color(1, 1, 1, 0.18))
-	draw_circle(a + reach, 15.0, Color(1, 1, 1, 0.7))
+		UiKit.draw_arrow(_over, a, a + reach, Color(Palette.ACCELERATION, 0.4 + 0.5 * k), 5.0)
+	UiKit.draw_glow(_over, a + reach, 44.0, Color(Palette.ACCELERATION, 0.25 * k))
+	_over.draw_circle(a + reach, 22.0, Color(1, 1, 1, 0.18))
+	_over.draw_circle(a + reach, 15.0, Color(1, 1, 1, 0.7))
 
 
 func _label(pos: Vector2, text: String, color: Color) -> void:
@@ -916,67 +991,3 @@ func _draw_gate(wave: WaveModule, i: int) -> void:
 
 
 # ── Waves (chapter 6) ───────────────────────────────────────────────────
-
-func _draw_ropes(wave: WaveModule) -> void:
-	for i in wave.ropes.size():
-		var r: Dictionary = wave.ropes[i]
-		var pts := PackedVector2Array()
-		var n := int((r.x1 - r.x0) / 0.15) + 1
-		for k in n + 1:
-			var x: float = lerpf(r.x0, r.x1, float(k) / n)
-			pts.append(to_screen(Vector2(x, wave.rope_height(i, x))))
-		draw_polyline(pts, Color(Palette.TRAIL, 0.18), 9.0, true)
-		draw_polyline(pts, Color(Palette.TEXT_DIM, 0.95), 3.0, true)
-		for x in [r.x0, r.x1]:
-			var foot := to_screen(Vector2(x, r.y))
-			draw_line(foot, foot + Vector2(0, 26), Palette.WALL_TOP, 6.0)
-			draw_circle(foot, 5.0, Palette.WALL_EDGE)
-
-
-func _pond_entry(i: int, pond: Dictionary) -> Dictionary:
-	while _pond_cache.size() <= i:
-		_pond_cache.append({})
-	if not _pond_cache[i].is_empty():
-		return _pond_cache[i]
-	var rect: Rect2 = pond.rect
-	var cols := 72
-	var rows := maxi(8, int(round(cols * rect.size.y / rect.size.x)))
-	var d1 := PackedFloat32Array()
-	var d2 := PackedFloat32Array()
-	var deadly := PackedByteArray()
-	for y in rows:
-		for x in cols:
-			var p := rect.position + Vector2((x + 0.5) / cols * rect.size.x, (1.0 - (y + 0.5) / rows) * rect.size.y)
-			d1.append(p.distance_to(pond.sources[0]))
-			d2.append(p.distance_to(pond.sources[1]))
-			deadly.append(1 if WorldGeometry.pond_intensity(pond, p) > float(pond.deadly_above) else 0)
-	var img := Image.create_empty(cols, rows, false, Image.FORMAT_RGBA8)
-	var entry := {"cols": cols, "rows": rows, "d1": d1, "d2": d2, "deadly": deadly,
-		"img": img, "tex": ImageTexture.create_from_image(img)}
-	_pond_cache[i] = entry
-	return entry
-
-
-func _draw_pond(i: int, pond: Dictionary) -> void:
-	var e := _pond_entry(i, pond)
-	var k := TAU / float(pond.wavelength)
-	var wt := k * float(pond.speed) * session.elapsed
-	var img: Image = e.img
-	var cols: int = e.cols
-	var d1: PackedFloat32Array = e.d1
-	var d2: PackedFloat32Array = e.d2
-	var deadly: PackedByteArray = e.deadly
-	for idx in d1.size():
-		var u := (cos(k * d1[idx] - wt) + cos(k * d2[idx] - wt)) * 0.5
-		var c: Color
-		if deadly[idx] == 1:
-			c = Color(Palette.HAZARD, 0.30 + 0.12 * absf(u))
-		else:
-			c = Color(Palette.FIELD, 0.10 * absf(u))
-		img.set_pixel(idx % cols, idx / cols, c)
-	(e.tex as ImageTexture).update(img)
-	draw_texture_rect(e.tex, rect_to_screen(pond.rect), false)
-	for src in pond.sources:
-		var p := to_screen(src) + Vector2(0, sin(wt) * 3.0)
-		UiKit.draw_glow(self, p, 22.0, Color(Palette.FIELD, 0.35))
-		draw_circle(p, 7.0, Palette.FIELD)

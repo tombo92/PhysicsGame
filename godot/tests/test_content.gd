@@ -40,9 +40,16 @@ const LEVEL_KEYS := {
 		"gates",
 		"ropes",
 		"ponds",
+		"dark",
+		"sockets",
+		"mirrors",
+		"glass",
+		"receivers",
+		"doors",
+		"bridges",
 		"goal",
 	],
-	"bob": ["position", "velocity", "mass", "cup"],
+	"bob": ["position", "velocity", "mass", "cup", "socket"],
 	"walls": ["rect", "restitution"],
 	"hazards": ["rect"],
 	"force_zones": ["rect", "field", "label"],
@@ -69,6 +76,12 @@ const LEVEL_KEYS := {
 	"ropes": ["x0", "x1", "y", "pulses", "standing", "label"],
 	"ponds": ["rect", "sources", "wavelength", "deadly_above", "speed"],
 	"gates": ["rect", "period", "open_at", "open_for"],
+	"sockets": ["position", "facing", "aim", "lit", "white", "launch"],
+	"mirrors": ["center", "length", "angle", "step", "steps", "detent", "pedestal"],
+	"glass": ["points", "n", "dispersion", "label"],
+	"receivers": ["position", "radius", "colour", "glyph"],
+	"doors": ["rect", "needs"],
+	"bridges": ["rect", "needs"],
 	"goal": ["rect", "max_speed"],
 	"solution": ["push", "duration"],
 }
@@ -223,7 +236,8 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 	if goal is Dictionary:
 		out.append_array(_unknown(goal, "goal"))
 		out.append_array(_shape(goal, "rect", 4, "goal"))
-	for list in ["walls", "hazards", "force_zones", "wells", "cups", "clocks", "gates", "ropes", "ponds"]:
+	for list in ["walls", "hazards", "force_zones", "wells", "cups", "clocks", "gates", "ropes", "ponds",
+			"sockets", "mirrors", "glass", "receivers", "doors", "bridges"]:
 		for item: Variant in world.get(list, []):
 			if not item is Dictionary:
 				out.append("%s: every entry must be an object" % list)
@@ -232,7 +246,8 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 			out.append_array(_shape(item, "rect", 4, list))
 			out.append_array(_shape(item, "field", 2, list))
 			out.append_array(_shape(item, "center", 2, list))
-			for vec in ["anchor", "base", "axis", "pivot"]:
+			out.append_array(_shape(item, "pedestal", 4, list))
+			for vec in ["anchor", "base", "axis", "pivot", "position", "facing"]:
 				out.append_array(_shape(item, vec, 2, list))
 	for step: Variant in d.get("solution", []):
 		if not step is Dictionary:

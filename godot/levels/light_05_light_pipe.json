@@ -1,0 +1,206 @@
+{
+  "id": "light_05",
+  "domain": "optics",
+  "title": "Light Pipe",
+  "dimensions": 2,
+  "objectives": [
+    "get light into the other room",
+    "go through the door to the flag"
+  ],
+  "concepts": [
+    "total_internal_reflection"
+  ],
+  "math_unlock": [
+    "angles"
+  ],
+  "physics_unlock": [
+    "total_internal_reflection"
+  ],
+  "modules": [
+    "mechanics",
+    "optics"
+  ],
+  "story": {
+    "intro": [
+      "The sleeping lamp is in the next room. There is no window. There is a bent rod of glass.",
+      "Light inside glass that meets the surface at a slant can't get out. Bob finds this relatable."
+    ],
+    "hint": "Shine into the bottom of the glass rod. The light stays inside and follows the bend.",
+    "win": "Inside the glass, the light hit every surface at such a slant that it could not leave: total internal reflection. It followed the pipe round the corner. Bob has invented the fibre-optic cable. Probably.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Too slow. Again!"
+  },
+  "rules": {
+    "push_force": 2.5
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      -6
+    ],
+    "dark": 0.6,
+    "bob": {
+      "position": [
+        1.5,
+        1.15
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          1
+        ]
+      },
+      {
+        "rect": [
+          12,
+          4,
+          1,
+          6
+        ]
+      },
+      {
+        "rect": [
+          12,
+          11.2,
+          1,
+          1.8
+        ]
+      }
+    ],
+    "sockets": [
+      {
+        "position": [
+          4,
+          1.15
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "aim": 90,
+        "launch": 3
+      }
+    ],
+    "glass": [
+      {
+        "points": [
+          [
+            3.4,
+            2
+          ],
+          [
+            4.6,
+            2
+          ],
+          [
+            4.6,
+            10
+          ],
+          [
+            14,
+            10
+          ],
+          [
+            14,
+            11.2
+          ],
+          [
+            4.6,
+            11.2
+          ],
+          [
+            3.4,
+            10
+          ]
+        ],
+        "n": 1.7
+      }
+    ],
+    "receivers": [
+      {
+        "position": [
+          15.2,
+          10.6
+        ],
+        "radius": 0.7,
+        "glyph": "circle"
+      }
+    ],
+    "doors": [
+      {
+        "rect": [
+          12,
+          1,
+          1,
+          3
+        ],
+        "needs": [
+          0
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        19,
+        1,
+        3,
+        3
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.0
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.6
+    },
+    {
+      "push": [
+        0,
+        1
+      ],
+      "duration": 0.3
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.3
+    },
+    {
+      "push": [
+        0,
+        -1
+      ],
+      "duration": 0.4
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 2.0
+    }
+  ]
+}

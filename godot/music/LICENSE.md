@@ -1,7 +1,7 @@
 # Music licence
 
 The chapter tracks in this folder (`ch1_line.ogg`, `ch2_up.ogg`,
-`ch3_energy.ogg`, `ch4_fields.ogg`, `ch5_osc.ogg`, `ch6_waves.ogg`) are original works made for this game.
+`ch3_energy.ogg`, `ch4_fields.ogg`, `ch5_osc.ogg`, `ch6_waves.ogg`, `ch7_light.ogg`) are original works made for this game.
 They contain no samples or recordings: every note is synthesised by
 [`godot/tools/music/compose.py`](../tools/music/compose.py), which is
 the full source of the music.

@@ -9,13 +9,14 @@ extends RefCounted
 ##   energy_aware_bob       bounces; a little budget bar trades height for speed
 ##   field_interacting_bob  field lines lean in on him from all sides
 ##   wave_bob               wobbles and sends out rings
+##   luminous_bob           is a light source: slow rays in every colour
 ##   quantum_bob            is also, faintly, somewhere else
 ##   theoretical_bob        sits on a symmetry axis with his mirror image
 ## At t = 0 every form has Bob at the centre (the web loading screen
 ## hands over there).
 
 const IDS := ["point_bob", "moving_bob", "force_aware_bob", "energy_aware_bob",
-	"field_interacting_bob", "wave_bob", "quantum_bob", "theoretical_bob"]
+	"field_interacting_bob", "wave_bob", "luminous_bob", "quantum_bob", "theoretical_bob"]
 
 
 ## The forms that still live on a line are drawn as the fat dot he starts as.
@@ -69,6 +70,17 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 				c.draw_arc(p, r * (1.2 + k * 2.6), 0.0, TAU, 48, Color(Palette.BOB_GLOW, 0.35 * (1.0 - k)), 2.0, true)
 			stretch = Vector2.from_angle(t * 3.0) * 0.12
 			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
+		"luminous_bob":
+			p.y += sin(t * 1.6) * 4.0
+			UiKit.draw_glow(c, p, r * 6.0, Color(Palette.BOB_GLOW, 0.2))
+			var n := Palette.SPECTRUM.size()
+			for i in 10:
+				var a := TAU * i / 10.0 + t * 0.25
+				var dir := Vector2.from_angle(a)
+				var len := r * (2.2 + 0.5 * sin(t * 2.0 + i))
+				var col: Color = Palette.SPECTRUM[i % n]
+				c.draw_line(p + dir * r * 1.3, p + dir * len, Color(col, 0.55), 3.0, true)
+			look = Vector2(cos(t * 0.5), 0.2)
 		"quantum_bob":
 			var ghost := p + Vector2(sin(t * 1.7) * r * 2.2, cos(t * 1.3) * r * 0.6)
 			ghost_bob(c, ghost, r * 0.9, 0.3 + 0.12 * sin(t * 9.0))

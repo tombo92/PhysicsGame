@@ -49,6 +49,11 @@ func _ready() -> void:
 		for f in [1567.98, 2093.0, 2637.0]:
 			s += sin(TAU * f * t + f) * 0.12
 		return s * exp(-t * 6.0) * (0.6 + 0.4 * sin(TAU * 18.0 * t)))
+	# A sleeping lamp wakes up (chapter 7): a glassy bell, pitched per lamp
+	# so several lamps build a chord.
+	_streams["chime"] = _make(0.9, func(t: float) -> float:
+		var s := sin(TAU * 784.0 * t) * 0.32 + sin(TAU * 1568.0 * t) * 0.12 + sin(TAU * 2352.0 * t + 0.5) * 0.05
+		return s * exp(-t * 4.5) * minf(t * 400.0, 1.0))
 	# Bounce pad: a springy "boing" that bends up and wobbles.
 	_streams["boing"] = _make(0.45, func(t: float) -> float:
 		var f := 180.0 + 260.0 * (1.0 - exp(-t * 14.0)) + 25.0 * sin(TAU * 11.0 * t) * exp(-t * 6.0)

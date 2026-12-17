@@ -20,7 +20,7 @@ waves:
 |---|---|---|---|---|
 | 5 | **"Bob Wobbles"** — oscillations: spring, resonance, damping, isochronism | built (4 levels) | M | none (GDScript `wave` module, canvas drawing) |
 | 6 | **"Making Waves"** — pulses, superposition, standing waves, 2D interference → *Wave Bob* | built (4 levels) | M | none |
-| 7 | **"Bob Sees the Light"** — ray optics, the world gains colour → *Luminous Bob* | next (6 levels) | M–L | one canvas_item shader (core) |
+| 7 | **"Bob Sees the Light"** — ray optics, the world gains colour → *Luminous Bob* | built (6 levels) | M–L | one canvas_item shader (core) |
 
 The game-designer review had preferred light first, for the colour payoff;
 the spec order wins, and light now follows waves directly, which also puts
@@ -149,7 +149,19 @@ cos²(π·Δr/λ), so calm lines hold still while the drawn ripples move.
 - Music: a rolling 6/8 track, 92 bpm, E minor, 145 KB, lazy.
 - Intro beats: flick, meet, stand, ripples, wavebob.
 
-### Chapter 7 — "Bob Sees the Light" (ray optics) → Luminous Bob
+### Chapter 7 — "Bob Sees the Light" (ray optics) → Luminous Bob — built
+
+**As built** (`godot/levels/light_*`, `OpticsModule`): the plan below held,
+with these changes. Leaving a lamp is *pulling back* against the way the
+lamp faces (held 0.3 s), and aiming is limited to the half circle it faces,
+so aiming and leaving never overlap on the one stick (a full push held
+0.4 s, as planned, would have thrown Bob out while aiming). light_05 is a
+bent light pipe (a periscope-style 45° face) instead of a pool, and
+light_06 has three colour receivers (no yellow mix yet). One music track
+for the chapter (D lydian, 76 bpm, 125 KB); the colour clouds arrive with
+the prism win. Every stored aim also wins 6° off, and the straight aim at
+the target fails in 02–06 (tests/test_optics.gd).
+
 
 **Core mechanic.** The world is dark ink. Bob finds **lamp sockets**: while
 he sits in one, the joystick aims a beam instead of pushing him (no drift,

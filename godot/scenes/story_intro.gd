@@ -16,7 +16,8 @@ const SCENES: Array[String] = ["void", "spark", "wake", "line", "nudge", "flag",
 	"sandwich", "heavy", "cannon", "bounce", "budget",
 	"flow", "well", "orbit", "tug", "feel",
 	"springy", "repeat", "pump", "tick", "wobble",
-	"flick", "meet", "stand", "ripples", "wavebob"]
+	"flick", "meet", "stand", "ripples", "wavebob",
+	"glow", "beam", "mirror", "bend", "prism"]
 const TYPE_SPEED := 42.0  # characters per second
 const TITLE_SECONDS := 2.2
 
@@ -231,6 +232,8 @@ func _draw_stage() -> void:
 	var fn := "_scene_" + scene
 	if has_method(fn):
 		call(fn, c, u, _t)
+	elif StoryLight.SCENES.has(scene):
+		StoryLight.draw(self, scene, c, u, _t)
 
 
 ## How far Bob has grown in a scene: a dot on his line (chapter 1 and the

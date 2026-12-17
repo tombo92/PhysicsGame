@@ -110,6 +110,16 @@ func _ready() -> void:
 		Sfx.play("whoosh", 0.8)
 		Sfx.haptic(20))
 	_view.ticked.connect(_on_ticked)
+	_view.seated.connect(func():
+		Sfx.play("blip", 1.25)
+		Sfx.haptic(10))
+	_view.aimed.connect(func(): Sfx.play("tick", 1.35))
+	_view.mirror_turned.connect(func():
+		Sfx.play("tick", 0.75)
+		Sfx.haptic(14))
+	_view.lamp_woke.connect(func(i: int):
+		Sfx.play("chime", [1.0, 1.26, 1.5, 2.0][i % 4])
+		Sfx.haptic(20))
 	_view.boinged.connect(func(strength: float):
 		Sfx.play("boing", lerpf(0.9, 1.15, strength))
 		Sfx.haptic(int(10 + 10 * strength)))
@@ -281,7 +291,8 @@ func _watch_juice(delta: float) -> void:
 	_was_pushing = wants
 	# Stranded: no juice, not moving, nothing pulling.
 	var bob := session.bob
-	if f <= 0.0 and bob.velocity.length() < STRANDED_SPEED and bob.acceleration.length() < STRANDED_SPEED:
+	var still := bob.velocity.length() < STRANDED_SPEED and bob.acceleration.length() < STRANDED_SPEED
+	if f <= 0.0 and not session.in_lamp() and still:
 		_still_for += delta
 	else:
 		_still_for = 0.0

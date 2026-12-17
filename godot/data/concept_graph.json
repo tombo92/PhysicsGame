@@ -19,6 +19,13 @@
       ["superposition", "standing_wave"],
       ["superposition", "interference"],
       ["waves", "optics"],
+      ["optics", "light"],
+      ["light", "reflection"],
+      ["reflection", "mirror_geometry"],
+      ["light", "refraction"],
+      ["refraction", "total_internal_reflection"],
+      ["refraction", "dispersion"],
+      ["dispersion", "colour"],
       ["waves", "quantum"]
     ]
   },
@@ -47,6 +54,8 @@
       "blurb": "Feels the world pulling at him from everywhere at once." },
     { "id": "wave_bob", "name": "Wave Bob", "requires": ["waves"],
       "blurb": "Occasionally wobbles. On purpose." },
+    { "id": "luminous_bob", "name": "Luminous Bob", "requires": ["light", "dispersion"],
+      "blurb": "A light source. Has opinions about colours now." },
     { "id": "quantum_bob", "name": "Quantum Bob", "requires": ["quantum"],
       "blurb": "Is probably here. Possibly also over there." },
     { "id": "theoretical_bob", "name": "Theoretical Bob", "requires": ["symmetry"],
