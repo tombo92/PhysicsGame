@@ -46,6 +46,7 @@ var _bubble: PanelContainer
 var _top: HBoxContainer
 var _stats: HBoxContainer
 var _restart_button: Control
+var _ability_button: IconButton
 var _root: VBoxContainer
 var _rotate_tip: Label
 var _hint: Control
@@ -99,6 +100,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	session = LevelSession.new(level)
+	session.abilities = Abilities.usable(level, GameProgress.model.physics_known)
 	_build_ui()
 	_view.set_session(session)
 	_view.bonked.connect(func(strength: float):
@@ -123,6 +125,8 @@ func _ready() -> void:
 		Sfx.haptic(20))
 	_view.momentum_event.connect(_on_momentum)
 	_view.thermo_event.connect(_on_thermo)
+	_view.em_event.connect(_on_em)
+	_view.nuclear_event.connect(_on_nuclear)
 	_view.boinged.connect(func(strength: float):
 		Sfx.play("boing", lerpf(0.9, 1.15, strength))
 		Sfx.haptic(int(10 + 10 * strength)))
@@ -183,7 +187,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("reset_level"):
+	if event.is_action_pressed("ability") and session.active_ability() != "":
+		_use_ability()
+	elif event.is_action_pressed("reset_level"):
 		_restart()
 	elif event.is_action_pressed("back_to_menu"):
 		finished.emit(false)
@@ -361,10 +367,48 @@ func _on_thermo(kind: String, value: float) -> void:
 			Sfx.haptic(30)
 
 
+## Chapters 5-6: a zap when Bob's charge changes, a hum when a wire loop
+## lights up, a clunk when its door opens.
+func _on_em(kind: String, value: float) -> void:
+	match kind:
+		"charge":
+			Sfx.play("zap", 1.2 if value > 0.0 else (0.85 if value < 0.0 else 0.6))
+			Sfx.haptic(15)
+		"coil":
+			Sfx.play("hum")
+			Sfx.haptic(30)
+		"door":
+			Sfx.play("clunk")
+
+
+## Chapter 7: the Geiger counter clicks for every nucleus that goes (a few
+## per frame at most), a lump giving way rumbles.
+func _on_nuclear(kind: String, _value: float) -> void:
+	match kind:
+		"click":
+			Sfx.play("geiger", randf_range(0.9, 1.2))
+		"crumble":
+			Sfx.play("rumble")
+			Sfx.haptic(40)
+
+
 ## The clock pendulum ticks low, Bob's own swing ticks high: when they
 ## line up the player hears the beat (chapter 5).
 func _on_ticked(clock: bool) -> void:
 	Sfx.play("tick", 0.62 if clock else 0.95)
+
+
+## The ability button: fire, with a puff and a sound; a dull tick if it
+## did nothing (no speed to brake, no charge to flip).
+func _use_ability() -> void:
+	if paused or briefing_open or session.state != LevelSession.State.PLAYING:
+		return
+	if session.use_ability():
+		Sfx.play("zap" if session.active_ability() == "flip" else "clunk", 1.3)
+		Sfx.haptic(25)
+		_view.add_ring(_view.to_screen(session.bob.position), 60.0, 0.35, Palette.ACCENT)
+	else:
+		Sfx.play("tick", 0.7)
 
 
 func _restart() -> void:
@@ -619,6 +663,16 @@ func _build_ui() -> void:
 	_stranded.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_stranded.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_view.add_child(_stranded)
+	# The ability button (docs/design/abilities.md): bottom right of the
+	# world, only in levels where Bob may use one.
+	if session.active_ability() != "":
+		_ability_button = IconButton.make("ability_" + session.active_ability(), _use_ability,
+			str(Abilities.ALL[session.active_ability()].name))
+		_ability_button.custom_minimum_size = Vector2(UiKit.TOUCH + 12, UiKit.TOUCH + 12)
+		_ability_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+		_ability_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_ability_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_view.add_child(_ability_button)
 
 	_rotate_tip = UiKit.label("Tip: turn your phone sideways for a bigger view.", UiKit.SIZE_SMALL, Palette.TEXT_FAINT)
 	_rotate_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -848,6 +902,9 @@ func _build_briefing() -> void:
 		_brief_chip(chips, "Clock: %s s" % _num(level.time_limit), Palette.HAZARD)
 	if session.kernel.world.gravity != Vector2.ZERO:
 		_brief_chip(chips, "Gravity: on", Palette.FIELD)
+	if session.active_ability() != "":
+		var ab: Dictionary = Abilities.ALL[session.active_ability()]
+		_brief_chip(chips, "Ability button: %s. %s" % [ab.name, ab.line], Palette.ACCENT)
 
 	_brief_go = UiKit.button("Let's go", close_briefing, true)
 	_brief_go.custom_minimum_size.y = 68

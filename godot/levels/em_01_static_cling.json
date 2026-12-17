@@ -1,0 +1,115 @@
+{
+  "id": "em_01",
+  "domain": "em",
+  "title": "Static Cling",
+  "dimensions": 2,
+  "objectives": [
+    "roll across the wool",
+    "let the charge lift you to the flag"
+  ],
+  "concepts": [
+    "charge",
+    "electric_force"
+  ],
+  "math_unlock": [
+    "signs"
+  ],
+  "physics_unlock": [
+    "charge"
+  ],
+  "modules": [
+    "mechanics",
+    "em"
+  ],
+  "story": {
+    "intro": [
+      "Bob rolls over a woolly rug and comes out the other side feeling... clingy.",
+      "Up on the ceiling hangs a ball with a plus on it. Bob now has a minus. Something is about to happen."
+    ],
+    "hint": "Roll right across the wool, then just keep rolling under the ball.",
+    "win": "Rubbing gave Bob a little negative charge, and opposite charges pull. Like a balloon on a jumper, only Bob is the balloon.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "Bob is still on the floor. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 1.0,
+    "time_limit": 25
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.2,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        2,
+        1.15
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          1
+        ]
+      }
+    ],
+    "chargers": [
+      {
+        "rect": [
+          5,
+          1,
+          4,
+          0.6
+        ],
+        "charge": -1,
+        "label": "wool"
+      }
+    ],
+    "charges": [
+      {
+        "position": [
+          17,
+          11
+        ],
+        "charge": 900.0,
+        "core": 0.8,
+        "label": "+"
+      }
+    ],
+    "goal": {
+      "rect": [
+        15.5,
+        8.4,
+        3,
+        1.6
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.5
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 12
+    }
+  ]
+}

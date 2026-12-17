@@ -119,8 +119,38 @@ corner.
     // A lid at rect when T = 0, `rise` metres higher at T = 1 (solid).
     "pistons": [{ "zone": 0, "rect": [4, 0.5, 4, 0.5], "rise": 6.5 }],
     // Solid until its zone reaches `melt`, then gone for good.
-    "ice": [{ "rect": [15.5, 1, 1, 6], "zone": 2, "melt": 0.5 }]
+    "ice": [{ "rect": [15.5, 1, 1, 6], "zone": 2, "melt": 0.5 }],
+
+    // ── Electricity and magnetism (modules: ["mechanics", "em"]) ──
+    // bob.charge: -1, 0 or +1 at the start.
+    // A charged ball: pushes like charges away, pulls opposite ones in,
+    // charge / r^2 (capped inside `core`). Solid.
+    "charges": [{ "position": [17, 11], "charge": 900, "core": 0.8, "label": "+" }],
+    // Two plates with an even field between them (force per unit charge).
+    "capacitors": [{ "rect": [6, 0.8, 12, 9], "field": [0, -6] }],
+    // Wool (-1), glass (+1), ground (0): set Bob's charge while he is inside.
+    "chargers": [{ "rect": [3, 5, 1.5, 0.6], "charge": -1, "label": "wool" }],
+    // Magnetic field out of the screen (b > 0, dots) or into it (b < 0,
+    // crosses): turns a moving charge, q v x B. Never changes his speed.
+    "magnets": [{ "rect": [12, 0, 10.5, 13], "b": -1 }],
+    // A wire loop: lights up for good when a charged Bob goes through at
+    // >= 1 m/s; doors list the loops they need.
+    "coils": [{ "rect": [3, 1, 1.4, 3], "label": "loop" }],
+    "doors": [{ "rect": [16, 1, 0.6, 6], "needs": [0] }],
+
+    // ── Radioactivity (modules: ["mechanics", "nuclear"]) ──
+    // A lump of unstable nuclei: N(t) = nuclei * 0.5^(t / half_life); solid
+    // until N / nuclei drops below `gone_below`.
+    "lumps": [{ "rect": [5, 4.6, 8, 0.4], "nuclei": 64, "half_life": 4, "gone_below": 0.5, "label": "bridge" }],
+    // A ray of alpha, beta or gamma, a hazard up to the first sheet that
+    // stops it: paper stops alpha, aluminium alpha and beta, lead all three.
+    "sources": [{ "position": [12, 4.15], "direction": [0, -1], "kind": "alpha", "length": 4.3 }],
+    "sheets": [{ "rect": [10.5, 3.4, 3, 0.3], "material": "paper" }]
   },
+
+  // Abilities (docs/design/abilities.md): "rules": {"abilities": ["brake"]}
+  // lets the ability button fire it, once the player has unlocked it. A
+  // solution step can fire it: { "ability": true, "push": [0, 0], "duration": 0.1 }.
 
   // Proof the level can be won; replayed by tests/test_levels.gd
   "solution": [

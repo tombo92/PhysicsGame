@@ -23,6 +23,9 @@ var push_force := 4.0
 var fuel := -1.0
 ## Seconds. <= 0 = no limit.
 var time_limit := 0.0
+## Abilities this level allows (rules.abilities, see Abilities). The first
+## one is the one the ability button fires.
+var abilities := PackedStringArray()
 var bob_start := Vector2.ZERO
 var bob_velocity := Vector2.ZERO
 var bob_mass := 1.0
@@ -134,6 +137,10 @@ func _parse(d: Dictionary) -> void:
 	push_force = float(rules.get("push_force", 4.0))
 	fuel = float(rules.get("fuel", -1.0))
 	time_limit = float(rules.get("time_limit", 0.0))
+	abilities = PackedStringArray(rules.get("abilities", []))
+	for a in abilities:
+		if not Abilities.is_known(a):
+			errors.append("rules.abilities: unknown ability '%s'" % a)
 
 	world_def = d.get("world", {})
 	var bob: Dictionary = world_def.get("bob", {})

@@ -8,6 +8,7 @@ extends RefCounted
 ##   force_aware_bob        velocity and acceleration orbit him (smug)
 ##   energy_aware_bob       bounces; a little budget bar trades height for speed
 ##   field_interacting_bob  field lines lean in on him from all sides
+##   charged_bob            wears his plus; a little minus circles in, pulled closer
 ##   wave_bob               wobbles and sends out rings
 ##   luminous_bob           is a light source: slow rays in every colour
 ##   social_bob             Rob drifts round him; they bump, and swap who moves
@@ -18,7 +19,8 @@ extends RefCounted
 ## hands over there).
 
 const IDS := ["point_bob", "moving_bob", "force_aware_bob", "energy_aware_bob",
-	"field_interacting_bob", "wave_bob", "luminous_bob", "social_bob", "warm_bob", "quantum_bob", "theoretical_bob"]
+	"field_interacting_bob", "charged_bob", "wave_bob", "luminous_bob", "social_bob", "warm_bob", "quantum_bob",
+	"theoretical_bob"]
 
 
 ## The forms that still live on a line are drawn as the fat dot he starts as.
@@ -68,6 +70,21 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 				UiKit.draw_arrow(c, p + dir * r * 2.9, p + dir * r * (1.55 + 0.25 * (1.0 - pull)),
 					Color(Palette.FIELD, 0.3 + 0.35 * pull), 2.5)
 			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
+		"charged_bob":
+			var orbit := r * (2.6 + 0.6 * sin(t * 0.9))
+			var m := p + Vector2.from_angle(t * 1.4) * orbit
+			UiKit.draw_glow(c, p, r * 4.0, Color(EMView.PLUS, 0.14))
+			UiKit.draw_glow(c, m, r * 1.2, Color(EMView.MINUS, 0.3))
+			c.draw_circle(m, r * 0.35, Palette.PANEL_HI)
+			c.draw_arc(m, r * 0.35, 0, TAU, 20, EMView.MINUS, 2.0, true)
+			EMView._sign(c, m, r * 0.18, -1.0, EMView.MINUS)
+			UiKit.draw_arrow(c, m + (p - m).normalized() * r * 0.5, m + (p - m).normalized() * r * 1.1,
+				Color(EMView.MINUS, 0.7), 2.0)
+			var badge := p + Vector2(0, -r * 1.9)
+			c.draw_circle(badge, r * 0.4, Color(Palette.PANEL, 0.95))
+			c.draw_arc(badge, r * 0.4, 0, TAU, 20, EMView.PLUS, 2.0, true)
+			EMView._sign(c, badge, r * 0.22, 1.0, EMView.PLUS)
+			look = (m - p).normalized()
 		"wave_bob":
 			for i in 3:
 				var k := fmod(t * 0.5 + i / 3.0, 1.0)

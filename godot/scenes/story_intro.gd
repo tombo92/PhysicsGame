@@ -19,7 +19,9 @@ const SCENES: Array[String] = ["void", "spark", "wake", "line", "nudge", "flag",
 	"flick", "meet", "stand", "ripples", "wavebob",
 	"glow", "beam", "mirror", "bend", "prism",
 	"rob", "tap", "rock", "cradle", "we",
-	"cold", "jiggle", "lid", "spread", "warm"]
+	"cold", "jiggle", "lid", "spread", "warm",
+	"rub", "cling", "push", "plates", "drain", "dots", "curl", "circle", "loop",
+	"lump", "halve", "rays", "clock"]
 const TYPE_SPEED := 42.0  # characters per second
 const TITLE_SECONDS := 2.2
 
@@ -240,6 +242,8 @@ func _draw_stage() -> void:
 		StoryMomentum.draw(self, scene, c, u, _t)
 	elif StoryThermo.SCENES.has(scene):
 		StoryThermo.draw(self, scene, c, u, _t)
+	elif StoryEM.SCENES.has(scene):
+		StoryEM.draw(self, scene, c, u, _t)
 
 
 ## How far Bob has grown in a scene: a dot on his line (chapter 1 and the

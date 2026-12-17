@@ -1,0 +1,139 @@
+{
+  "id": "mag_02",
+  "domain": "em",
+  "title": "Speed Check",
+  "dimensions": 2,
+  "objectives": [
+    "get up to exactly the right speed",
+    "fly straight through the channel"
+  ],
+  "concepts": [
+    "magnetic_force",
+    "electric_field"
+  ],
+  "math_unlock": [
+    "ratios"
+  ],
+  "physics_unlock": [
+    "velocity_selector"
+  ],
+  "modules": [
+    "mechanics",
+    "em"
+  ],
+  "story": {
+    "intro": [
+      "In the channel the plates push Bob up and the magnet pushes him down.",
+      "The plates push the same at any speed. The magnet pushes harder the faster he goes."
+    ],
+    "hint": "Too slow and the plates win, too fast and the magnet wins. Watch which way you drift and try again.",
+    "win": "At just the right speed, electric push and magnetic push cancel exactly. Everyone else hits the wall. That is a speed filter: it lets through only one speed.",
+    "fail_hazard": "Drifted up? Too slow. Drifted down? Too fast. Again!",
+    "fail_time": "Too slow. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 2.0,
+    "time_limit": 20
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        2,
+        6.5
+      ],
+      "charge": 1
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          4
+        ]
+      },
+      {
+        "rect": [
+          0,
+          9,
+          24,
+          4
+        ]
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          6,
+          4,
+          13,
+          1
+        ]
+      },
+      {
+        "rect": [
+          6,
+          8,
+          13,
+          1
+        ]
+      }
+    ],
+    "capacitors": [
+      {
+        "rect": [
+          6,
+          4,
+          13,
+          5
+        ],
+        "field": [
+          0,
+          4.0
+        ],
+        "label": ""
+      }
+    ],
+    "magnets": [
+      {
+        "rect": [
+          6,
+          4,
+          13,
+          5
+        ],
+        "b": 1.0,
+        "label": ""
+      }
+    ],
+    "goal": {
+      "rect": [
+        20,
+        4,
+        3,
+        5
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.33
+    }
+  ]
+}

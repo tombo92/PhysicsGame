@@ -1,0 +1,108 @@
+{
+  "id": "mag_01",
+  "domain": "em",
+  "title": "Round the Bend",
+  "dimensions": 2,
+  "objectives": [
+    "push right into the magnetic field",
+    "pick a speed that brings you round to the flag"
+  ],
+  "concepts": [
+    "magnetism",
+    "magnetic_force"
+  ],
+  "math_unlock": [
+    "circles"
+  ],
+  "physics_unlock": [
+    "magnetism"
+  ],
+  "modules": [
+    "mechanics",
+    "em"
+  ],
+  "story": {
+    "intro": [
+      "The right half of this room is full of magnetic field. You can't see it, but the crosses mark where it is.",
+      "Standing still, Bob feels nothing at all. Moving, as a plus, he gets pushed sideways."
+    ],
+    "hint": "Push right and let go. Faster means a wider circle. Find the speed that brings you back to the flag.",
+    "win": "A magnet never speeds Bob up or slows him down. It only pushes sideways, so he goes round in a circle, and the faster he goes, the wider it gets.",
+    "fail_hazard": "Too fast: the circle was too wide. Again!",
+    "fail_time": "Bob is going round in circles. Try a different speed. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 1.6,
+    "time_limit": 25
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        3,
+        3
+      ],
+      "charge": 1
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          5.5,
+          11,
+          1
+        ]
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          22.5,
+          0,
+          1.5,
+          13
+        ]
+      }
+    ],
+    "magnets": [
+      {
+        "rect": [
+          12,
+          0,
+          10.5,
+          13
+        ],
+        "b": -1.0,
+        "label": ""
+      }
+    ],
+    "goal": {
+      "rect": [
+        1.5,
+        8.5,
+        3,
+        2.5
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.1
+    }
+  ]
+}
