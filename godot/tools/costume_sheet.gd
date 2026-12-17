@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --path godot --resolution 860x1100 -s tools/costume_sheet.gd -- out.png [seconds]
 ## `seconds` sets the animation clock (default 0.8) to catch a pose.
 ## Add `zoom` for one big Bob per costume (e.g. --resolution 1600x520).
+## Add `forms` for Bob growing from dot to disc to head and body (--resolution 1200x700).
 
 func _init() -> void:
 	process_frame.connect(_go, CONNECT_ONE_SHOT)
@@ -16,7 +17,8 @@ func _go() -> void:
 	await process_frame
 	var sheet: Control = load("res://tools/costume_sheet_view.gd").new()
 	sheet.zoom = "zoom" in args
-	args = args.filter(func(a): return a != "zoom")
+	sheet.forms = "forms" in args
+	args = args.filter(func(a): return a != "zoom" and a != "forms")
 	sheet.size = Vector2(root.size)
 	root.add_child(sheet)
 	var kit: GDScript = load("res://scenes/ui_kit.gd")

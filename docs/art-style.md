@@ -13,6 +13,14 @@ Everything is drawn in code (`draw_*` calls), no texture assets, so the first lo
 - **Small sizes:** at r >= 20 everything; 12 <= r < 20 no highlights, fur bumps or buckles; r < 12 silhouette only (base tone + 1 px outline), 15 % bigger, no animation. In levels Bob is about 9-14 px, so the silhouette is what players see most.
 - **Palette:** costume colours are muted for moonlight and never reuse the signal colours (GOAL, HAZARD, FIELD, VELOCITY, ACCELERATION, ACCENT). The hex values live in `godot/scenes/costumes.gd`.
 
+## Bob's form grows with the dimension
+`UiKit.draw_bob(..., form)`: `form` is the dimension Bob lives in, so a level's `dimensions` goes straight in and fractions blend.
+- **1 (dot):** a fat point with a glow and no face. Chapter 1, the menu's Point Bob and Moving Bob, and the loading screen. Without a face the mood shows differently: `sleep`/`dead` dim the dot, `happy` makes it glow.
+- **2 (disc):** the round face. It arrives in chapter 2 ("Up Is a Thing"): the intro scene `up` grows the dot into the disc, the eyes coming out of the middle.
+- **3 (head and body):** reserved. The face stays the big head and a small body hangs under it (`UiKit._draw_body`, only drawn for form > 2, no level uses it yet). Feet shuffle with his speed.
+- **Slightly from above:** the camera looks down a little (`UiKit.TILT`). A flat contact shadow lies under every Bob, the eyes sit low on the head (`EYE_Y`), and the 3D body hangs from the same foot point (`UiKit.foot_of`), so dot, disc and body hand over without a jump. The loading screen has the same shadow.
+- Look at the growth with `xvfb-run godot --path godot --resolution 1200x700 -s tools/costume_sheet.gd -- forms.png 0.8 forms`.
+
 ## Checking a change
 ```
 xvfb-run godot --path godot --resolution 860x1100 -s tools/costume_sheet.gd -- sheet.png   # every costume, r 48/24/11
