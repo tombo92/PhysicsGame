@@ -5,7 +5,8 @@
 > [`master-spec.md`](master-spec.md) §8, [`evolution-roadmap.md`](evolution-roadmap.md)
 > (ch11 "Another Direction") and Tom's chapter order of 2026-12-17
 > (charge, magnetism, radioactivity directly after ch4 fields).
-> Nothing here is built. Open decision for Tom: §2. Reviewed by the
+> Nothing here is built. **Tom decided (2026-12-17): option A, the 3D
+> chapter comes right after magnetism** (§2). Reviewed by the
 > `game-designer` agent (ai-toolchain); its findings are folded in (§9).
 
 ## TL;DR
@@ -50,7 +51,7 @@ So "when does Bob think in 3D?" has two answers: **in his head** from the
 magnetism chapter on (⊙ arrows, cross product as "turning push"), and
 **on screen** from the chapter right after it.
 
-## 2. Options for the 3D chapter's position (decision for Tom)
+## 2. Options for the 3D chapter's position (Tom chose A, 2026-12-17)
 
 Chapter order today (Tom, 2026-12-17): 1 line, 2 up, 3 energy, 4 fields,
 5 charge, 6 magnetism/induction, 7 radioactivity, then oscillations,
@@ -188,7 +189,7 @@ What has to be built:
 
 | Step | Effort | Done when |
 |---|---|---|
-| 0 Tom picks the position (§2) | – | decision recorded |
+| 0 Tom picks the position (§2) | – | done: option A |
 | 1 **Spike:** greybox deep_01 with one view ring on `?engine=3d`; measure | S | ≥ 50 fps on a mid-range phone in the web build; reload into the 3D engine ≤ 2 s and ≤ 0.6 MB extra at 10 Mbit; held push through the swing behaves as §3 (game-designer review on screenshots) |
 | 2 Charge + magnetism chapters with ⊙/⊗ glyphs (2D) | M each | Lorentz circles readable without colour |
 | 3 3D kernel + view layer + engine switch | L | deep_01–03 playable, deterministic replays |
