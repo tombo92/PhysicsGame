@@ -72,24 +72,28 @@ def timed_load(page, url: str, stats: dict) -> tuple[float, int]:
 def drive_and_measure(page, shots: Path, name: str) -> dict:
     wait_for(page, "() => !!(window.bobSpike && window.bobSpike.fps > 0)", 60)
     page.screenshot(path=str(shots / f"{name}_1_front.png"))
-    # Fly up, then up and right through the raised ring.
-    page.keyboard.down("ArrowUp")
-    page.wait_for_timeout(600)
+    # Walking right only bumps the wall (lane view).
     page.keyboard.down("ArrowRight")
+    page.wait_for_timeout(600)
+    page.screenshot(path=str(shots / f"{name}_1a_walk.png"))
+    page.wait_for_timeout(1200)
+    page.keyboard.up("ArrowRight")
+    # Back through the gate behind Bob: the camera swings to the floor view.
+    page.keyboard.down("ArrowLeft")
     wait_for(page, "() => window.bobSpike.view === 'floor'", 20)
-    page.keyboard.up("ArrowUp")
+    page.keyboard.up("ArrowLeft")
     page.wait_for_timeout(300)
     page.screenshot(path=str(shots / f"{name}_2_swing.png"))
-    page.wait_for_timeout(700)
-    page.keyboard.up("ArrowRight")
-    page.keyboard.down("ArrowUp")
-    page.wait_for_timeout(1300)
+    page.wait_for_timeout(800)
+    page.keyboard.down("ArrowUp")  # away, around the wall
+    page.wait_for_timeout(1500)
     page.keyboard.up("ArrowUp")
     page.keyboard.down("ArrowRight")
     samples = []
     for _ in range(10):
         page.wait_for_timeout(500)
         samples.append(page.evaluate("() => window.bobSpike.fps"))
+    wait_for(page, "() => window.bobSpike.won", 10)
     page.keyboard.up("ArrowRight")
     page.screenshot(path=str(shots / f"{name}_3_end.png"))
     state = page.evaluate("() => ({won: window.bobSpike.won, slow: window.bobSpike.slow, csp: window.__csp})")

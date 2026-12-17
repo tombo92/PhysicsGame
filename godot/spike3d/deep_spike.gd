@@ -13,6 +13,7 @@ extends Node3D
 
 const Sim := preload("res://spike3d/spike_sim.gd")
 const Hud := preload("res://spike3d/spike_hud.gd")
+const BobBody := preload("res://spike3d/spike_bob.gd")
 
 const SWING := 0.6
 const HINT_SECONDS := 2.0
@@ -35,7 +36,7 @@ var hint_left := 0.0
 ## Seconds since the win (the HUD shows the card after WIN_CARD_DELAY), or -1.
 var won_for := -1.0
 
-var _bob: Node3D
+var _bob: Node3D  # BobBody
 var _shadow: MeshInstance3D
 var _drop: MeshInstance3D
 var _ring: MeshInstance3D
@@ -117,11 +118,13 @@ func _step_sim(delta: float) -> void:
 	var push := Sim.map_push(stick, sim.view)
 	if _held_push != Vector3.ZERO:
 		push = _held_push * stick.length()
+	var hop := Sim.wants_hop(stick, sim.view)
 	while _acc >= Sim.DT:
 		_acc -= Sim.DT
-		sim.step(push)
-		if sim.just_bumped > 0.0:
-			_squash = clampf(sim.just_bumped / 8.0, 0.15, 0.35)
+		sim.step(push, hop)
+		if sim.just_landed > 0.0:
+			_squash = clampf(sim.just_landed / 30.0, 0.1, 0.3)
+		if sim.just_bumped > 0.5:
 			if sim.view == Sim.View.FLOOR and _hint_cooldown <= 0.0:
 				hint_left = maxf(hint_left, BUMP_HINT_SECONDS)
 				_hint_cooldown = BUMP_HINT_EVERY
@@ -152,9 +155,9 @@ func _start_swing(stick: Vector2) -> void:
 func _update_visuals(delta: float) -> void:
 	_bob.position = sim.pos
 	_squash = move_toward(_squash, 0.0, delta * 2.5)
-	var s := 1.0 + _squash
-	_bob.scale = Vector3(s, 1.0 / s, s)
-	var h := sim.pos.y - Sim.RADIUS
+	var speed := Vector2(sim.vel.x, sim.vel.z).length()
+	_bob.pose(delta, sim.walked, speed, sim.facing, not sim.grounded, _squash)
+	var h := sim.pos.y
 	_shadow.position = Vector3(sim.pos.x, 0.02, sim.pos.z)
 	var k := 1.0 / (1.0 + 0.18 * h)
 	_shadow.scale = Vector3(k, 1, k)
@@ -271,32 +274,13 @@ func _build_level() -> void:
 
 
 func _bob_node() -> void:
-	_bob = Node3D.new()
+	_bob = BobBody.new()
 	add_child(_bob)
-	var body := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = Sim.RADIUS
-	sphere.height = Sim.RADIUS * 2.0
-	body.mesh = sphere
-	var m := _mat(Palette.BOB)
-	m.emission_enabled = true
-	m.emission = Palette.BOB_GLOW
-	m.emission_energy_multiplier = 0.35
-	body.material_override = m
-	_bob.add_child(body)
-	for side in [-1.0, 1.0]:
-		var eye := MeshInstance3D.new()
-		var e := SphereMesh.new()
-		e.radius = 0.09
-		e.height = 0.18
-		eye.mesh = e
-		eye.material_override = _mat(Palette.BOB_EYE, true)
-		eye.position = Vector3(side * 0.2, 0.12, Sim.RADIUS * 0.92)
-		_bob.add_child(eye)
+	_bob.build()
 	_shadow = MeshInstance3D.new()
 	var disc := CylinderMesh.new()
-	disc.top_radius = Sim.RADIUS
-	disc.bottom_radius = Sim.RADIUS
+	disc.top_radius = 0.6
+	disc.bottom_radius = 0.6
 	disc.height = 0.01
 	disc.radial_segments = 24
 	_shadow.mesh = disc
