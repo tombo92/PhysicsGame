@@ -10,6 +10,9 @@ extends SceneTree
 ##   empty    drain Bob's tank and hold a push on the stick (out of juice)
 ##   stick    hold a push on the stick (shows the tank ring)
 ##   stranded drain the tank and show the retry offer
+##   settings open the settings card (levels and menu)
+##   trophy   show a trophy toast with its surprise moment
+## The menu takes egg:<name> to freeze an easter egg at 0.6 of its length.
 
 func _init() -> void:
 	process_frame.connect(_go, CONNECT_ONE_SHOT)
@@ -20,7 +23,8 @@ func _go() -> void:
 	var flags := []
 	var args := []
 	for a in all:
-		(flags if a in ["brief", "empty", "stick", "stranded", "--dev"] else args).append(a)
+		(flags if a in ["brief", "empty", "stick", "stranded", "settings", "trophy", "--dev"] \
+				or a.begins_with("egg:") else args).append(a)
 	var main: Control = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -85,6 +89,23 @@ func _go() -> void:
 				await process_frame
 			screen._briefing.modulate.a = 1.0
 			screen._brief_card.scale = Vector2.ONE
+		if "trophy" in flags:
+			screen._fx.trophy("look_down")
+			screen._fx.moment("look_down")
+			screen._fx.moment("zzz")
+	for f in flags:
+		if f.begins_with("egg:"):
+			var menu = main._screen
+			menu._egg = f.substr(4)
+			menu._egg_t = 0.6 * float(load("res://scenes/easter_eggs.gd").DURATION.get(menu._egg, 2.0))
+			menu.set_process(false)
+			menu._hero.queue_redraw()
+	if "settings" in flags:
+		var panel = load("res://scenes/settings_panel.gd").open(main._screen)
+		for f in 20:
+			await process_frame
+		panel._card.modulate.a = 1.0
+		panel._card.scale = Vector2.ONE
 	for f in 30:
 		await process_frame
 	await RenderingServer.frame_post_draw

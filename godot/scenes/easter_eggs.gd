@@ -9,10 +9,17 @@ extends RefCounted
 ## and a line on Pi Day. Input always wins: a tap ends an egg at once.
 ## The web loading screen has its own (tools/web_shell.html).
 ##
-## Testing: /game/bob?egg=hat|easter|valentine|halloween|sneeze|apple|ghost|pi (web) or
+## Testing: /game/bob?egg=<name> (web, any key of LINES except the dates) or
 ## `godot --path godot -- egg=apple` forces one.
 
 const MENU_EGGS := ["sneeze", "apple", "ghost"]
+## One egg per ability (docs/design/abilities.md), in the pool once Bob
+## knows the concept that ends its section, even before the ability is
+## built: a teaser of what is coming.
+const ABILITY_EGGS := {
+	"skid": "fields", "flip": "induction", "alpha": "radiation", "hum": "interference",
+	"glow": "colour", "pebble": "glancing_collisions", "warm": "thermal_equilibrium",
+}
 const CHANCE := 0.03
 const LINES := {
 	"sneeze": "Bob sneezed. Bob moved backwards. Newton is not surprised.",
@@ -22,8 +29,16 @@ const LINES := {
 	"easter": "Bob was asked to hide eggs. Bob is a point. Nobody will ever find them.",
 	"valentine": "Bob has feelings. They are vectors. They point at you.",
 	"halloween": "Bob is a witch tonight. Gravity has been informed.",
+	"skid": "Bob tried the brake indoors. The carpet has questions.",
+	"flip": "Bob flipped his charge. He is now a different kind of positive.",
+	"alpha": "Bob spat out an alpha particle. Bob apologises. The paper does not.",
+	"hum": "Bob is humming at his own frequency. The furniture joins in.",
+	"glow": "Bob glows. Not from radiation. Probably.",
+	"pebble": "Bob threw a pebble straight up. Momentum came back for him.",
+	"warm": "Bob is warming up. Entropy sends its regards.",
 }
-const DURATION := {"sneeze": 1.6, "apple": 2.2, "ghost": 1.8, "pi": 0.0}
+const DURATION := {"sneeze": 1.6, "apple": 2.2, "ghost": 1.8, "pi": 0.0, "skid": 2.0, "flip": 1.8,
+		"alpha": 1.8, "hum": 2.2, "glow": 2.0, "pebble": 2.2, "warm": 2.4}
 ## How long an egg's line stays on the "Current form" card.
 const LINE_SECONDS := 3.5
 
@@ -95,15 +110,26 @@ static func pi_day(date: Dictionary = Time.get_date_dict_from_system()) -> bool:
 	return (int(date.month) == 3 and int(date.day) == 14) or forced() == "pi"
 
 
+## The eggs the title screen may play for a player who knows `known`.
+static func menu_pool(known := PackedStringArray()) -> Array:
+	var pool := MENU_EGGS.duplicate()
+	for egg: String in ABILITY_EGGS:
+		if known.has(str(ABILITY_EGGS[egg])):
+			pool.append(egg)
+	return pool
+
+
 ## Which egg the title screen plays now, or "". `roll` is a random 0..1,
-## `veteran` whether the player has won a level yet.
-static func pick_menu_egg(roll: float, pick: float, veteran: bool) -> String:
+## `veteran` whether the player has won a level yet, `known` what Bob knows
+## (ability eggs join the pool).
+static func pick_menu_egg(roll: float, pick: float, veteran: bool, known := PackedStringArray()) -> String:
 	var f := forced()
-	if f in MENU_EGGS:
+	if f in MENU_EGGS or ABILITY_EGGS.has(f):
 		return "" if used else f
 	if used or not veteran or roll >= CHANCE:
 		return ""
-	return MENU_EGGS[clampi(int(pick * MENU_EGGS.size()), 0, MENU_EGGS.size() - 1)]
+	var pool := menu_pool(known)
+	return pool[clampi(int(pick * pool.size()), 0, pool.size() - 1)]
 
 
 ## Draw the title screen's Bob during an egg; `k` is seconds into it.
@@ -147,6 +173,13 @@ static func draw_menu_egg(c: CanvasItem, p: Vector2, r: float, k: float, egg: St
 			var bell := sin(PI * clampf(k / DURATION.ghost, 0.0, 1.0))
 			BobForms.ghost_bob(c, p + Vector2(r * 2.0 * bell, -r * 0.2 * bell), r, 0.45 * bell)
 			look = Vector2(1, 0)
+		_:
+			if ABILITY_EGGS.has(egg):
+				var pose := AbilityEggs.draw(c, p, r, k, egg)
+				p = pose.p
+				look = pose.look
+				stretch = pose.stretch
+				mood = pose.mood
 	UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.14))
 	UiKit.draw_bob(c, p, r, look, stretch, mood, 1.2)
 

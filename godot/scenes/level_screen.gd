@@ -47,6 +47,7 @@ var _top: HBoxContainer
 var _stats: HBoxContainer
 var _restart_button: Control
 var _ability_button: IconButton
+var _fx: TrophyFx
 var _root: VBoxContainer
 var _rotate_tip: Label
 var _hint: Control
@@ -100,8 +101,12 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	session = LevelSession.new(level)
-	session.abilities = Abilities.usable(level, GameProgress.model.physics_known)
+	var replay := GameProgress.model.is_completed(level.id)
+	session.abilities = Abilities.for_play(level, GameProgress.model.physics_known, replay)
 	_build_ui()
+	_fx = TrophyFx.new(_view)
+	_fx.watcher = TrophyWatcher.new(GameProgress.model, session, replay)
+	_view.add_child(_fx)
 	_view.set_session(session)
 	_view.bonked.connect(func(strength: float):
 		Sfx.play("bonk", lerpf(1.2, 0.8, strength))
@@ -110,6 +115,7 @@ func _ready() -> void:
 		Sfx.play("whoosh", 1.3)
 		Sfx.haptic(12))
 	_view.looped.connect(func():
+		_fx.feed(_fx.watcher.looped())
 		Sfx.play("whoosh", 0.8)
 		Sfx.haptic(20))
 	_view.ticked.connect(_on_ticked)
@@ -148,6 +154,7 @@ func _process(delta: float) -> void:
 		session.advance(delta)
 		_play_running_sounds()
 		_watch_juice(delta)
+		_fx.feed(_fx.watcher.tick())
 		if session.state == LevelSession.State.WON:
 			_on_won()
 		elif session.state == LevelSession.State.LOST:
@@ -407,6 +414,7 @@ func _use_ability() -> void:
 		Sfx.play("zap" if session.active_ability() == "flip" else "clunk", 1.3)
 		Sfx.haptic(25)
 		_view.add_ring(_view.to_screen(session.bob.position), 60.0, 0.35, Palette.ACCENT)
+		_fx.feed(_fx.watcher.ability_used(session.active_ability()))
 		if _ability_button != null:
 			_ability_button.pips = session.ability_uses_left
 	else:
@@ -420,7 +428,16 @@ func _use_ability() -> void:
 			tw.tween_property(_ability_button, "position:x", x, 0.035)
 
 
+## The settings card; the level waits behind it.
+func _open_settings() -> void:
+	var was := paused
+	paused = true
+	BobInput.release_pointer()
+	SettingsPanel.open(self).closed.connect(func(): paused = was or briefing_open)
+
+
 func _restart() -> void:
+	_fx.watcher.restart()
 	session.reset()
 	if _ability_button != null:
 		_ability_button.pips = session.ability_uses_left
@@ -447,7 +464,9 @@ func _on_won() -> void:
 	Sfx.play("win")
 	Sfx.haptic(40)
 	Music.duck(1.4)
+	_fx.feed(_fx.watcher.won())
 	var result: Dictionary = GameProgress.complete(level)
+	ArcadeScore.submit(Trophies.score(GameProgress.model))
 	var body := PackedStringArray([level.line("win", "Bob made it. Bob is as surprised as you are.")])
 	if not result.new_physics.is_empty():
 		body.append("New idea: %s." % ", ".join(_pretty(result.new_physics)))
@@ -476,6 +495,7 @@ func _show_result() -> void:
 
 
 func _on_lost() -> void:
+	_fx.feed(_fx.watcher.lost())
 	_fails += 1
 	_fail_timer = FAIL_RESET_DELAY
 	BobInput.release_pointer()
@@ -620,6 +640,7 @@ func _build_ui() -> void:
 	names.add_child(_title)
 	_help_button = IconButton.make("help", func(): open_briefing(), "What was the goal?")
 	top.add_child(_help_button)
+	top.add_child(IconButton.make("gear", _open_settings, "Settings"))
 	_restart_button = IconButton.make("restart", _restart, "Restart")
 	top.add_child(_restart_button)
 

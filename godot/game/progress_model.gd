@@ -6,6 +6,10 @@ extends RefCounted
 var completed := {}  # level id -> true
 var physics_known := PackedStringArray()
 var math_known := PackedStringArray()
+## Trophies won (id -> true) and the counters some of them need
+## (Trophies.gd): hazard_losses, streak (wins in a row without a loss).
+var trophies := {}
+var stats := {}
 
 
 ## Record a win. Returns {new_physics, new_math, evolved_from, evolved_to}
@@ -36,11 +40,34 @@ func is_completed(level_id: String) -> bool:
 	return completed.has(level_id)
 
 
+func has_trophy(id: String) -> bool:
+	return trophies.has(id)
+
+
+## Records a trophy; returns false if Bob already had it.
+func award(id: String) -> bool:
+	if trophies.has(id):
+		return false
+	trophies[id] = true
+	return true
+
+
+func stat(key: String) -> int:
+	return int(stats.get(key, 0))
+
+
+func bump(key: String, by := 1) -> int:
+	stats[key] = stat(key) + by
+	return int(stats[key])
+
+
 func to_dict() -> Dictionary:
 	return {
 		"completed": completed.keys(),
 		"physics_known": Array(physics_known),
 		"math_known": Array(math_known),
+		"trophies": trophies.keys(),
+		"stats": stats,
 	}
 
 
@@ -50,4 +77,10 @@ static func from_dict(d: Dictionary) -> ProgressModel:
 		p.completed[str(id)] = true
 	p.physics_known = PackedStringArray(d.get("physics_known", []))
 	p.math_known = PackedStringArray(d.get("math_known", []))
+	for id in d.get("trophies", []):
+		p.trophies[str(id)] = true
+	var st: Variant = d.get("stats", {})
+	if typeof(st) == TYPE_DICTIONARY:
+		for k in st:
+			p.stats[str(k)] = int(st[k])
 	return p

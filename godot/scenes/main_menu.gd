@@ -82,11 +82,16 @@ func _tick_egg(delta: float) -> void:
 		return
 	_egg_rolled = true
 	var veteran := levels.any(func(l: LevelData) -> bool: return GameProgress.model.is_completed(l.id))
-	_egg = EasterEggs.pick_menu_egg(randf(), randf(), veteran)
+	_egg = EasterEggs.pick_menu_egg(randf(), randf(), veteran, GameProgress.model.physics_known)
 	if _egg != "":
 		EasterEggs.used = true
 		_egg_t = 0.0
-		_say(EasterEggs.LINES[_egg])
+		var line: String = EasterEggs.LINES[_egg]
+		if not Trophies.award(GameProgress.model, "egg").is_empty():
+			GameProgress.save_progress()
+			ArcadeScore.submit(Trophies.score(GameProgress.model))
+			line += "\nTrophy: " + str(Trophies.ALL.egg.name)
+		_say(line)
 
 
 ## An egg's line stands on the "Current form" card for a moment.
@@ -180,6 +185,7 @@ func _build_corner_buttons(parent: Control) -> void:
 	holder.add_child(bar)
 	if OS.has_feature("web") and not OS.has_feature("web_ios"):
 		bar.add_child(IconButton.make("fullscreen", _toggle_fullscreen, "Full screen"))
+	bar.add_child(IconButton.make("gear", func(): SettingsPanel.open(self), "Settings and trophies"))
 	var music := IconButton.make("music_on", _toggle_music, "Music")
 	bar.add_child(music)
 	var sound := IconButton.make("sound_on", _toggle_sound, "Sound and vibration")
