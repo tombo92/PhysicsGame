@@ -109,9 +109,10 @@ levels each, like chapters 1–4. Built in `godot/levels/osc_*` with the
 
 **Core mechanic.** Bob rides **cups**: a cup on a spring or a pendulum. One
 stick, two meanings that never mix: the sideways part of a push pumps or
-brakes the cup, and a push up (≥ 0.8) held 0.15 s hops Bob out. Both
-oscillators are linear (spring, small-angle pendulum), so the period never
-depends on the swing size and solutions replay exactly. Clocks are small
+brakes the cup, and a mostly-up push (y ≥ 0.45) held 0.15 s hops Bob out.
+The spring is linear; the pendulum is a real one (sin θ, Tom asked for loops): small
+swings keep the period, wide ones lag a little, and it can loop over the
+top. Runs are deterministic, so solutions replay exactly. Clocks are small
 pendulums that only tick; gates are walls that open once per period.
 The clock ticks low and Bob's own cup ticks high whenever they pass the
 middle, so the beat is heard, not only seen (sim-driven, 0 KB).

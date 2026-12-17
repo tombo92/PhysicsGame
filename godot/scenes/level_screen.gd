@@ -106,6 +106,9 @@ func _ready() -> void:
 	_view.hopped.connect(func():
 		Sfx.play("whoosh", 1.3)
 		Sfx.haptic(12))
+	_view.looped.connect(func():
+		Sfx.play("whoosh", 0.8)
+		Sfx.haptic(20))
 	_view.ticked.connect(_on_ticked)
 	_view.boinged.connect(func(strength: float):
 		Sfx.play("boing", lerpf(0.9, 1.15, strength))

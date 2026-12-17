@@ -67,3 +67,66 @@ func test_hazard_loses_and_reset_restores() -> void:
 	s.reset()
 	check(s.state == LevelSession.State.PLAYING, "reset resumes play")
 	near_vec(s.bob.position, level.bob_start, 1e-6, "reset puts Bob back")
+
+
+func test_free_spike_strips_face_where_bob_comes_from() -> void:
+	# Tom, level 19: the spikes next to the spring pointed away from it.
+	var want := {"mech_07": Vector2.UP, "osc_03": Vector2.LEFT, "wave_03": Vector2.DOWN}
+	for l in LevelCatalog.load_all():
+		if not want.has(l.id):
+			continue
+		var w := l.build_world()
+		for h in w.hazards:
+			if minf(h.size.x, h.size.y) <= 1.0 and w.bounds.grow(-0.01).encloses(h):
+				check(WorldView.strip_facing(h, l.bob_start) == want[l.id],
+					"%s: spikes at %s point %s" % [l.id, h, WorldView.strip_facing(h, l.bob_start)])
+
+
+## Plays a swing level like a person: pump with the swing until it is
+## `amp_deg` wide, wait until the cup moves towards +x past `rel_deg` while
+## the gate (if any) is open, then hold `hop` for the release.
+static func play_swing(level: LevelData, amp_deg: float, rel_deg: float, hop: Vector2) -> LevelSession:
+	var s := LevelSession.new(level)
+	var w := s.waves()
+	var phase := "pump"
+	for i in int(40.0 / LevelSession.DT):
+		if s.state != LevelSession.State.PLAYING:
+			break
+		var cup: Dictionary = w.cups[0]
+		var push := Vector2.ZERO
+		if w.bob_cup < 0:
+			phase = "fly"
+		match phase:
+			"pump":
+				push = Vector2(signf(cup.omega) if absf(cup.omega) > 1e-3 else 1.0, 0)
+				if w.cup_amplitude(0) >= deg_to_rad(amp_deg):
+					phase = "wait"
+			"wait":
+				var gate_ok := w.gates.is_empty() or (w.gate_open(0, s.elapsed + 0.4) and w.gate_open(0, s.elapsed + 0.9))
+				if cup.theta >= deg_to_rad(rel_deg) and cup.omega > 0.0 and gate_ok:
+					phase = "hop"
+			"hop":
+				push = hop
+		s.set_push(push)
+		s._step()
+	return s
+
+
+func test_swing_levels_are_solvable_by_feel() -> void:
+	# Tom, level 20 (osc_04): unsolvable in play. Not only the stored plan
+	# has to win: most sensible ways of playing it must, with a straight
+	# or a diagonal hop.
+	for id in ["osc_02", "osc_04"]:
+		var level: LevelData
+		for l in LevelCatalog.load_all():
+			if l.id == id:
+				level = l
+		for hop in [Vector2(0, 1), Vector2(0.7, 0.7)]:
+			var wins := 0
+			var tries := 0
+			for amp in [60.0, 70.0, 80.0]:
+				for rel in [-20.0, 0.0, 20.0, 40.0]:
+					tries += 1
+					if play_swing(level, amp, rel, hop).state == LevelSession.State.WON:
+						wins += 1
+			check(wins >= tries * 0.6, "%s, hop %s: %d of %d ways of playing win" % [id, hop, wins, tries])

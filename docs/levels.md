@@ -37,6 +37,8 @@ corner.
     "gravity": [0, -3],                  // N/kg, everywhere
     "bob": { "position": [3, 0], "velocity": [0, 0], "mass": 1 },
     "walls":       [{ "rect": [11, 0, 1, 5], "restitution": 0.3 }],
+    // A thin hazard on the world's edge points away from it; a thin one
+    // standing free points towards the side Bob starts on.
     "hazards":     [{ "rect": [10, 13, 8, 1] }],
     "force_zones": [{ "rect": [10, 0, 4, 16], "field": [0, 4.5], "label": "updraft" }],
     // Radial pull towards a point, strength / r² (N/kg), capped inside `core`.
@@ -47,9 +49,11 @@ corner.
 
     // Oscillations: needs "domain": "wave" and "modules": ["mechanics", "wave"].
     // Bob starts in cup `bob.cup` (index; bob.position should match the cup).
-    // Sideways pushes pump or brake the cup; a push up held 0.15 s hops Bob
-    // out with `launch` m/s upwards (unless "hop": false). Both kinds are
-    // linear, so the period never depends on the swing size.
+    // Sideways pushes pump or brake the cup; a push that is mostly up
+    // (y >= 0.45, a diagonal counts) held 0.15 s hops Bob out with `launch`
+    // m/s upwards (unless "hop": false). The spring is linear; the pendulum
+    // is a real one (sin theta): small swings keep the period, wide ones lag
+    // a little, and pumped hard it loops over the top with Bob holding on.
     "cups": [
       { "type": "spring", "anchor": [10, 3], "base": [1, 3], "axis": [1, 0],
         "amplitude": 4.5, "period": 4, "phase": -90, "launch": 8, "damping": 0 },

@@ -108,6 +108,10 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
             page.mouse.click(*STICK_ANCHOR)   # next beat
             time.sleep(1.5)
     page.screenshot(path=str(shots / f"{target}_2start.png"))
+    # Every level opens with its briefing card; only "Let's go" (or Enter)
+    # closes it. Without this the plan below is played into the card.
+    page.keyboard.press("Enter")
+    time.sleep(0.8)
 
     shot, t0 = 0, time.monotonic()
     ax, ay = STICK_ANCHOR

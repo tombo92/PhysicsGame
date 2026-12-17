@@ -20,3 +20,6 @@ xvfb-run godot --path godot --resolution 1600x520 -s tools/costume_sheet.gd -- z
 xvfb-run godot --path godot --resolution 844x390 -s tools/screenshot.gd -- menu 0 menu.png egg=hat
 ```
 Judge both the close-up and the 11 px column; a costume that only works big is not done.
+
+## Loading screen
+The web page's loading screen (`godot/tools/web_shell.html`) shows Bob before the engine exists, so it has the costumes as SVG, generated from `costumes.gd` by `tools/costume_svg.gd`. After changing a costume run `godot --headless --path godot -s tools/costume_svg_write.gd`; `tests/test_web_shell.gd` fails until you do.

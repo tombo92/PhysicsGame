@@ -25,6 +25,8 @@ signal boinged(strength: float)
 
 ## Bob hopped out of a cup.
 signal hopped
+## A pendulum cup went right over the top.
+signal looped
 ## A clock pendulum (clock = true) or Bob's own cup passed the middle.
 signal ticked(clock: bool)
 
@@ -80,6 +82,7 @@ var _juice_toast := 0.0
 var _last_release := 0
 var _last_clock := 0
 var _last_cup := 0
+var _last_loop := 0
 var _clock_flash := 0.0
 var _cup_flash := 0.0
 # Ponds: per pond, an image refreshed every frame from precomputed distances.
@@ -138,6 +141,7 @@ func clear_trail() -> void:
 			_last_release = wave.release_serial
 			_last_clock = wave.clock_serial
 			_last_cup = wave.cup_serial
+			_last_loop = wave.loop_serial
 
 
 # ── Effects the level screen triggers ──────────────────────────────────
@@ -259,6 +263,12 @@ func _track_bob(delta: float) -> void:
 		_last_clock = wave.clock_serial
 		_clock_flash = 1.0
 		ticked.emit(true)
+	if wave != null and wave.loop_serial != _last_loop:
+		_last_loop = wave.loop_serial
+		_cup_flash = 1.0
+		var lp := to_screen(bob.position)
+		_rings.append({"p": lp, "r": 70.0, "t": 0.0, "life": 0.5, "color": Palette.BOB_GLOW})
+		looped.emit()
 	if wave != null and wave.cup_serial != _last_cup:
 		_last_cup = wave.cup_serial
 		if riding:
@@ -516,13 +526,20 @@ func _draw_hazard(r: Rect2, bounds: Rect2) -> void:
 				# Skip sides glued to the world's edge.
 				if _side_on_edge(r, d, bounds, eps):
 					dirs.erase(d)
-		elif r.size.x >= r.size.y:
-			dirs = [Vector2.UP]
 		else:
-			dirs = [Vector2.RIGHT]
+			dirs = [strip_facing(r, session.level.bob_start)]
 	var depth := minf(minf(sr.size.x, sr.size.y) * (1.0 if thin else 0.3), 0.8 * _scale)
 	for d in dirs:
 		_spike_row(sr, d, depth)
+
+
+## Which way the teeth of a free-standing thin strip point (screen
+## directions): towards the side Bob starts on, which is where he comes
+## from. A flat strip points up or down, a standing one left or right.
+static func strip_facing(r: Rect2, bob_start: Vector2) -> Vector2:
+	if r.size.x >= r.size.y:
+		return Vector2.DOWN if bob_start.y < r.get_center().y else Vector2.UP
+	return Vector2.LEFT if bob_start.x < r.get_center().x else Vector2.RIGHT
 
 
 ## True when side `d` of `r` lies on the world's edge (no spikes there).

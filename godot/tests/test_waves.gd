@@ -37,13 +37,58 @@ func test_spring_period_matches_and_ignores_amplitude() -> void:
 		near(_period(LevelSession.new(l)), 2.5, 0.02, "spring period at amplitude %s" % amp)
 
 
-func test_pendulum_period_ignores_swing_size() -> void:
+func test_pendulum_period_ignores_small_swings_only() -> void:
 	var periods := []
-	for ang in [5.0, 50.0]:
+	for ang in [5.0, 20.0, 90.0]:
 		var l := _level({"type": "pendulum", "pivot": [20, 14], "length": 4, "angle": ang})
 		periods.append(_period(LevelSession.new(l)))
 	near(periods[0], TAU * sqrt(4.0 / 6.0), 0.02, "small swing: 2 pi sqrt(L/g)")
-	near(periods[1], periods[0], 0.01, "a wide swing takes as long as a small one")
+	near(periods[1], periods[0], periods[0] * 0.01, "a 20 degree swing takes as long as a 5 degree one")
+	# A real pendulum, not the small-angle one: 90 degrees takes 18 % longer
+	# (complete elliptic integral, 2K(sin 45°)/pi = 1.180).
+	near(periods[2] / periods[0], 1.180, 0.01, "a wild swing lags")
+
+
+func test_pendulum_keeps_its_energy() -> void:
+	var l := _level({"type": "pendulum", "pivot": [20, 14], "length": 4, "angle": 120})
+	var s := LevelSession.new(l)
+	var w := s.waves()
+	var before := w.cup_amplitude(0)
+	for i in int(30.0 / LevelSession.DT):
+		s._step()
+	near(rad_to_deg(w.cup_amplitude(0)), rad_to_deg(before), 0.5, "no energy gained or lost in 30 s")
+
+
+func test_pendulum_can_loop_the_loop() -> void:
+	# Tom: a full swing over the top must be physically possible.
+	var l := _level({"type": "pendulum", "pivot": [20, 10], "length": 4})
+	var s := LevelSession.new(l)
+	var w := s.waves()
+	var t := 0.0
+	while w.loop_serial == 0 and t < 30.0:
+		# Push the way the cup is going (above the pivot that is the other
+		# way round from omega's sign).
+		var vx: float = w.cups[0].vel.x
+		s.set_push(Vector2(signf(vx) if absf(vx) > 1e-3 else 1.0, 0))
+		s._step()
+		t += LevelSession.DT
+	check(w.loop_serial > 0, "pumping in time takes the cup over the top (%.1f s)" % t)
+	check(w.bob_cup == 0, "Bob holds on over the top")
+	near_vec(s.bob.position, w.cups[0].pos, 1e-6, "and he loops with it")
+	check(absf(w.cups[0].theta) <= PI, "the angle stays wrapped")
+
+
+func test_hop_works_from_a_diagonal_push() -> void:
+	# Tom, level 20: holding right and then up (keys, or a drag that started
+	# sideways) never let Bob go.
+	var cup := {"type": "pendulum", "pivot": [20, 14], "length": 4, "angle": 20, "launch": 2}
+	for push in [[0.707, 0.707], [0.86, 0.51], [-0.707, 0.707]]:
+		var s := LevelSession.new(_level(cup))
+		s.run_solution([{"push": push, "duration": 0.2}], 0.0)
+		check(s.waves().bob_cup == -1, "push %s lets go" % [push])
+	var s := LevelSession.new(_level(cup))
+	s.run_solution([{"push": [1, 0.3], "duration": 2.0}, {"push": [-1, -0.3], "duration": 2.0}], 0.0)
+	check(s.waves().bob_cup == 0, "a sloppy sideways pump does not")
 
 
 func test_bob_rides_and_only_hops_on_an_up_push() -> void:
