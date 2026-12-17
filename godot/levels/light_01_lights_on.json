@@ -4,9 +4,9 @@
   "title": "Lights On",
   "dimensions": 2,
   "objectives": [
-    "sit in the lamp",
-    "aim the light at the sleeping lamp",
-    "cross the light bridge to the flag"
+    "aim at the sleeping lamp",
+    "pull back to hop out",
+    "cross to the flag"
   ],
   "concepts": [
     "light",

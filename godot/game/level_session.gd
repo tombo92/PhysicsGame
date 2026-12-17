@@ -72,6 +72,9 @@ func set_push(v: Vector2) -> void:
 
 
 func current_push() -> Vector2:
+	var light := optics()
+	if light != null and light.mute_left > 0.0:
+		return Vector2.ZERO
 	return _push if fuel_left > 0.0 or in_lamp() else Vector2.ZERO
 
 

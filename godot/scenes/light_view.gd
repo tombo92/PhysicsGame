@@ -13,7 +13,7 @@ const BEAM := {
 	"amber": Color("ffcf7a"),
 	"white": Color("fff9ee"),
 	"red": Color("ff7a3a"),
-	"green": Color("b8f23e"),
+	"green": Color("d4ef3a"),
 	"blue": Color("5a8cff"),
 }
 const GLASS := Color("9fd6ff")
@@ -68,11 +68,20 @@ static func draw_exit_hint(v: WorldView, ci: CanvasItem, light: OpticsModule, t:
 	var back := Vector2(-s.facing.x, s.facing.y)  # screen y is down
 	var r := maxf(18.0, 1.1 * v.px_per_m())
 	var k := light.exit_progress
-	var a := 0.35 + 0.15 * sin(t * 3.0) + 0.5 * k
-	var from := p + back * (r + 6.0)
-	UiKit.draw_arrow(ci, from, from + back * (14.0 + 6.0 * k), Color(Palette.TEXT, a), 3.0)
+	# Once the door or bridge is there, the way out pulses: that is the next step.
+	var done := light.job_done()
+	var pulse := 0.5 + 0.5 * sin(t * (7.0 if done else 3.0))
+	var a := (0.65 + 0.35 * pulse) if done else (0.55 + 0.25 * pulse)
+	var from := p + back * (r + 4.0)
+	var length := 24.0 + (8.0 * pulse if done else 0.0) + 6.0 * k
+	UiKit.draw_arrow(ci, from, from + back * length, Color(Palette.TEXT, maxf(a, 0.8 * float(done)) + 0.2 * k), 4.0)
 	if k > 0.0:
 		ci.draw_arc(p, r + 3.0, -PI * 0.5, -PI * 0.5 + TAU * k, 32, Color(Palette.BOB_GLOW, 0.9), 3.0, true)
+		# The same fill on the stick, where the thumb (and the eye) is.
+		if BobInput.pointer_active:
+			var anchor := BobInput.pointer_anchor - v.global_position
+			var rad := BobInput.stick_radius()
+			ci.draw_arc(anchor, rad + 6.0, -PI * 0.5, -PI * 0.5 + TAU * k, 48, Color(Palette.BOB_GLOW, 0.9), 5.0, true)
 
 
 static func _draw_glass(v: WorldView, g: Dictionary) -> void:

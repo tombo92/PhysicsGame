@@ -36,6 +36,13 @@ const AIM_SNAP := PI / 12.0  # 15 degrees
 const AIM_DEADZONE := 0.35
 ## A push this far against the lamp's facing (cosine) counts as "pull back".
 const EXIT_PUSH := 0.6
+## Only pushes at least this far along the facing (cosine) aim; between
+## this and "pull back" the stick does nothing, so a sloppy exit drag
+## cannot flip the beam on the way out.
+const AIM_MIN := 0.1
+## After hopping out the stick is ignored this long: the thumb is usually
+## still pulling back and would push Bob into the floor (and burn juice).
+const HOP_MUTE := 0.25
 const EXIT_HOLD := 0.3
 const CAPTURE_RADIUS := 0.6
 ## After hopping out, a lamp only takes Bob back once he was this far away.
@@ -68,6 +75,8 @@ var lit_serial := 0
 var last_lit := -1
 ## 0..1 while Bob pulls back to leave a lamp.
 var exit_progress := 0.0
+## Seconds left in which the session ignores the stick (see HOP_MUTE).
+var mute_left := 0.0
 
 var _push_force := 4.0
 var _hold := 0.0
@@ -159,6 +168,17 @@ func is_holding_bob() -> bool:
 	return bob_socket >= 0
 
 
+## Whatever the light was for (a door or bridge) is done: time to hop out.
+func job_done() -> bool:
+	for d in doors:
+		if d.open:
+			return true
+	for b in bridges:
+		if b.solid:
+			return true
+	return false
+
+
 func mirror_angle(i: int) -> float:
 	var m: Dictionary = mirrors[i]
 	return float(m.base) - float(m.step) * float(posmod(int(m.k), int(m.steps)))
@@ -185,6 +205,7 @@ func accumulate_forces(_kernel: SimKernel, _dt: float) -> void:
 func resolve_constraints(kernel: SimKernel, dt: float) -> void:
 	var bob := kernel.find_particle("bob")
 	var push := bob.thrust / _push_force if _push_force > 0.0 else Vector2.ZERO
+	mute_left = maxf(0.0, mute_left - dt)
 	if bob_socket >= 0:
 		_steer(bob, push, dt)
 	else:
@@ -216,7 +237,10 @@ func _steer(bob: Particle, push: Vector2, dt: float) -> void:
 			_cooldown = bob_socket
 			bob_socket = -1
 			_hold = 0.0
+			mute_left = HOP_MUTE
 			release_serial += 1
+	elif push.normalized().dot(s.facing) < AIM_MIN:
+		_hold = 0.0
 	else:
 		_hold = 0.0
 		var aim := _clamp_aim(push.angle(), s.facing)

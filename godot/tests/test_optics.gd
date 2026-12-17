@@ -95,13 +95,13 @@ func test_lamp_seats_bob_aims_in_steps_and_costs_no_juice() -> void:
 	near(s.fuel_left, fuel, 1e-6, "aiming is free")
 	near_vec(s.bob.position, light.sockets[0].pos, 1e-6, "Bob stays seated while aiming")
 	s.run_solution([{"push": [-1, -0.2], "duration": 0.5}], 0.0)
-	near(rad_to_deg(light.sockets[0].aim), 180.0, 1e-3, "aim never points into the floor")
+	near(rad_to_deg(light.sockets[0].aim), 45.0, 1e-3, "a drag just below the horizon keeps the aim")
 	check(light.bob_socket == 0, "a sideways-down drag is not 'pull back'")
 	s.run_solution([{"push": [0, -1], "duration": 0.2}], 0.0)
 	check(light.bob_socket == 0, "a short pull does not hop out")
 	s.run_solution([{"push": [0, -1], "duration": 0.15}], 0.0)
 	check(light.bob_socket == -1, "0.3 s pulling back hops out")
-	near(rad_to_deg(light.sockets[0].aim), 180.0, 1e-3, "the beam stays where it was aimed")
+	near(rad_to_deg(light.sockets[0].aim), 45.0, 1e-3, "the beam stays where it was aimed")
 	s.run_solution([{"push": [0, 0], "duration": 1.0}], 0.0)
 	check(light.bob_socket == -1, "landing back on the lamp does not seat him again")
 
@@ -165,3 +165,27 @@ func test_light_is_cheap_to_trace() -> void:
 		for k in range(-6, 7):
 			var light := _shine(s, 90.0 + 15.0 * k)
 			check(light.beams.size() < OpticsModule.MAX_SEGMENTS, "%s: %d segments" % [l.id, light.beams.size()])
+
+
+func test_sitting_down_alone_never_solves_a_light_level() -> void:
+	# The player must aim: the lamp's starting direction must not wake anything.
+	for l in LevelCatalog.load_all():
+		if l.domain != "optics":
+			continue
+		var s := LevelSession.new(l)
+		var light := s.optics()
+		light.sockets[0].lit = true
+		light._update_light()
+		for r in light.receivers:
+			check(not r.lit, "%s: the lamp's start aim already wakes a receiver" % l.id)
+
+
+func test_hop_out_mutes_the_stick_briefly() -> void:
+	var s := _session({"bob": {"position": [4, 1.15], "socket": 0}}, {"push_force": 2.5, "fuel": 2.0})
+	var fuel := s.fuel_left
+	s.run_solution([{"push": [0, -1], "duration": 0.5}], 0.0)
+	check(s.optics().bob_socket == -1, "hopped out")
+	near(s.fuel_left, fuel, 0.05, "the still-held pull burns (almost) no juice")
+	var s2 := _session({"bob": {"position": [4, 1.15], "socket": 0}})
+	s2.run_solution([{"push": [cos(deg_to_rad(-30.0)), sin(deg_to_rad(-30.0))], "duration": 0.5}], 0.0)
+	near(rad_to_deg(s2.optics().sockets[0].aim), 90.0, 1e-3, "a drag below the horizon does not aim")

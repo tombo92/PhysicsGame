@@ -104,7 +104,7 @@
           ]
         ],
         "n": 1.5,
-        "dispersion": 0.12,
+        "dispersion": 0.17,
         "label": "prism"
       }
     ],
@@ -112,9 +112,9 @@
       {
         "position": [
           19.0,
-          8.15
+          8.78
         ],
-        "radius": 0.55,
+        "radius": 0.8,
         "colour": "red",
         "glyph": "triangle"
       },
@@ -123,16 +123,16 @@
           19.0,
           6.72
         ],
-        "radius": 0.55,
+        "radius": 0.8,
         "colour": "green",
         "glyph": "square"
       },
       {
         "position": [
           19.0,
-          5.28
+          4.65
         ],
-        "radius": 0.55,
+        "radius": 0.8,
         "colour": "blue",
         "glyph": "circle"
       }
