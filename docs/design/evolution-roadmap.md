@@ -284,6 +284,9 @@ spins. Angular momentum: tuck in to spin faster.
 
 ### Chapter 11 — "Another Direction" (3D) → Deep Bob — needs `?engine=3d`
 
+> Superseded in detail by [`3d-entry.md`](3d-entry.md) (2026-12-17): position,
+> one-stick camera control, 4 levels and the build steps.
+
 **Core mechanic.** Same push, a third axis. Short, orbit-heavy chapter that
 reuses ch4 ideas in 3D (inclined orbits, a well you can pass *over*).
 
