@@ -1,6 +1,7 @@
 extends SceneTree
 # Contact sheet of the 3D spike's Bob in four poses (stand, walk, hop, walk away):
-#   xvfb-run godot --path godot --resolution 1400x520 --fixed-fps 60 -s tools/bob3d_sheet.gd -- out.png
+#   xvfb-run godot --path godot --resolution 1400x520 --fixed-fps 60 -s tools/bob3d_sheet.gd -- out.png [zoom]
+# A second argument takes a close-up of the body and its joints.
 # Needs the 3D engine classes, so it runs in the editor binary only.
 var frame := 0
 var bobs: Array = []
@@ -22,8 +23,9 @@ func _initialize() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 30
 	root.add_child(cam)
-	cam.position = Vector3(5.0, 2.4, 10.5)
-	cam.look_at(Vector3(5.0, 0.9, 0))
+	var zoom := OS.get_cmdline_user_args().size() > 1
+	cam.position = Vector3(5.0, 1.3, 5.2) if zoom else Vector3(5.0, 2.4, 10.5)
+	cam.look_at(Vector3(5.0, 0.45, 0) if zoom else Vector3(5.0, 0.9, 0))
 	for i in 4:
 		var b = script.new()
 		root.add_child(b)

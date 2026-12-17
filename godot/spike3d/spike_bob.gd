@@ -13,6 +13,16 @@ extends Node3D
 const HEAD_R := 0.85
 const HEAD_Y := 1.5
 const TORSO_Y := 0.5
+const TORSO_RADII := Vector3(0.22, 0.25, 0.19)
+## Joints sit just inside the torso's skin, so a limb's rounded end is hidden in
+## the body and nothing floats or shows a gap, whatever the pose.
+const SHOULDER := Vector3(0.15, 0.64, 0.0)
+const HIP := Vector3(0.1, 0.32, 0.0)
+const ARM_R := 0.065
+const ARM_LEN := 0.34   # capsule: joint to fingertip
+const LEG_R := 0.075
+const LEG_LEN := 0.3    # capsule: joint to sole
+const ARM_OUT := 0.3    # arms hang a little away from the body (radians)
 ## Radians per unit walked: short legs take quick steps.
 const STRIDE := 4.6
 const SWING_MAX := 0.95
@@ -35,20 +45,21 @@ func build() -> void:
 	skin.emission = Palette.BOB_GLOW
 	skin.emission_energy_multiplier = 0.3
 	var limb := _mat(Palette.BOB.lerp(Palette.BOB_GLOW, 0.15).darkened(0.1))
-	_torso = _blob(Vector3(0, TORSO_Y, 0), Vector3(0.22, 0.25, 0.19), skin)
+	_torso = _blob(Vector3(0, TORSO_Y, 0), TORSO_RADII, skin)
 	_head = Node3D.new()
 	_head.position = Vector3(0, HEAD_Y, 0)
 	add_child(_head)
 	_blob(Vector3.ZERO, Vector3(HEAD_R, HEAD_R * 0.94, HEAD_R * 0.96), skin, _head)
 	_build_face(_head)
-	# Legs and arms hang from pivots, so rotating a pivot swings the limb.
+	# Legs and arms hang from pivots at the joints, so rotating a pivot swings
+	# the limb around its joint and it stays attached in every pose.
 	for side in [-1.0, 1.0]:
-		var leg := _pivot(Vector3(side * 0.11, 0.3, 0))
-		_blob(Vector3(0, -0.11, 0), Vector3(0.08, 0.14, 0.08), limb, leg)
-		_blob(Vector3(0, -0.24, 0.05), Vector3(0.12, 0.055, 0.17), limb, leg)  # foot
+		var leg := _pivot(Vector3(side * HIP.x, HIP.y, HIP.z))
+		_capsule(Vector3(0, -LEG_LEN * 0.5 + LEG_R, 0), LEG_R, LEG_LEN, limb, leg)
+		_blob(Vector3(0, -LEG_LEN + 0.035, 0.05), Vector3(0.115, 0.055, 0.16), limb, leg)  # foot, soles on the floor
 		_limbs["leg%d" % int(side)] = leg
-		var arm := _pivot(Vector3(side * 0.25, 0.66, 0))
-		_blob(Vector3(0, -0.13, 0), Vector3(0.07, 0.16, 0.07), limb, arm)
+		var arm := _pivot(Vector3(side * SHOULDER.x, SHOULDER.y, SHOULDER.z))
+		_capsule(Vector3(0, -ARM_LEN * 0.5 + ARM_R, 0), ARM_R, ARM_LEN, limb, arm)
 		_limbs["arm%d" % int(side)] = arm
 
 
@@ -87,8 +98,8 @@ func pose(delta: float, walked: float, speed: float, facing: Vector2, air: bool,
 	else:
 		_swing(_limbs["leg-1"], sin(phase) * amp)
 		_swing(_limbs["leg1"], -sin(phase) * amp)
-		_arm("arm-1", -sin(phase) * amp * 0.9, -0.1)
-		_arm("arm1", sin(phase) * amp * 0.9, 0.1)
+		_arm("arm-1", -sin(phase) * amp * 0.9, -ARM_OUT)
+		_arm("arm1", sin(phase) * amp * 0.9, ARM_OUT)
 	# He bobs: up twice per stride. The heavy head follows a beat later, tilts
 	# with the steps, leans into the walk and squashes on landing.
 	var bounce := absf(sin(phase)) * 0.06 * run
@@ -117,11 +128,31 @@ func _arm(key: String, swing: float, out: float) -> void:
 	_limbs[key].rotation = Vector3(swing, 0.0, out)
 
 
+## The pivot a limb hangs from ("arm-1", "arm1", "leg-1", "leg1").
+func limb_pivot(key: String) -> Node3D:
+	return _limbs[key]
+
+
 func _pivot(at: Vector3) -> Node3D:
 	var n := Node3D.new()
 	n.position = at
 	add_child(n)
 	return n
+
+
+## A limb: a capsule, so both ends are round. `length` is the whole length.
+func _capsule(at: Vector3, radius: float, length: float, material: Material, parent: Node) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = radius
+	capsule.height = length
+	capsule.radial_segments = 12
+	capsule.rings = 4
+	mi.mesh = capsule
+	mi.position = at
+	mi.material_override = material
+	parent.add_child(mi)
+	return mi
 
 
 func _blob(at: Vector3, radii: Vector3, material: Material, parent: Node = null) -> MeshInstance3D:
