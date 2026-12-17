@@ -321,9 +321,16 @@ level format and validator; `dimensions` already exists. Nothing else
 before the 3D kernel exists.
 
 **Open points for Tom:**
-1. Does the corkscrew (a charge flying in a B field) mean Bob curls into a
-   ball in that level (point mode in 3D), or should the charge be a
-   separate object Bob walks to and rides?
-2. Does walking cost juice at all? Proposal: no, only air pushes do.
-3. Which existing levels, if any, may switch to body mode retroactively
-   (as optional remixes at tier 2)?
+1. ~~Corkscrew: ball or separate charge?~~ **Decided by Tom (2026-12-17):
+   Bob curls into a ball** (point mode in 3D, with juice as today). The
+   level's `rules.mode` says so; the player never switches. The intro beat
+   and the curled-up look (the 2D disc Bob with a 3D shading) are still to
+   be designed.
+2. ~~Does walking cost juice?~~ **Decided by Tom (2026-12-17): no.**
+   Walking in 3D is free. Only air pushes cost juice, as today.
+3. ~~Retroactive body mode for old levels?~~ **Decided by Tom
+   (2026-12-17):** old 2D levels may later get remix variants that let Bob
+   use his body. The originals stay in point mode (`rules.mode` "point",
+   unchanged). A remix is a separate level entry that points at the original
+   layout, so progress, trophies and solvability tests of the original are
+   untouched. Which levels get a remix, and when, is still open.
