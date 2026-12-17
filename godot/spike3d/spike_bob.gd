@@ -11,8 +11,8 @@ extends Node3D
 ## face stays visible while he walks sideways.
 
 const HEAD_R := 0.85
-const HEAD_Y := 1.55
-const TORSO_Y := 0.62
+const HEAD_Y := 1.5
+const TORSO_Y := 0.5
 ## Radians per unit walked: short legs take quick steps.
 const STRIDE := 4.6
 const SWING_MAX := 0.95
@@ -35,7 +35,7 @@ func build() -> void:
 	skin.emission = Palette.BOB_GLOW
 	skin.emission_energy_multiplier = 0.3
 	var limb := _mat(Palette.BOB.lerp(Palette.BOB_GLOW, 0.15).darkened(0.1))
-	_torso = _blob(Vector3(0, TORSO_Y, 0), Vector3(0.3, 0.34, 0.26), skin)
+	_torso = _blob(Vector3(0, TORSO_Y, 0), Vector3(0.22, 0.25, 0.19), skin)
 	_head = Node3D.new()
 	_head.position = Vector3(0, HEAD_Y, 0)
 	add_child(_head)
@@ -43,12 +43,12 @@ func build() -> void:
 	_build_face(_head)
 	# Legs and arms hang from pivots, so rotating a pivot swings the limb.
 	for side in [-1.0, 1.0]:
-		var leg := _pivot(Vector3(side * 0.15, 0.36, 0))
-		_blob(Vector3(0, -0.14, 0), Vector3(0.1, 0.17, 0.1), limb, leg)
-		_blob(Vector3(0, -0.29, 0.06), Vector3(0.14, 0.065, 0.2), limb, leg)  # foot
+		var leg := _pivot(Vector3(side * 0.11, 0.3, 0))
+		_blob(Vector3(0, -0.11, 0), Vector3(0.08, 0.14, 0.08), limb, leg)
+		_blob(Vector3(0, -0.24, 0.05), Vector3(0.12, 0.055, 0.17), limb, leg)  # foot
 		_limbs["leg%d" % int(side)] = leg
-		var arm := _pivot(Vector3(side * 0.33, 0.8, 0))
-		_blob(Vector3(0, -0.17, 0), Vector3(0.085, 0.2, 0.085), limb, arm)
+		var arm := _pivot(Vector3(side * 0.25, 0.66, 0))
+		_blob(Vector3(0, -0.13, 0), Vector3(0.07, 0.16, 0.07), limb, arm)
 		_limbs["arm%d" % int(side)] = arm
 
 
