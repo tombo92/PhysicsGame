@@ -8,6 +8,9 @@ signal level_chosen(index: int)
 signal intro_chosen(chapter: Dictionary)
 
 var levels: Array[LevelData] = []
+## Levels from this index on are "coming soon": shown, but locked for
+## everyone. -1 means all levels are playable.
+var playable := -1
 var chapters: ChapterCatalog
 
 var _wide := false
@@ -33,6 +36,8 @@ var _egg_rolled := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if playable < 0 or playable > levels.size():
+		playable = levels.size()
 	add_child(Backdrop.new())
 	if chapters == null:
 		chapters = ChapterCatalog.load_default()
@@ -308,7 +313,11 @@ func _chapter_block(col: VBoxContainer, ch: Dictionary, idx: Array[int]) -> void
 	head.add_child(names)
 	names.add_child(UiKit.label(str(ch.get("kicker", "")).to_upper(), UiKit.SIZE_SMALL - 2, Palette.ACCENT, 600))
 	names.add_child(UiKit.label(str(ch.get("title", "")), UiKit.SIZE_TITLE - 4, Palette.TEXT, 700))
-	if ch.has("intro"):
+	if idx[0] >= playable:
+		var soon := UiKit.label("COMING SOON", UiKit.SIZE_SMALL - 2, Palette.ACCENT, 600)
+		soon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(soon)
+	elif ch.has("intro"):
 		var unlocked := _is_unlocked(idx[0])
 		var story := UiKit.button("Story", func(): intro_chosen.emit(ch))
 		story.theme_type_variation = "TextLink"
@@ -327,9 +336,12 @@ func _chapter_block(col: VBoxContainer, ch: Dictionary, idx: Array[int]) -> void
 		card.level = levels[i]
 		card.number = i + 1
 		card.done = GameProgress.model.is_completed(levels[i].id)
+		card.soon = i >= playable
+		card.done = card.done and not card.soon
 		card.disabled = not _is_unlocked(i)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.tooltip_text = "" if not card.disabled else "Finish the level before to unlock this one."
+		card.tooltip_text = "" if not card.disabled else (
+			"Coming soon: Bob is still building this one." if card.soon else "Finish the level before to unlock this one.")
 		card.pressed.connect(func(): level_chosen.emit(i))
 		grid.add_child(UiKit.juice(card))
 
@@ -362,12 +374,14 @@ func _build_footer(col: VBoxContainer) -> void:
 
 
 func _is_unlocked(i: int) -> bool:
+	if i >= playable:
+		return false
 	return i == 0 or GameProgress.model.is_completed(levels[i].id) or GameProgress.model.is_completed(levels[i - 1].id)
 
 
 ## The level the big Play button starts: the first unlocked, unfinished one.
 func _next_level() -> int:
-	for i in levels.size():
+	for i in playable:
 		if _is_unlocked(i) and not GameProgress.model.is_completed(levels[i].id):
 			return i
 	return 0

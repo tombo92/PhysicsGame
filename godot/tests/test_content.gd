@@ -274,3 +274,14 @@ static func _number(v: Variant) -> bool:
 
 static func _strings(v: Variant) -> bool:
 	return v is Array and (v as Array).all(func(s: Variant) -> bool: return s is String)
+
+
+func test_coming_soon_names_a_level_in_the_index() -> void:
+	var first: String = str(LevelCatalog._index().get("coming_soon_from", ""))
+	if first == "":
+		return
+	var levels := LevelCatalog.load_all()
+	var n := LevelCatalog.playable_before(levels, first)
+	check(n > 0 and n < levels.size(), "coming_soon_from '%s' is a level after the first" % first)
+	check(LevelCatalog.playable_count(levels, true) == levels.size(), "dev mode opens every level")
+	check(LevelCatalog.playable_before(levels, "") == levels.size(), "no key opens every level")

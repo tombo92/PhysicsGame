@@ -6,6 +6,8 @@ extends Button
 var level: LevelData
 var number := 1
 var done := false
+## Not playable yet for anyone (MainMenu.playable): locked, labeled "coming soon".
+var soon := false
 
 
 func _ready() -> void:
@@ -61,7 +63,8 @@ func _draw() -> void:
 	while title.length() > 4 and tf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > avail:
 		title = title.substr(0, title.length() - 2).strip_edges() + "…"
 	draw_string(tf, Vector2(x, h * 0.5 - 2), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
-	var sub := "%dD · %s" % [level.dimensions, "done" if done else ("locked" if disabled else "ready")]
+	var state := "done" if done else ("coming soon" if soon else ("locked" if disabled else "ready"))
+	var sub := "%dD · %s" % [level.dimensions, state]
 	draw_string(UiKit.font(500), Vector2(x, h * 0.5 + 22), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SIZE_SMALL - 1,
 		Palette.TEXT_DIM if not disabled else Palette.TEXT_FAINT)
 	# State icon on the right.

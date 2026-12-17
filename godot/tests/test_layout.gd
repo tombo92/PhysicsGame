@@ -47,6 +47,7 @@ func test_check_finds_a_control_that_pokes_out() -> void:
 
 
 func _check_levels(main: Control, label: String) -> void:
+	main.playable = main.levels.size()  # also the "coming soon" levels (dev view)
 	for i in main.levels.size():
 		main.play(i, false)
 		await tree.process_frame
