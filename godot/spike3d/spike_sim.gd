@@ -159,3 +159,14 @@ func _collide_box(box: AABB) -> void:
 		vel.x = v2.x
 		vel.z = v2.y
 		just_bumped = maxf(just_bumped, -vn)
+
+
+## Where a following camera looks along x: Bob's x, held inside the world
+## so a window `span` units wide never shows beyond its walls. A world no
+## wider than the window is simply centred.
+static func follow_focus_x(bob_x: float, span: float) -> float:
+	var lo := WORLD.position.x + span * 0.5
+	var hi := WORLD.end.x - span * 0.5
+	if lo >= hi:
+		return WORLD.get_center().x
+	return clampf(bob_x, lo, hi)

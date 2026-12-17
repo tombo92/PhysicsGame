@@ -25,12 +25,18 @@ const BUMP_HINT_EVERY := 3.0
 const FLOOR_WALL_HEIGHT := 1.2
 const WIN_CARD_DELAY := 0.3
 const FOV := 30.0
+## Portrait phones: the whole world would make Bob ~22 px tall (< the 24 px
+## floor). There the camera shows a window this many units wide and follows
+## Bob along x instead; landscape keeps the whole world in view.
+const FOLLOW_SPAN := 11.0
+const FOLLOW_RATE := 6.0
 ## Camera directions (from the scene's middle towards the camera).
 const FRONT_DIR := Vector3(0, 0.21, 1)  # ~12° above the floor
 const FLOOR_DIR := Vector3(0, 1, 0.4)  # ~22° from straight down
 
 var sim := Sim.new()
 var camera: Camera3D
+var _focus_x := 0.0
 var hud: Control
 var hint_left := 0.0
 ## Seconds since the win (the HUD shows the card after WIN_CARD_DELAY), or -1.
@@ -94,6 +100,7 @@ func _process(delta: float) -> void:
 		camera.global_transform = _swing_from.interpolate_with(_target_transform(sim.view), t)
 	else:
 		_step_sim(delta)
+		_follow(delta)
 	hint_left = maxf(0.0, hint_left - delta)
 	_hint_cooldown = maxf(0.0, _hint_cooldown - delta)
 	if won_for >= 0.0:
@@ -137,6 +144,7 @@ func _step_sim(delta: float) -> void:
 
 
 func _start_swing(stick: Vector2) -> void:
+	_focus_x = _wanted_focus()
 	var held := stick.length() > BobInput.DEADZONE
 	# Keep x (and z) of the held push, never y: the floor view cannot lift Bob.
 	var world := Sim.map_push(stick, Sim.View.FRONT) * Vector3(1, 0, 1)
@@ -183,18 +191,43 @@ func _fit_camera() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var portrait := size.y > size.x
 	camera.keep_aspect = Camera3D.KEEP_WIDTH if portrait else Camera3D.KEEP_HEIGHT
+	_focus_x = _wanted_focus()
 	if _swing_left <= 0.0:
 		camera.global_transform = _target_transform(sim.view)
+
+
+func is_following() -> bool:
+	var size := get_viewport().get_visible_rect().size
+	return size.y > size.x and Sim.WORLD.size.x > FOLLOW_SPAN
+
+
+func _wanted_focus() -> float:
+	return Sim.follow_focus_x(sim.pos.x, FOLLOW_SPAN) if is_following() else Sim.WORLD.get_center().x
+
+
+func _follow(delta: float) -> void:
+	if not is_following():
+		return
+	_focus_x = lerpf(_focus_x, _wanted_focus(), 1.0 - exp(-FOLLOW_RATE * delta))
+	camera.global_transform = _target_transform(sim.view)
 
 
 func _target_transform(v: int) -> Transform3D:
 	var dir := (FLOOR_DIR if v == Sim.View.FLOOR else FRONT_DIR).normalized()
 	var center := Sim.WORLD.get_center()
+	if is_following():
+		center.x = _focus_x
 	if v == Sim.View.FRONT:
 		center.y = 2.6
 	var up := Vector3.FORWARD if v == Sim.View.FLOOR else Vector3.UP
-	var d := _fit_distance(center, dir, up)
+	var d := _follow_distance() if is_following() else _fit_distance(center, dir, up)
 	return Transform3D(Basis.looking_at(-dir, up), center + dir * d)
+
+
+## Distance at which the window FOLLOW_SPAN units wide fills the screen width
+## (portrait keeps the width, so FOV is the horizontal angle).
+func _follow_distance() -> float:
+	return FOLLOW_SPAN / (2.0 * tan(deg_to_rad(FOV) * 0.5))
 
 
 ## Smallest distance at which every corner of the world box is on screen,
