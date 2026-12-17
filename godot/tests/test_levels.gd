@@ -130,3 +130,56 @@ func test_swing_levels_are_solvable_by_feel() -> void:
 					if play_swing(level, amp, rel, hop).state == LevelSession.State.WON:
 						wins += 1
 			check(wins >= tries * 0.6, "%s, hop %s: %d of %d ways of playing win" % [id, hop, wins, tries])
+
+
+func _level(id: String) -> LevelData:
+	for l in LevelCatalog.load_all():
+		if l.id == id:
+			return l
+	return null
+
+
+func test_pump_level_wins_with_a_late_thumb() -> void:
+	# Playtest 2026-12-17 (mech_12): pumping in time with Bob, but 0.15 s
+	# late like a real thumb, ran out of juice. Up to 0.35 s late must win.
+	var level := _level("mech_12")
+	for lag in [0.0, 0.15, 0.25, 0.35]:
+		var s := LevelSession.new(level)
+		var vy := []
+		while s.state == LevelSession.State.PLAYING and s.elapsed < 40.0:
+			vy.append(s.bob.velocity.y)
+			s.set_push(Vector2(0, signf(vy[maxi(0, vy.size() - 1 - int(lag / LevelSession.DT))])))
+			s._step()
+		check(s.state == LevelSession.State.WON, "mech_12 pumping %.2f s late wins" % lag)
+	var hold := LevelSession.new(level)
+	check(hold.run_solution([{"push": [0, 1], "duration": 8.0}], 30.0) != LevelSession.State.WON,
+			"mech_12 is not won by just holding up")
+
+
+func test_bank_shot_forgives_the_aim() -> void:
+	# Playtest 2026-12-17 (mom_06): the stored shot only won within 1° and took
+	# 21 s. Now Rob is bigger, Bob starts closer: ±2° wins, quickly.
+	var level := _level("mom_06")
+	var push := Vector2(level.solution[0].push[0], level.solution[0].push[1])
+	for deg in [-2.0, -1.0, 0.0, 1.0, 2.0]:
+		var v := push.rotated(deg_to_rad(deg))
+		var s := LevelSession.new(level)
+		var st := s.run_solution([{"push": [v.x, v.y], "duration": level.solution[0].duration}], 30.0)
+		check(st == LevelSession.State.WON, "mom_06 aimed %+.2f° off still wins" % deg)
+		check(s.elapsed < 15.0, "mom_06 is decided quickly (%.1f s)" % s.elapsed)
+
+
+func test_every_level_but_the_first_has_a_par_time() -> void:
+	# Time is only a bonus (clock star), but every level offers it; the very
+	# first one stays calm. The par must leave room: at least 1.4x the stored
+	# solution.
+	for l in LevelCatalog.load_all():
+		if l.id == "mech_01":
+			continue
+		check(l.par_time > 0.0, "%s has a par time" % l.id)
+		var s := LevelSession.new(l)
+		# rad_03: the tight par is the puzzle's reward (open question for Tom,
+		# docs/design/playtest-findings.md D3); spin_* are tuned in their thread.
+		var exempt: bool = l.id == "rad_03" or l.id.begins_with("spin_")
+		if s.run_solution(l.solution, 40.0) == LevelSession.State.WON and not exempt:
+			check(l.par_time >= s.elapsed * 1.4, "%s par %.0f s leaves room over %.1f s" % [l.id, l.par_time, s.elapsed])

@@ -34,7 +34,8 @@
   },
   "rules": {
     "push_force": 3,
-    "fuel": 1.2
+    "fuel": 1.2,
+    "par_time": 20
   },
   "world": {
     "bounds": [

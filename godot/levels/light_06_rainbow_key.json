@@ -33,7 +33,8 @@
     "fail_time": "Too slow. Again!"
   },
   "rules": {
-    "push_force": 2.5
+    "push_force": 2.5,
+    "par_time": 20
   },
   "world": {
     "bounds": [
