@@ -102,6 +102,7 @@ func _ready() -> void:
 	var replay := GameProgress.model.is_completed(level.id)
 	session.abilities = Abilities.for_play(level, GameProgress.model.physics_known, replay)
 	_build_ui()
+	_view.add_child(ClockBar.new(session))
 	_fx = TrophyFx.new(_view)
 	_fx.watcher = TrophyWatcher.new(GameProgress.model, session, replay)
 	_view.add_child(_fx)

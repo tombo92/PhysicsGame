@@ -150,3 +150,16 @@ func test_every_ability_has_an_egg_and_an_icon() -> void:
 			seen[EasterEggs.pick_menu_egg(0.0, i / 100.0, true, all)] = true
 		check(seen.size() == EasterEggs.MENU_EGGS.size() + EasterEggs.ABILITY_EGGS.size(), "every egg can play")
 
+
+
+func test_clock_bar_counts_down_to_par() -> void:
+	var s := LevelSession.new(_level("mech_02"))
+	var bar := ClockBar.new(s)
+	check(s.level.par_time > 0.0, "mech_02 has a par")
+	check(bar.seconds_left() == int(ceilf(s.level.par_time)), "full at the start")
+	s.elapsed = s.level.par_time - 0.5
+	check(bar.seconds_left() == 1, "the last second")
+	s.elapsed = s.level.par_time + 1.0
+	check(bar.seconds_left() == -1, "star gone, no loss")
+	check(s.state == LevelSession.State.PLAYING, "time never ends the level")
+	bar.free()
