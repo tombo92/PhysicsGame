@@ -41,11 +41,13 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 			p += Vector2(x, sin(t * 2.0) * 4.0)
 			look = Vector2(signf(v), 0.0)
 			UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.12))
-			c.draw_line(center + Vector2(-r * 2.4, r * 1.25), center + Vector2(r * 2.4, r * 1.25),
+			# He lives on a line: the point sits on it, like in the 1D levels.
+			c.draw_line(Vector2(center.x - r * 2.4, p.y), Vector2(center.x + r * 2.4, p.y),
 					Color(Palette.TEXT_FAINT, 0.5), 2.0, true)
 			if absf(v) > 0.2:
 				var dir := Vector2(signf(v), 0.0)
-				UiKit.draw_arrow(c, p + dir * r * 1.1, p + dir * r * (1.1 + absf(v) * 1.3), Palette.VELOCITY, 3.0)
+				var gap := r * UiKit.POINT_SIZE + 8.0
+				UiKit.draw_arrow(c, p + dir * gap, p + dir * (gap + r * absf(v) * 1.3), Palette.VELOCITY, 3.0)
 		"energy_aware_bob":
 			# A bounce: height is a parabola in each 0.9 s hop, speed its slope.
 			var ph := fmod(t, 0.9) / 0.9
@@ -140,7 +142,12 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 			_orbit_arrows(c, p, t)
 			if fmod(t, 7.0) > 6.0:
 				mood = "happy"  # smug about it
-	UiKit.draw_bob(c, p, r, look, stretch, mood, 1.2, UiKit.FORM_DOT if form in DOT_FORMS else UiKit.FORM_DISC)
+	UiKit.draw_bob(c, p, r, look, stretch, mood, 1.2, form_value(form))
+
+
+## The body stage (UiKit.FORM_*) a form is drawn with.
+static func form_value(form: String) -> float:
+	return UiKit.FORM_DOT if form in DOT_FORMS else UiKit.FORM_DISC
 
 
 ## Bob's two perception arrows orbit him, like thoughts he is having.
