@@ -3,7 +3,7 @@
   "domain": "mechanics",
   "title": "Push Juice Is Limited",
   "dimensions": 1,
-  "objectives": ["reach the flag before the time runs out"],
+  "objectives": ["reach the flag"],
   "concepts": ["inertia"],
   "math_unlock": ["arithmetic"],
   "physics_unlock": ["inertia"],
@@ -17,7 +17,7 @@
     "win": "Half a second of effort, fifty metres of travel. Bob is starting to think effort is overrated.",
     "fail_time": "Bob ran out of time. Push juice spent early keeps paying off for longer."
   },
-  "rules": { "push_force": 4, "fuel": 0.6, "time_limit": 30 },
+  "rules": { "push_force": 4, "fuel": 0.6, "par_time": 40 },
   "world": {
     "bounds": [0, -1, 60, 2],
     "bob": { "position": [3, 0] },

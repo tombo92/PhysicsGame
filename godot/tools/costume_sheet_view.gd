@@ -78,3 +78,12 @@ func _draw_evolution() -> void:
 				-1, 22, Palette.TEXT)
 		draw_multiline_string(UiKit.font(), o + Vector2(16, cell.y - 58), st["blurb"], HORIZONTAL_ALIGNMENT_LEFT,
 				cell.x - 32, 15, 3, Palette.TEXT_DIM)
+		# The same form as the levels draw him (no surroundings), at play sizes.
+		UiKit.form_mark = st["id"]
+		var f := BobForms.form_value(st["id"])
+		var y := o.y + cell.y - 104
+		draw_string(UiKit.font(), Vector2(o.x + 16, y + 5), "in level:", HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
+				Palette.TEXT_FAINT)
+		UiKit.draw_bob(self, Vector2(o.x + 110, y), 13.0, Vector2.RIGHT, Vector2.ZERO, "normal", 1.0, f)
+		UiKit.draw_bob(self, Vector2(o.x + 160, y - 6), 22.0, Vector2.RIGHT, Vector2.ZERO, "normal", 1.0, f)
+		UiKit.form_mark = ""

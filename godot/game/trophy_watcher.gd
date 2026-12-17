@@ -96,7 +96,7 @@ func won() -> PackedStringArray:
 			add.call("frugal")
 		if left < LAST_DROP:
 			add.call("last_drop")
-	if session.level.time_limit > 0.0 and session.level.time_limit - session.elapsed < PHOTO_FINISH:
+	if session.beat_par() and session.level.par_time - session.elapsed < PHOTO_FINISH:
 		add.call("photo_finish")
 	var streak := model.bump("streak")
 	if streak >= 5:

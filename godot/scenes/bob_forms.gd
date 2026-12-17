@@ -159,7 +159,10 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 			_orbit_arrows(c, p, t)
 			if fmod(t, 7.0) > 6.0:
 				mood = "happy"  # smug about it
+	var worn := UiKit.form_mark
+	UiKit.form_mark = form  # the hero shows the form he is introducing
 	UiKit.draw_bob(c, p, r, look, stretch, mood, 1.2, form_value(form))
+	UiKit.form_mark = worn
 
 
 ## The body stage (UiKit.FORM_*) a form is drawn with.

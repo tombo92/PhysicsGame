@@ -92,5 +92,11 @@ func test_count_the_halvings_rewards_the_bottom_door() -> void:
 	near(s.nuclear().crumble_time(1), 3.0, 1e-6, "bottom: one halving of 3 s")
 	var top := [{"push": [0.6, 0.8], "duration": 0.3}, {"push": [0, 0], "duration": 5.5},
 		{"push": [1, 0], "duration": 0.9}]
-	check(LevelSession.new(l).run_solution(top) != LevelSession.State.WON, "the top door is too slow")
+	# Time never loses (Tom 2026-12-17): the slow door still wins, but only
+	# the quick one earns the clock star.
+	var slow := LevelSession.new(l)
+	check(slow.run_solution(top) == LevelSession.State.WON and not slow.beat_par(),
+			"the top door is too slow for the star")
+	var quick := LevelSession.new(l)
+	check(quick.run_solution(l.solution) == LevelSession.State.WON and quick.beat_par(), "the bottom door earns it")
 	check(LevelSession.new(l).run_solution(l.solution) == LevelSession.State.WON, "the bottom one in time")

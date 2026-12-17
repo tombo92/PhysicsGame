@@ -114,7 +114,7 @@ func test_juice_trophies() -> void:
 	check(w.won().has("frugal"), "more than half left")
 	s.fuel_left = s.level.fuel * 0.01
 	check(w.won().has("last_drop"), "the last drop")
-	s.elapsed = s.level.time_limit - 0.1
+	s.elapsed = s.level.par_time - 0.1
 	check(w.won().has("photo_finish"), "photo finish")
 
 
