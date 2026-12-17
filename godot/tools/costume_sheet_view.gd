@@ -9,6 +9,10 @@ const MOODS := ["normal", "happy", "wow"]
 var zoom := false
 ## Growth mode: Bob from dot (1D) through disc (2D) to head and body (3D).
 var forms := false
+## Evolution mode: every concept_graph form as the title screen draws it
+## (BobForms.draw_hero), with name and blurb (--resolution 1600x1500).
+var evolution := false
+var clock := 0.8
 const FORM_STEPS := [1.0, 1.35, 1.6, 1.85, 2.0, 2.4, 3.0]
 
 
@@ -16,6 +20,9 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Palette.BACKGROUND)
 	if forms:
 		_draw_forms()
+		return
+	if evolution:
+		_draw_evolution()
 		return
 	if zoom:
 		var cell := size.x / (COSTUMES.size() - 1)
@@ -56,3 +63,18 @@ func _draw_forms() -> void:
 				draw_string(UiKit.font(), Vector2(x - 24, y + cell * 0.55), "%.2f" % f, HORIZONTAL_ALIGNMENT_LEFT, -1,
 						16, Palette.TEXT_DIM)
 		y += size.y * 0.24
+
+
+func _draw_evolution() -> void:
+	var stages: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/concept_graph.json"))["evolution"]
+	var cols := 4
+	var cell := Vector2(size.x / cols, size.y / ceili(stages.size() / float(cols)))
+	for i in stages.size():
+		var st: Dictionary = stages[i]
+		var o := Vector2(cell.x * (i % cols), cell.y * (i / cols))
+		draw_rect(Rect2(o + Vector2(4, 4), cell - Vector2(8, 8)), Color(Palette.TEXT_FAINT, 0.08))
+		BobForms.draw_hero(self, o + Vector2(cell.x * 0.5, cell.y * 0.42), cell.x * 0.11, clock, st["id"])
+		draw_string(UiKit.font(600), o + Vector2(16, 34), "%d  %s" % [i + 1, st["name"]], HORIZONTAL_ALIGNMENT_LEFT,
+				-1, 22, Palette.TEXT)
+		draw_multiline_string(UiKit.font(), o + Vector2(16, cell.y - 58), st["blurb"], HORIZONTAL_ALIGNMENT_LEFT,
+				cell.x - 32, 15, 3, Palette.TEXT_DIM)
