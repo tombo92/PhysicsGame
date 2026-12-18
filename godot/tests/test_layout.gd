@@ -16,6 +16,7 @@ const SIZES := {
 	"tablet portrait": Vector2i(820, 1180),
 	"desktop": Vector2i(1280, 720),
 }
+const MAIN_SCENE := "res://scenes/main.tscn"
 ## Rounding slack in logical pixels.
 const SLACK := 1.0
 
@@ -30,6 +31,50 @@ func test_every_level_screen_fits_every_screen() -> void:
 
 func test_intro_fits_every_screen() -> void:
 	await _each_size(_check_intro)
+
+
+## Tom (2026-12-18): "in landscape some levels are scaled oddly". On a
+## landscape phone the speech bubble under the world took a fifth of the
+## height and 2D worlds drew at about half the screen height (median 0.49).
+## Now the bubble rides beside or under the world (WorldFit). Every 2D level
+## must use the screen, and neither the bubble nor the ability button may
+## cover the world.
+func test_landscape_phones_draw_the_world_big() -> void:
+	var before := tree.root.size
+	for sz: Vector2i in [Vector2i(844, 390), Vector2i(667, 375), Vector2i(932, 430)]:
+		tree.root.size = sz
+		var main: Control = load(MAIN_SCENE).instantiate()
+		tree.root.add_child(main)
+		for f in 4:
+			await tree.process_frame
+		main.playable = main.levels.size()
+		var shares := []
+		for i in main.levels.size():
+			var l: LevelData = main.levels[i]
+			if l.dimensions >= 3:
+				continue
+			main.play(i, false)
+			await tree.process_frame
+			await tree.process_frame
+			var screen = main._screen
+			var world: Rect2 = screen._view.world_rect()
+			var share := maxf(world.size.y / main.size.y, world.size.x / main.size.x)
+			shares.append(share)
+			check(share >= 0.52, "%s at %s: the world uses only %d %% of the screen" % [l.id, sz, int(share * 100)])
+			var bubble: Control = screen._bubble
+			check(bubble.get_parent() == screen._view, "%s at %s: the bubble rides in the view" % [l.id, sz])
+			var g: Vector2 = screen._view.get_global_rect().position
+			check(not bubble.get_global_rect().grow(-2.0).intersects(Rect2(world.position + g, world.size)),
+					"%s at %s: the bubble covers the world" % [l.id, sz])
+			if screen._ability_button != null:
+				check(not screen._ability_button.get_global_rect().grow(-2.0).intersects(Rect2(world.position + g,
+						world.size)), "%s at %s: the ability button covers the world" % [l.id, sz])
+		shares.sort()
+		check(shares[shares.size() / 2] >= 0.6, "at %s the median world uses %d %% of the screen" % [sz,
+				int(shares[shares.size() / 2] * 100)])
+		main.queue_free()
+		await tree.process_frame
+	tree.root.size = before
 
 
 func test_check_finds_a_control_that_pokes_out() -> void:
@@ -67,7 +112,7 @@ func _each_size(body: Callable) -> void:
 	var before := tree.root.size
 	for label: String in SIZES:
 		tree.root.size = SIZES[label]
-		var main: Control = load("res://scenes/main.tscn").instantiate()
+		var main: Control = load(MAIN_SCENE).instantiate()
 		tree.root.add_child(main)
 		# Containers settle over a couple of frames (columns depend on width).
 		for f in 4:

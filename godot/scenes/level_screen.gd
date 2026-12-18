@@ -46,6 +46,7 @@ var _a_chip: Label
 var _speech: Label
 var _speech_more: Control
 var _bubble: PanelContainer
+var _bubble_face: Control
 var _top: HBoxContainer
 var _stats: HBoxContainer
 var _restart_button: Control
@@ -545,6 +546,8 @@ func _show_line(i: int) -> void:
 func _pop_bubble() -> void:
 	if _bubble == null or not is_inside_tree():
 		return
+	if _view.bubble != null:
+		_view.call_deferred("refit")  # the new text may wrap to more lines
 	_bubble.pivot_offset = _bubble.size * Vector2(0.1, 1.0)
 	_bubble.scale = Vector2(0.97, 0.97)
 	create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(_bubble, "scale", Vector2.ONE, 0.25)
@@ -602,11 +605,46 @@ func _relayout() -> void:
 			_stats.size_flags_horizontal = Control.SIZE_SHRINK_END
 			_stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_rotate_tip.visible = portrait and level.dimensions == 2
+	_place_bubble(not portrait and size.y < 640.0)
 	_result.fit(size)
 	var short := size.y < 640.0
 	var split := short and not portrait
 	_brief_split.vertical = not split
 	_brief_card.custom_minimum_size.x = minf(820.0 if split else 560.0, size.x - 40.0)
+
+
+## Short landscape phones: the speech bubble goes inside the world view
+## (WorldFit puts it under or beside the world, whichever draws the world
+## bigger), with smaller text and without Bob's face (he is in the world).
+func _place_bubble(inside: bool) -> void:
+	var parent: Control = _view if inside else _root
+	if _bubble.get_parent() == parent:
+		return
+	_bubble.get_parent().remove_child(_bubble)
+	parent.add_child(_bubble)
+	if inside:
+		_bubble.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	# In the view a press on the bubble (the thumb's corner) still drives Bob.
+	_bubble.mouse_filter = Control.MOUSE_FILTER_PASS if inside else Control.MOUSE_FILTER_STOP
+	_bubble_face.visible = not inside
+	_speech.custom_minimum_size.y = 0.0 if inside else 56.0
+	_speech.add_theme_font_size_override("font_size", UiKit.SIZE_SMALL if inside else UiKit.SIZE_BODY)
+	_view.bubble = _bubble if inside else null
+	_view.bubble_height = _bubble_height
+	_view.bubble_reserve = UiKit.TOUCH + 40.0 if _ability_button != null else 0.0
+	if not inside:
+		_bubble.custom_minimum_size = Vector2.ZERO
+	_view.refit()
+	_view.call_deferred("refit")
+
+
+## The overlay bubble's height when it is `w` px wide (panel margins 14,
+## the "more" chevron 28 plus its gap).
+func _bubble_height(w: float) -> float:
+	var text_w := maxf(40.0, w - 28.0 - 40.0)
+	var h := UiKit.font(500).get_multiline_string_size(_speech.text, HORIZONTAL_ALIGNMENT_LEFT, text_w,
+			UiKit.SIZE_SMALL).y
+	return maxf(h, 28.0) + 30.0
 
 
 static func _pretty(ids: PackedStringArray) -> PackedStringArray:
@@ -737,7 +775,9 @@ func _build_ui() -> void:
 			if _speech_more.visible:
 				Sfx.play("blip")
 				_show_line(_line_index + 1)
-			_bubble.accept_event())
+				_bubble.accept_event()
+			elif _bubble.get_parent() != _view:
+				_bubble.accept_event())  # in the view, a press with nothing to read drives Bob
 	root.add_child(_bubble)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -757,6 +797,7 @@ func _build_ui() -> void:
 			mood = "blink"
 		UiKit.draw_bob(face, face.size * 0.5, 15.0, Vector2(1, 0.2), Vector2.ZERO, mood, 0.6, level.drawn_form()))
 	row.add_child(face)
+	_bubble_face = face
 	_speech = UiKit.label("", UiKit.SIZE_BODY)
 	_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_speech.size_flags_horizontal = Control.SIZE_EXPAND_FILL
