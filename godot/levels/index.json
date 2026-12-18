@@ -1,5 +1,4 @@
 {
-  "coming_soon_from": "field_03",
   "prefetch_3d_from": "mag_01",
   "levels": [
     "mech_01_bob_exists.json",

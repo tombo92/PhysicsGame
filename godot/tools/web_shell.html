@@ -19,7 +19,7 @@ html,body{background:#07090f;overscroll-behavior:none;-webkit-user-select:none;u
 body{color:#eef1f8;overflow:hidden;touch-action:none}
 #canvas{display:block}
 #canvas:focus{outline:none}
-#status{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--r)*1.1);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--r:20px;--w:300px;transition:opacity .25s;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#status{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--r)*1.1);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--r:20px;--w:300px;transition:opacity .45s;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #status::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 80% at 50% 0%,#161b2e,#07090f 70%);transition:opacity .25s}
 #status.clear::before{opacity:0}
 #status.out{pointer-events:none}
@@ -43,7 +43,9 @@ body{color:#eef1f8;overflow:hidden;touch-action:none}
 #line{max-width:min(86vw,340px);min-height:2.7em;margin:0;text-align:center;color:#98a2bd;transition:opacity .2s}
 #hint{position:absolute;bottom:max(6vh,env(safe-area-inset-bottom));margin:0;font-size:13px;color:#5f6a88;opacity:0;transition:opacity .6s}
 #status-notice{display:none;max-width:min(86vw,340px);margin:0;padding:1rem;border-radius:.6rem;background:#161a28;border:1px solid #ff4d5e;text-align:center}
-@media (prefers-reduced-motion:reduce){.flag path{animation:none}#line{transition:none}}
+.done .bob svg{animation:wt 1.2s ease-in-out infinite}.done .glow{animation:br 1.2s ease-in-out infinite}
+@keyframes wt{50%{transform:translateY(-38%) scale(.94,1.06)}}@keyframes br{50%{opacity:.5;transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.flag path,.done svg,.done .glow{animation:none}#line{transition:none}}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
@@ -112,6 +114,11 @@ $GODOT_HEAD_INCLUDE
 		});
 		if (eggT > (calm ? 1.7 : 2.4)) { endEgg(); say('Bob is fine. Points cannot explode. Officially.'); lineAt = t; }
 	}
+	// 3D engine switch: own lines; main.gd hands off
+	const three = /engine=3d/.test(location.search) && /level=/.test(location.search);
+	const L3 = ['Bob is growing a third dimension. He was not consulted.',
+		'Depth is being installed. Do not look behind Bob.', 'Bob just learned the word "behind". It is a lot.'];
+	if (three) LINES.splice(0, LINES.length, ...L3.slice(1));
 	const POKED = 'Poking Bob does not make it faster. Bob appreciates it anyway.';
 	const ALMOST = [
 		'Almost there. Bob is pretending to be patient.',
@@ -134,7 +141,7 @@ $GODOT_HEAD_INCLUDE
 	const dress = /^(hat|easter|valentine|halloween)$/.test(ask) ? ask : M === 12 && D <= 26 ? 'hat'
 		: M === 2 && D === 14 ? 'valentine' : M === 10 && D === 31 ? 'halloween' : off >= -2 && off <= 1 ? 'easter' : '';
 	if (dress) $('.' + dress).removeAttribute('display');
-	line.textContent = {
+	line.textContent = three ? L3[0] : {
 		easter: 'Bob was asked to hide eggs. Bob is a point. Nobody will ever find them.',
 		valentine: 'Bob has feelings. They are vectors. They point at you.',
 		halloween: 'Bob is a witch tonight. Gravity has been informed.',
@@ -237,6 +244,7 @@ $GODOT_HEAD_INCLUDE
 			ms = 450;
 		} else {
 			root.style.opacity = 0;
+			ms = 480;
 		}
 		setTimeout(() => root.remove(), ms);
 	}
@@ -248,7 +256,7 @@ $GODOT_HEAD_INCLUDE
 			root.setAttribute('aria-valuenow', Math.round(p * 100));
 			if (p >= 1 && state === 'load') { state = 'done'; stage.classList.add('done'); say(ALMOST[0]); lineAt = t; }
 		},
-		ready() { setTimeout(() => handOff(), 1500); },
+		ready() { setTimeout(() => handOff(), three ? 12000 : 1500); },
 		fail(text) {
 			state = 'fail';
 			say("Bob can't get here from this browser.");

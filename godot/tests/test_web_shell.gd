@@ -61,3 +61,14 @@ func test_loader_costumes_match_the_game() -> void:
 	for kind in ["hat", "easter", "valentine", "halloween"]:
 		check(html.contains('<g class="%s" display="none">' % kind), "shell has the %s costume" % kind)
 		check(html.contains("|" + kind if kind != "hat" else "(hat|"), "the date picker knows " + kind)
+
+
+## Tom (2026-12-18): the loading screen froze while the 3D engine started.
+## Animations on the compositor keep Bob moving while the main thread is
+## busy; the 3D switch page has its own lines and waits for the level.
+func test_loader_keeps_moving_and_knows_the_3d_switch() -> void:
+	var html := _shell()
+	check(".done .bob svg{animation:" in html, "Bob keeps hopping after the last byte")
+	check("@keyframes wt" in html, "the hop is a CSS animation")
+	check("engine=3d" in html and "third dimension" in html, "own lines on the 3D switch page")
+	check("three ? 12000 : 1500" in html, "a 3D level hands off itself, the timer is only a fallback")
