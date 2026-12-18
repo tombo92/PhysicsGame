@@ -77,38 +77,30 @@ func test_every_intro_scene_draws() -> void:
 	Settings.forget_intros()
 
 
-func test_coming_soon_levels_cannot_be_reached() -> void:
+func test_every_level_can_be_reached_from_a_fresh_save() -> void:
 	var saved: ProgressModel = GameProgress.model
 	GameProgress.model = ProgressModel.new()
 	var main: Control = load(MAIN_SCENE).instantiate()
 	tree.root.add_child(main)
 	await tree.process_frame
-	var n: int = main.playable
-	check(n == LevelCatalog.playable_count(main.levels, false), "players get the index's playable levels")
-	if n >= main.levels.size():
-		main.queue_free()
-		GameProgress.model = saved
-		return  # nothing is "coming soon" right now
-	# Even a save that has every level done (an older version had them all open).
-	for l: LevelData in main.levels:
-		GameProgress.model.completed[l.id] = true
+	check(main.playable == main.levels.size(), "players get every level")
 	main.show_menu()
 	await tree.process_frame
 	var menu: MainMenu = main._screen
-	for i in main.levels.size():
-		check(menu._is_unlocked(i) == (i < n), "level %d unlocked only if before %d" % [i + 1, n])
-	check(menu._next_level() < n, "Play/Continue stays on a playable level")
 	var cards := menu.find_children("*", "LevelCard", true, false)
 	check(cards.size() == main.levels.size(), "every level has a card")
 	for c: LevelCard in cards:
-		var locked := c.number > n
-		check(c.soon == locked and (c.disabled or not locked), "card %d coming soon = %s" % [c.number, locked])
-	# The last playable level has no "Next level", and a locked one never opens.
-	main.play(n - 1, false)
+		check(not c.soon and not c.disabled, "card %d is open" % c.number)
+	# The last level has no "Next level"; one from the middle (level 24) opens.
+	var last: int = main.levels.size() - 1
+	var two_d := last
+	while two_d > 0 and main.levels[two_d].dimensions == 3:
+		two_d -= 1
+	main.play(two_d, false)
 	await tree.process_frame
-	check(main._screen is LevelScreen and not main._screen.has_next, "no Next level after level %d" % n)
-	main.play(n, false)
+	check(main._screen is LevelScreen and main._screen.has_next == (two_d < last), "Next level only before the last")
+	main.play(23, false)
 	await tree.process_frame
-	check(main._screen is MainMenu, "a coming-soon level shows the menu instead")
+	check(main._screen is LevelScreen, "level 24 opens on a fresh save")
 	main.queue_free()
 	GameProgress.model = saved

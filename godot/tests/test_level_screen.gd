@@ -165,16 +165,19 @@ func test_result_card_shows_bob_in_his_form() -> void:
 	await _close(screen)
 
 
-## Tom (2026-12-18): "coming soon" levels must be playable for him. With
-## ?dev=1 the menu opens every level, without the ones before.
-func test_admin_menu_opens_every_level() -> void:
+## Tom (2026-12-18): every level is open for every player, level 24 too,
+## without finishing the ones before.
+func test_menu_opens_every_level_for_everyone() -> void:
+	var saved: ProgressModel = GameProgress.model
+	GameProgress.model = ProgressModel.new()
 	var menu := MainMenu.new()
 	menu.levels = LevelCatalog.load_all()
 	menu.playable = LevelCatalog.playable_count(menu.levels, false)
-	check(menu.playable < menu.levels.size(), "some levels are coming soon")
-	var last := menu.levels.size() - 1
-	if not GameProgress.model.is_completed(menu.levels[last - 1].id):
-		check(not menu._is_unlocked(last), "players wait for the last level")
-	menu.admin = true
-	check(menu._is_unlocked(last) and menu._is_unlocked(menu.playable), "the admin opens every level")
+	check(menu.playable == menu.levels.size(), "nothing is coming soon")
+	check(not menu.admin, "an ordinary player")
+	for i in menu.levels.size():
+		check(menu._is_unlocked(i), "level %d is open on a fresh save" % (i + 1))
+	check(menu.levels.size() >= 24 and menu._is_unlocked(23), "level 24 is open")
+	check(menu._next_level() == 0, "Play still starts at the first unfinished level")
 	menu.free()
+	GameProgress.model = saved

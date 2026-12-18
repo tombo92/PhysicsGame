@@ -1,8 +1,9 @@
 class_name MainMenu
 extends Control
-## Title screen and level select, grouped by story chapter. Levels unlock
-## one at a time. Portrait phones get one scrolling column; wide screens
-## put Bob on the left and the levels on the right.
+## Title screen and level select, grouped by story chapter. Every level is
+## open from the start (Tom, 2026-12-18); the Play button still suggests the
+## first unfinished one. Portrait phones get one scrolling column; wide
+## screens put Bob on the left and the levels on the right.
 
 signal level_chosen(index: int)
 signal intro_chosen(chapter: Dictionary)
@@ -46,6 +47,9 @@ func _ready() -> void:
 		chapters = ChapterCatalog.load_default()
 	resized.connect(_maybe_rebuild)
 	_maybe_rebuild()
+	# Warm the browser cache with the 3D engine while the player browses
+	# (web, 2D engine only; once per session, see EnginePrefetch).
+	get_tree().create_timer(EnginePrefetch.MENU_DELAY).timeout.connect(EnginePrefetch.start_now)
 
 
 func _process(delta: float) -> void:
@@ -333,8 +337,7 @@ func _chapter_block(col: VBoxContainer, ch: Dictionary, idx: Array[int]) -> void
 		card.done = card.done and not card.soon
 		card.disabled = not _is_unlocked(i)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.tooltip_text = "" if not card.disabled else (
-			"Coming soon: Bob is still building this one." if card.soon else "Finish the level before to unlock this one.")
+		card.tooltip_text = "Coming soon: Bob is still building this one." if card.disabled else ""
 		card.pressed.connect(func(): level_chosen.emit(i))
 		grid.add_child(UiKit.juice(card))
 
@@ -367,11 +370,7 @@ func _build_footer(col: VBoxContainer) -> void:
 
 
 func _is_unlocked(i: int) -> bool:
-	if admin:
-		return true
-	if i >= playable:
-		return false
-	return i == 0 or GameProgress.model.is_completed(levels[i].id) or GameProgress.model.is_completed(levels[i - 1].id)
+	return admin or i < playable
 
 
 ## The level the big Play button starts: the first unlocked, unfinished one.

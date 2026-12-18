@@ -13,6 +13,14 @@ const FADE := 0.18
 ## 3D levels run on the 3D engine only (Node3D), so their screen is loaded by
 ## path, never preloaded (docs/design/3d-entry.md §7).
 const LEVEL_3D := "res://scenes3d/level_screen_3d.gd"
+## The 3D switch card matches tools/web_shell.html (#07090f, #98a2bd, first 3D line).
+const SWITCH_BACKGROUND := Color("07090f")
+const SWITCH_TEXT := Color("98a2bd")
+const SWITCH_LINE := "Bob is growing a third dimension. He was not consulted."
+## Frames a directly started (3D) level draws before the loading screen goes.
+const HANDOFF_FRAMES_3D := 6
+## How long the switch card stays before the page switches engines.
+const SWITCH_FADE := 0.45
 
 var levels: Array[LevelData] = []
 ## Levels from this index on are "coming soon" (LevelCatalog.playable_count).
@@ -41,8 +49,11 @@ func _ready() -> void:
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade.z_index = 100
 	add_child(_fade)
-	show_menu()
-	_play_from_url()
+	# After the switch to the 3D engine the page opens the level directly:
+	# building the whole menu first (one card per level) only to throw it
+	# away cost start-up time behind the loading screen.
+	if not _play_from_url():
+		show_menu()
 	# Fade in from the loading screen's colour.
 	create_tween().tween_property(_fade, "color:a", 0.0, 0.5)
 	_hand_off_loading_screen()
@@ -59,8 +70,18 @@ func _hand_off_loading_screen() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame  # containers have laid out the menu
 	var page = JavaScriptBridge.get_interface("window")
+	if page == null or page.bobHere == null:
+		return
 	var menu := _screen as MainMenu
-	if page == null or page.bobHere == null or menu == null or not is_instance_valid(menu._hero):
+	if menu == null:
+		# A level started straight from the URL (3D engine): keep the loading
+		# screen until the level has drawn a few frames, so the first shader
+		# compiles stall behind it and not in front of the player.
+		for i in HANDOFF_FRAMES_3D:
+			await get_tree().process_frame
+		page.bobHere()
+		return
+	if not is_instance_valid(menu._hero):
 		return
 	var view := get_viewport_rect().size
 	var p := menu._hero.get_global_rect().get_center()
@@ -105,8 +126,27 @@ func _switch_to_3d_engine(level_id: String) -> void:
 		show_menu()
 		return
 	var url := engine_3d_url(str(loc.pathname), str(loc.search), level_id)
-	await get_tree().create_timer(0.3).timeout
+	EnginePrefetch.start_now()  # no-op when already fetched; else the download starts during the fade
+	# play() runs inside _swap, whose fade-in now reveals this card.
+	_set_screen(_switch_card())
+	await get_tree().create_timer(SWITCH_FADE + 0.3).timeout
 	loc.assign(url)
+
+
+## Shown while the page switches to the 3D engine: the loading screen's own
+## colours and line, so the reload looks like one continuous screen.
+func _switch_card() -> Control:
+	var card := ColorRect.new()
+	card.color = SWITCH_BACKGROUND
+	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var line := UiKit.label(SWITCH_LINE, UiKit.SIZE_BODY, SWITCH_TEXT)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_top = 120.0  # below where the loading screen's Bob runs
+	card.add_child(line)
+	return card
 
 
 ## The same page on the 3D engine, opening `level_id`; other query keys
@@ -122,17 +162,19 @@ static func engine_3d_url(path: String, search: String, level_id: String) -> Str
 
 
 ## After the switch: ?level=<id> on the 3D engine opens that level directly.
-func _play_from_url() -> void:
+## Returns true when it did.
+func _play_from_url() -> bool:
 	if not OS.has_feature("web") or not ClassDB.class_exists("Node3D"):
-		return
+		return false
 	var loc = JavaScriptBridge.get_interface("location")
 	if loc == null:
-		return
+		return false
 	var id := level_from_search(str(loc.search))
 	for i in playable:
 		if levels[i].id == id:
 			play(i)
-			return
+			return true
+	return false
 
 
 static func level_from_search(search: String) -> String:
@@ -169,7 +211,7 @@ func show_menu() -> void:
 	menu.chapters = chapters
 	menu.level_chosen.connect(func(i: int):
 		if i < 0:
-			_swap(func(): show_menu())  # progress was reset; rebuild with locks
+			_swap(func(): show_menu())  # progress was reset; rebuild the menu
 		else:
 			_swap(func(): play(i)))
 	menu.intro_chosen.connect(func(ch: Dictionary): _swap(func(): show_intro(ch, -1)))

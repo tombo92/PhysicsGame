@@ -42,6 +42,8 @@ func test_urls_are_the_versioned_engine_files_only() -> void:
 
 func test_does_nothing_off_the_web() -> void:
 	check(not EnginePrefetch.maybe_start("mag_03"), "desktop and tests never start it")
+	check(not EnginePrefetch.start_now(), "nor does the menu's early start")
+	check(EnginePrefetch.MENU_DELAY > 0.0 and EnginePrefetch.MENU_DELAY <= 10.0, "the menu starts it after a short wait")
 
 
 func test_follow_focus_stays_inside_the_world() -> void:

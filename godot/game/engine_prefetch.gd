@@ -45,13 +45,30 @@ static func urls_from_page(html: String) -> PackedStringArray:
 
 
 static func maybe_start(level_id: String) -> bool:
-	if _started or not OS.has_feature("web") or ClassDB.class_exists("Node3D"):
+	if not _can_start():
 		return false
 	var from := str(LevelCatalog._index().get("prefetch_3d_from", ""))
 	var ids := PackedStringArray()
 	for path in LevelCatalog.level_paths():
 		ids.append(path.get_file().get_basename())
 	if not is_due(level_id, _short_ids(ids), from):
+		return false
+	return start_now()
+
+
+## Every level is open (Tom, 2026-12-18), so a player can reach the 3D
+## chapter straight from the menu: the menu starts the prefetch once it has
+## been on screen for MENU_DELAY seconds (main_menu.gd), and the engine
+## switch itself starts it at the latest.
+const MENU_DELAY := 4.0
+
+
+static func _can_start() -> bool:
+	return not _started and OS.has_feature("web") and not ClassDB.class_exists("Node3D")
+
+
+static func start_now() -> bool:
+	if not _can_start():
 		return false
 	var win = JavaScriptBridge.get_interface("window")
 	if win == null:
