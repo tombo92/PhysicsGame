@@ -616,6 +616,33 @@ def track_ch_rotation():
                   delay={"time": beat * 0.75, "feedback": 0.3, "insts": {"vibes"}})
 
 
+def track_ch_deep():
+    """Another Direction: a lydian walk that opens up. Each bar a kalimba figure
+    steps through the chord in two octaves; every second bar it climbs into a
+    third, as if the music found the extra direction too. Deep pad, slow bass,
+    a soft step on every beat (Bob has feet now). 84 bpm, E lydian."""
+    bpm = 84
+    beat = 60.0 / bpm
+    bars = 16
+    prog = [chord("E3 G#3 B3"), chord("F#3 A#3 C#4"), chord("C#3 E3 G#3"), chord("B2 D#3 F#3")]
+    ev = []
+    for bar in range(bars):
+        ch = prog[(bar // 2) % 4]
+        b0 = bar * 4
+        ev.append((b0 * beat, 3.8 * beat, ch[0] - 12, "bass", 0.42))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.16))
+        octaves = (12, 24, 36) if bar % 2 == 1 else (12, 24)
+        figure = [ch[k] + o for o in octaves for k in range(3)]
+        step = 4.0 / len(figure)
+        for k, m in enumerate(figure):
+            ev.append(((b0 + k * step) * beat, 0.6 * beat, m, "kalimba", 0.2 if k % 3 == 0 else 0.14))
+        for k in range(4):
+            ev.append(((b0 + k) * beat, 0.05, 0, "brush", 0.08 + 0.05 * (k % 2 == 0)))
+    return render(ev, bars * 4 * beat, {"kalimba": 0.6, "pad": 0.9, "bass": 0.1, "brush": 0.25}, 3.0,
+                  delay={"time": beat * 0.75, "feedback": 0.35, "insts": {"kalimba"}})
+
+
 TRACKS = {
     "ch1_line": track_ch1_line,
     "ch2_up": track_ch2_up,
@@ -628,6 +655,7 @@ TRACKS = {
     "ch9_thermo": track_ch9_thermo,
     "ch_charge": track_ch_charge,
     "ch_magnet": track_ch_magnet,
+    "ch_deep": track_ch_deep,
     "ch_nuclear": track_ch_nuclear,
     "ch_rotation": track_ch_rotation,
 }

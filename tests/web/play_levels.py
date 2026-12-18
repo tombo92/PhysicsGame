@@ -113,6 +113,16 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
             time.sleep(1.5)
             page.mouse.click(*STICK_ANCHOR)   # next beat
             time.sleep(1.5)
+    if level.get("dimensions") == 3:
+        # The slim 2D engine has no 3D: the game reloads the page on the 3D
+        # engine (?engine=3d&level=<id>) and opens the level there.
+        deadline = time.monotonic() + 30
+        while "engine=3d" not in page.url and time.monotonic() < deadline:
+            time.sleep(0.3)
+        deadline = time.monotonic() + smoke.READY_TIMEOUT_MS / 1000
+        while not page.evaluate("!!window.bobLevel3d") and time.monotonic() < deadline:
+            time.sleep(0.3)
+        time.sleep(1.5)
     page.screenshot(path=str(shots / f"{target}_2start.png"))
     # Every level opens with its briefing card; only "Let's go" (or Enter)
     # closes it. Without this the plan below is played into the card.
@@ -124,7 +134,7 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
     for seg in level.get("solution", []):
         if seg.get("ability"):
             page.keyboard.press("e")   # the ability button's key
-        px, py = seg["push"]
+        px, py = seg.get("push", seg.get("stick"))
         if px or py:
             page.mouse.move(ax, ay)
             page.mouse.down()
@@ -139,6 +149,9 @@ def play(browser, base: str, levels, chaps, target: str, shots: Path) -> list[st
             page.mouse.up()
     time.sleep(3)
     page.screenshot(path=str(shots / f"{target}_4end.png"))
+    if level.get("dimensions") == 3:
+        state = page.evaluate("window.bobLevel3d ? [window.bobLevel3d.state, window.bobLevel3d.view] : null")
+        print(f"     3D: {target} ended {state} on {page.url}")
     # The static test server has no /api/scores (the arcade score beacon after a win);
     # that 404 is the proof of a win here, not an error.
     others = [u for u in missing if not u.endswith("/api/scores")]

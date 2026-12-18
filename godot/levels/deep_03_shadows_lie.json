@@ -3,8 +3,23 @@
   "dimensions": 3,
   "id": "deep_03",
   "title": "Shadows Lie",
+  "objectives": [
+    "Read height from shadows and drop lines"
+  ],
+  "concepts": [
+    "third_dimension"
+  ],
+  "story": {
+    "intro": [
+      "Two bridges. Each has a bar across it. From above they look the same.",
+      "Watch the shadows. One bar is lying."
+    ],
+    "hint": "A bar at head height has its shadow far below it. The one in the pit cannot touch you.",
+    "win": "Shadows lie. Drop lines do not."
+  },
   "rules": {
-    "mode": "body"
+    "mode": "body",
+    "par_time": 15
   },
   "world": {
     "bounds": [
@@ -61,20 +76,20 @@
         "box": [
           4.5,
           0,
-          4.7,
+          4.1,
           0.5,
           0.5,
-          1.6
+          2.8
         ]
       },
       {
         "box": [
           4.5,
           2.3,
-          0.7,
+          0.3,
           0.5,
           0.5,
-          1.6
+          2.4
         ]
       }
     ],

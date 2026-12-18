@@ -4,7 +4,7 @@ extends TestCase
 
 
 func _level(name: String) -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string("res://levels3d/%s.json" % name))
+	return JSON.parse_string(FileAccess.get_file_as_string("res://levels/%s.json" % name))
 
 
 func _sim(name: String) -> Sim3D:
@@ -17,8 +17,8 @@ func _hold(s: Sim3D, stick: Vector2, seconds: float) -> void:
 
 
 func test_every_3d_level_is_won_by_its_solution_and_not_by_waiting() -> void:
-	for f in DirAccess.get_files_at("res://levels3d"):
-		if not f.ends_with(".json"):
+	for f in DirAccess.get_files_at("res://levels"):
+		if not f.begins_with("deep_"):
 			continue
 		var d := _level(f.get_basename())
 		check(int(d.get("dimensions", 0)) == 3, "%s: dimensions 3" % f)

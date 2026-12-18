@@ -33,6 +33,8 @@ var bob_mass := 1.0
 ## Raw world block, turned into a WorldGeometry on demand so every reset
 ## gets a fresh copy.
 var world_def := {}
+## Raw rules block (3D levels hand it to Sim3D with world_def).
+var rules_def := {}
 ## Optional replay used by the tests to prove the level can be won:
 ## Array of {push: [x, y], duration: seconds}.
 var solution: Array = []
@@ -135,6 +137,7 @@ func _parse(d: Dictionary) -> void:
 	solution = d.get("solution", [])
 
 	var rules: Dictionary = d.get("rules", {})
+	rules_def = rules
 	push_force = float(rules.get("push_force", 4.0))
 	fuel = float(rules.get("fuel", -1.0))
 	par_time = float(rules.get("par_time", 0.0))
@@ -155,9 +158,17 @@ func _parse(d: Dictionary) -> void:
 	_validate()
 
 
+## The level as Sim3D reads it (3D levels only).
+func sim3d_def() -> Dictionary:
+	return {"world": world_def, "rules": rules_def}
+
+
 func _validate() -> void:
+	if dimensions == 3:
+		_validate_3d()
+		return
 	if dimensions != 1 and dimensions != 2:
-		errors.append("dimensions must be 1 or 2 (3D comes later), got %d" % dimensions)
+		errors.append("dimensions must be 1, 2 or 3, got %d" % dimensions)
 	if not DomainRegistry.is_known(domain):
 		errors.append("unknown domain '%s'" % domain)
 	for m in modules:
@@ -198,6 +209,29 @@ func _validate() -> void:
 			errors.append("Bob starts inside a puck")
 	if dimensions == 1 and not is_zero_approx(bob_velocity.y):
 		errors.append("1D levels cannot give Bob a vertical velocity")
+
+
+## 3D levels (docs/design/3d-entry.md): boxes are [x, y, z, w, h, d] and
+## Sim3D runs them; only what would break the level is checked here.
+func _validate_3d() -> void:
+	if str(rules_def.get("mode", "body")) not in ["body", "point"]:
+		errors.append("rules.mode must be 'body' or 'point'")
+	for key in ["bounds", "goal", "bob"]:
+		if not world_def.has(key):
+			errors.append("world.%s is required" % key)
+	if not errors.is_empty():
+		return
+	var sim := Sim3D.from_level(sim3d_def())
+	if sim.bounds.size.x <= 0.0 or sim.bounds.size.y <= 0.0 or sim.bounds.size.z <= 0.0:
+		errors.append("world.bounds must have a positive size")
+	if sim.goal.size.x <= 0.0 or sim.goal.size.y <= 0.0 or sim.goal.size.z <= 0.0:
+		errors.append("world.goal.box must have a positive size")
+	if not sim.bounds.grow(0.01).has_point(sim.pos):
+		errors.append("Bob starts outside the world bounds")
+	if sim.goal.has_point(sim.centre()):
+		errors.append("Bob starts inside the goal, which is a bit too easy")
+	if sim.views.is_empty():
+		errors.append("world.views needs at least one view")
 
 
 static func _vec(v: Variant, fallback := Vector2.ZERO) -> Vector2:

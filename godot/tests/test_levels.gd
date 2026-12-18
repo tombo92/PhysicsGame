@@ -28,6 +28,10 @@ func test_mvp_covers_one_d_and_two_d() -> void:
 func test_every_level_is_winnable() -> void:
 	for l in LevelCatalog.load_all():
 		check(not l.solution.is_empty(), "%s: needs a recorded solution" % l.id)
+		if l.dimensions == 3:
+			var s3 := Sim3D.from_level(l.sim3d_def())
+			check(s3.run(l.solution) == Sim3D.State.WON, "%s: solution ended at %s" % [l.id, s3.pos])
+			continue
 		var s := LevelSession.new(l)
 		var state := s.run_solution(l.solution)
 		check(state == LevelSession.State.WON,
@@ -36,6 +40,9 @@ func test_every_level_is_winnable() -> void:
 
 func test_no_level_is_won_by_doing_nothing() -> void:
 	for l in LevelCatalog.load_all():
+		if l.dimensions == 3:
+			check(Sim3D.from_level(l.sim3d_def()).run([], 30.0) != Sim3D.State.WON, "%s: won by waiting" % l.id)
+			continue
 		var s := LevelSession.new(l)
 		var state := s.run_solution([], 30.0)
 		check(state != LevelSession.State.WON, "%s: won without touching anything" % l.id)

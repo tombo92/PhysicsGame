@@ -252,6 +252,8 @@ func _winning_window(l: LevelData, base: float) -> Vector2:
 
 ## Problems with a level dictionary, as readable strings.
 func _level_problems(d: Dictionary) -> PackedStringArray:
+	if int(d.get("dimensions", 2)) == 3:
+		return _level_problems_3d(d)
 	var out := PackedStringArray()
 	out.append_array(_unknown(d, "level"))
 	for key in ["id", "domain", "title"]:
@@ -313,6 +315,57 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 		out.append_array(_shape(step, "push", 2, "solution"))
 		if not _number(step.get("duration")):
 			out.append("solution: duration must be a number")
+	return out
+
+
+## 3D levels (Sim3D): boxes are [x, y, z, w, h, d], vectors have 3 numbers,
+## solutions are {stick, duration}.
+const KEYS_3D := {
+	"rules": ["mode", "par_time"],
+	"world": ["bounds", "boxes", "bob", "goal", "views", "gates", "fields", "pit_below", "launcher"],
+	"boxes": ["box"], "bob": ["position"], "goal": ["box"], "views": ["name", "lane_z"],
+	"gates": ["center", "radius", "axis", "to_view"], "fields": ["box", "b"],
+	"launcher": ["position", "direction", "speeds", "stop", "side", "charge"], "solution": ["stick", "duration"],
+}
+
+
+func _level_problems_3d(d: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	out.append_array(_unknown(d, "level"))
+	var rules: Dictionary = d.get("rules", {})
+	out.append_array(_unknown_3d(rules, "rules"))
+	if str(rules.get("mode", "body")) not in ["body", "point"]:
+		out.append("rules.mode must be 'body' or 'point'")
+	var world: Dictionary = d.get("world", {})
+	out.append_array(_unknown_3d(world, "world"))
+	out.append_array(_shape(world, "bounds", 6, "world"))
+	for one in ["bob", "goal", "launcher"]:
+		var item: Variant = world.get(one, {})
+		if item is Dictionary:
+			out.append_array(_unknown_3d(item, one))
+			out.append_array(_shape(item, "box", 6, one))
+			for vec in ["position", "direction", "side"]:
+				out.append_array(_shape(item, vec, 3, one))
+	for list in ["boxes", "views", "gates", "fields"]:
+		for item: Variant in world.get(list, []):
+			if not item is Dictionary:
+				out.append("%s: every entry must be an object" % list)
+				continue
+			out.append_array(_unknown_3d(item, list))
+			out.append_array(_shape(item, "box", 6, list))
+			out.append_array(_shape(item, "center", 3, list))
+			out.append_array(_shape(item, "b", 3, list))
+	for step: Variant in d.get("solution", []):
+		out.append_array(_unknown_3d(step, "solution"))
+		out.append_array(_shape(step, "stick", 2, "solution"))
+	return out
+
+
+func _unknown_3d(d: Dictionary, kind: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for key: Variant in d:
+		if str(key) not in KEYS_3D[kind]:
+			out.append("unknown key '%s' in %s (3D; allowed: %s)" % [key, kind, ", ".join(KEYS_3D[kind])])
 	return out
 
 

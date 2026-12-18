@@ -15,6 +15,14 @@ func test_menu_and_every_level_screen_build() -> void:
 	for i in main.levels.size():
 		main.play(i, false)
 		await tree.process_frame
+		if main.levels[i].dimensions == 3:
+			var s3: Control = main._screen
+			check(s3.sim != null, "level %d (3D) screen built" % i)
+			s3._start()
+			for f in 5:
+				await tree.process_frame
+			check(s3.sim.state != Sim3D.State.LOST, "level %d (3D) does not lose by itself" % i)
+			continue
 		var screen: LevelScreen = main._screen
 		check(screen != null and screen.session != null, "level %d screen built" % i)
 		for f in 5:

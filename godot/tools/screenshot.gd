@@ -18,6 +18,32 @@ func _init() -> void:
 	process_frame.connect(_go, CONNECT_ONE_SHOT)
 
 
+## 3D levels (Level3DScreen): replay `budget` s of the solution on its
+## Sim3D, jumping to each new view; 99+ also shows the result card.
+func _shoot_3d(screen: Control, budget: float, flags: Array) -> void:
+	if "brief" in flags:
+		return
+	screen._start()
+	var sim: Sim3D = screen.sim
+	var t := 0.0
+	for seg in screen.level.solution + [{"stick": [0, 0], "duration": 30.0 if budget >= 99.0 else 99.0}]:
+		var d := minf(float(seg.duration), budget - t) if budget < 99.0 else float(seg.duration)
+		for k in int(round(d / Sim3D.DT)):
+			if sim.state != Sim3D.State.PLAYING:
+				break
+			sim.step(Vector2(seg.stick[0], seg.stick[1]))
+			if sim.just_gated >= 0:
+				screen._world.snap_view()
+			screen._world._update_bob(Sim3D.DT)
+		t += d
+	screen._world.snap_view()
+	if sim.state == Sim3D.State.WON:
+		screen._on_won()
+		screen._show_result()
+	screen.set_process(false)
+	screen._world.set_process(false)
+
+
 func _go() -> void:
 	var all := OS.get_cmdline_user_args()
 	var flags := []
@@ -41,8 +67,12 @@ func _go() -> void:
 		main.play(i, false)
 		await process_frame
 		var screen = main._screen
-		if not "brief" in flags:
+		if "sim" in screen:
+			_shoot_3d(screen, float(args[1]), flags)
+		elif not "brief" in flags:
 			screen.close_briefing()
+	if args[0] != "menu" and not args[0].begins_with("intro") and not "sim" in main._screen:
+		var screen = main._screen
 		var s: LevelSession = screen.session
 		s.reset()  # replay from a clean start, whatever the first frame did
 		var budget := float(args[1])

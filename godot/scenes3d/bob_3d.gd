@@ -1,9 +1,10 @@
 extends Node3D
-## Bob with a body for the 3D spike. Deliberately out of proportion (Tom,
-## 2026-12-17): a huge head on a tiny body, and the body itself is properly
-## proportioned (torso, short legs with feet, stubby arms). Same cream colour
-## and dark oval eyes as the 2D Bob (scenes/ui_kit.gd draw_bob), plus a
-## glint in the eyes and a small smile so he reads as cute (no blush: Tom).
+## Bob with a body in 3D (chapter "Another Direction" and the spike).
+## Deliberately out of proportion (Tom, 2026-12-17): a huge head on a tiny
+## body, and the body itself is properly proportioned (torso, short legs
+## with feet, stubby arms). Same cream colour and dark oval eyes as the
+## 2D Bob (scenes/ui_kit.gd draw_bob), plus a glint in the eyes and a
+## small smile so he reads as cute (no blush: Tom).
 ## Origin = where his feet touch the floor. He faces +z locally; `pose()`
 ## turns the body to where he walks, swings arms and legs with the distance
 ## walked (short legs: quick little steps), leans into the walk and lets the

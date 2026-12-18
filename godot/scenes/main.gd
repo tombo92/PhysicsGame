@@ -10,6 +10,9 @@ const SHORT_SIDE_MAX := 800.0
 ## Logical pixels per CSS pixel (density-independent pixel) on small screens.
 const DENSITY := 1.4
 const FADE := 0.18
+## 3D levels run on the 3D engine only (Node3D), so their screen is loaded by
+## path, never preloaded (docs/design/3d-entry.md §7).
+const LEVEL_3D := "res://scenes3d/level_screen_3d.gd"
 
 var levels: Array[LevelData] = []
 ## Levels from this index on are "coming soon" (LevelCatalog.playable_count).
@@ -39,6 +42,7 @@ func _ready() -> void:
 	_fade.z_index = 100
 	add_child(_fade)
 	show_menu()
+	_play_from_url()
 	# Fade in from the loading screen's colour.
 	create_tween().tween_property(_fade, "color:a", 0.0, 0.5)
 	_hand_off_loading_screen()
@@ -85,6 +89,57 @@ func _start_spike_3d() -> void:
 		var page = JavaScriptBridge.get_interface("window")
 		if page != null and page.bobHere != null:
 			page.bobHere()
+
+
+## The slim 2D web engine has no Node3D: reload the page on the 3D engine
+## (/game/bob?engine=3d, prefetched since EnginePrefetch's level) and go
+## straight into the level there. Progress lives in user:// (IndexedDB),
+## which both engines share; the short wait lets the last save flush.
+func _switch_to_3d_engine(level_id: String) -> void:
+	if not OS.has_feature("web"):
+		push_error("Level %s needs the 3D engine (Node3D)" % level_id)
+		show_menu()
+		return
+	var loc = JavaScriptBridge.get_interface("location")
+	if loc == null:
+		show_menu()
+		return
+	var url := engine_3d_url(str(loc.pathname), str(loc.search), level_id)
+	await get_tree().create_timer(0.3).timeout
+	loc.assign(url)
+
+
+## The same page on the 3D engine, opening `level_id`; other query keys
+## (dev=1) are kept.
+static func engine_3d_url(path: String, search: String, level_id: String) -> String:
+	var keep := PackedStringArray()
+	for part in search.trim_prefix("?").split("&", false):
+		if not part.begins_with("engine=") and not part.begins_with("level="):
+			keep.append(part)
+	keep.append("engine=3d")
+	keep.append("level=" + level_id.uri_encode())
+	return path + "?" + "&".join(keep)
+
+
+## After the switch: ?level=<id> on the 3D engine opens that level directly.
+func _play_from_url() -> void:
+	if not OS.has_feature("web") or not ClassDB.class_exists("Node3D"):
+		return
+	var loc = JavaScriptBridge.get_interface("location")
+	if loc == null:
+		return
+	var id := level_from_search(str(loc.search))
+	for i in playable:
+		if levels[i].id == id:
+			play(i)
+			return
+
+
+static func level_from_search(search: String) -> String:
+	for part in search.trim_prefix("?").split("&", false):
+		if part.begins_with("level="):
+			return part.trim_prefix("level=").uri_decode()
+	return ""
 
 
 func _fit_window() -> void:
@@ -141,8 +196,11 @@ func play(index: int, with_intro := true) -> void:
 		if not Settings.has_seen(str(ch.get("id", ""))):
 			show_intro(ch, index)
 			return
+	if level.dimensions == 3 and not ClassDB.class_exists("Node3D"):
+		_switch_to_3d_engine(level.id)
+		return
 	Music.play(str(chapters.chapter_for(level.id).get("id", "")))
-	var screen := LevelScreen.new()
+	var screen = load(LEVEL_3D).new() if level.dimensions == 3 else LevelScreen.new()
 	screen.setup(level, index + 1 < playable, index)
 	screen.finished.connect(func(next: bool):
 		if next and index + 1 < playable:
