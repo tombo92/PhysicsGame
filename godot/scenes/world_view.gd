@@ -356,6 +356,8 @@ func _track_bob(delta: float) -> void:
 		EMView.track(self, session.em())
 	if session.nuclear() != null:
 		NuclearView.track(self, session.nuclear())
+	if RelView.of(session) != null:
+		RelView.track(self, RelView.of(session))
 	if wave != null and wave.release_serial != _last_release:
 		# Hopping out of a cup is a jump, not a collision.
 		_last_release = wave.release_serial
@@ -449,6 +451,8 @@ func _draw_over() -> void:
 		EMView.draw_bob_charge(self, _over, session.em(), _anim)
 	if session.nuclear() != null:
 		NuclearView.draw_rays(self, _over, session.nuclear(), _anim)
+	if RelView.of(session) != null:
+		RelView.draw_over(self, _over, RelView.of(session), _anim)
 	_draw_stick()
 
 
@@ -552,6 +556,8 @@ func _draw() -> void:
 		EMView.draw_world(self, session.em(), _anim)
 	if session.nuclear() != null:
 		NuclearView.draw_world(self, session.nuclear(), _anim)
+	if RelView.of(session) != null:
+		RelView.draw_world(self, RelView.of(session), _anim)
 	if session.level.world_def.has("cannon"):
 		CannonView.draw(self, session.level.world_def.cannon, session.elapsed)
 	_draw_trail()
@@ -872,6 +878,7 @@ func _draw_bob() -> void:
 	if _squash > 0.0:
 		var wob := sin((0.35 - _squash) * 40.0) * _squash
 		stretch = Vector2(-_squash_dir.y, _squash_dir.x) * absf(wob) + stretch * 0.3
+	stretch = RelView.squish(session, stretch)
 	var face := mood
 	if face == "normal" and _blink > 0.0:
 		face = "blink"
@@ -879,7 +886,7 @@ func _draw_bob() -> void:
 		face = "wow"
 	if out_of_juice and face == "normal" and _juice_toast > 0.0:
 		face = "sleep"
-	UiKit.draw_bob(self, p, r, look, stretch, face, 1.0, float(session.level.dimensions))
+	UiKit.draw_bob(self, p, r, look, stretch, face, 1.0, session.level.drawn_form())
 	_draw_tank(p, r)
 	if show_vectors and session.state != LevelSession.State.LOST:
 		if bob.velocity.length() > 0.05:

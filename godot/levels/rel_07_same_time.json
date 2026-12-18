@@ -1,0 +1,107 @@
+{
+  "id": "rel_07",
+  "domain": "relativity",
+  "title": "Not at the Same Time",
+  "dimensions": 1,
+  "objectives": [
+    "be fast when the lamps flash, so the right one comes first"
+  ],
+  "concepts": [
+    "simultaneity"
+  ],
+  "math_unlock": [
+    "functions"
+  ],
+  "physics_unlock": [
+    "simultaneity"
+  ],
+  "modules": [
+    "mechanics",
+    "relativity"
+  ],
+  "story": {
+    "intro": [
+      "Two lamps flash at the same moment, says the station. The door only opens for someone who sees the right one first.",
+      "In spacetime, Bob's 'now' is a line. Standing still it is flat. Moving, it tilts."
+    ],
+    "hint": "Be moving right at 0.5 c or more when the lamps flash (the station's 4 s). Then the right lamp flashed first for Bob.",
+    "win": "For the station both lamps flashed together. For fast Bob the right one came first. Both are right. Bob calls it 'simultaneity' and stops arguing with clocks.",
+    "fail_time": "The door stayed shut: for Bob the lamps flashed at the same time. Be fast at the flash."
+  },
+  "rules": {
+    "push_force": 4,
+    "fuel": -1,
+    "par_time": 11,
+    "form": 2
+  },
+  "world": {
+    "bounds": [
+      0,
+      -1,
+      70,
+      2
+    ],
+    "bob": {
+      "position": [
+        2,
+        0
+      ]
+    },
+    "spacetime": true,
+    "now_doors": [
+      {
+        "rect": [
+          40,
+          -1,
+          0.6,
+          2
+        ],
+        "flashes": [
+          24,
+          36
+        ],
+        "at": 4,
+        "need": 0.5
+      }
+    ],
+    "goal": {
+      "rect": [
+        58,
+        -1,
+        6,
+        2
+      ],
+      "max_speed": 1.5
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.5
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 4.0
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 2.75
+    },
+    {
+      "push": [
+        -1,
+        0
+      ],
+      "duration": 4.0
+    }
+  ]
+}

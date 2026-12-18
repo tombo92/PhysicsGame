@@ -500,6 +500,43 @@
           "text": "A long arm turns a heavy wheel more easily than a short one. Mind where you push."
         }
       ]
+    },
+    {
+      "id": "ch_speed",
+      "domain": "relativity",
+      "kicker": "Chapter 16 · Relativity",
+      "title": "Speed Limit",
+      "levels": [
+        "rel_01",
+        "rel_02",
+        "rel_03",
+        "rel_04",
+        "rel_05",
+        "rel_06",
+        "rel_07"
+      ],
+      "intro": [
+        {
+          "scene": "limit",
+          "text": "In this part of the world light is slow. Eight metres a second. Bob could almost jog next to it. Almost."
+        },
+        {
+          "scene": "creep",
+          "text": "Bob pushes and pushes. Every push adds a little less speed. Light speed is a line he gets close to and never crosses."
+        },
+        {
+          "scene": "twoclocks",
+          "text": "Bob now carries his own clock. When he is fast it ticks slower than the station's. Both clocks are right."
+        },
+        {
+          "scene": "squash",
+          "text": "Fast things get shorter, in the direction they move. Bob checks. Bob is flatter. Bob is delighted."
+        },
+        {
+          "scene": "lightcone",
+          "text": "Draw time going up and the track sideways, and Bob's path becomes a line. Light's line is the one he can never lean past."
+        }
+      ]
     }
   ]
 }

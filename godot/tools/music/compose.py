@@ -674,6 +674,38 @@ def track_ch_smash():
                   delay={"time": beat * 0.5, "feedback": 0.25, "insts": {"pluck", "bell"}})
 
 
+def track_ch_speed():
+    """Speed Limit: a fast, light-footed loop that keeps almost catching up.
+    Arpeggios run upwards in ever shorter steps and stop just under the top
+    note (light speed), a steady bass, and a slow pad that ticks like a
+    second clock at half speed. 132 bpm, D major."""
+    bpm = 132
+    beat = 60.0 / bpm
+    bars = 16
+    prog = [chord("D3 F#3 A3"), chord("B2 D3 F#3"), chord("G2 B2 D3"), chord("A2 C#3 E3")]
+    ev = []
+    for bar in range(bars):
+        ch = prog[bar % 4]
+        b0 = bar * 4
+        for k in (0, 2):
+            ev.append(((b0 + k) * beat, 0.9 * beat, ch[0] - 12, "bass", 0.4))
+        # Steps that halve: the run creeps up and never reaches the top.
+        pos = 0.0
+        step = 1.0
+        for k in range(7):
+            ev.append(((b0 + pos) * beat, 0.25 * beat, ch[k % 3] + 24 + 12 * (k // 3), "pluck", 0.13))
+            pos += step
+            step = max(0.25, step * 0.6)
+        if bar % 2 == 1:
+            ev.append(((b0 + 3.5) * beat, 0.4 * beat, ch[2] + 36, "bell", 0.12))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.09))
+        ev.append(((b0 + 1) * beat, 0.05, 0, "brush", 0.1))
+        ev.append(((b0 + 3) * beat, 0.05, 0, "brush", 0.1))
+    return render(ev, bars * 4 * beat, {"pluck": 0.4, "bell": 0.6, "pad": 0.8, "bass": 0.1, "brush": 0.25}, 1.6,
+                  delay={"time": beat * 0.75, "feedback": 0.3, "insts": {"pluck", "bell"}})
+
+
 TRACKS = {
     "ch1_line": track_ch1_line,
     "ch2_up": track_ch2_up,
@@ -690,6 +722,7 @@ TRACKS = {
     "ch_nuclear": track_ch_nuclear,
     "ch_smash": track_ch_smash,
     "ch_rotation": track_ch_rotation,
+    "ch_speed": track_ch_speed,
 }
 
 

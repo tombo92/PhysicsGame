@@ -13,6 +13,7 @@ extends RefCounted
 ##   luminous_bob           is a light source: slow rays in every colour
 ##   social_bob             Rob drifts round him; they bump, and swap who moves
 ##   warm_bob               a warm aura that breathes; he jiggles, gas buzzes round
+##   swift_bob              zips to and fro, flatter when fast, speed streaks
 ##   quantum_bob            is also, faintly, somewhere else
 ##   theoretical_bob        sits on a symmetry axis with his mirror image
 ## At t = 0 every form has Bob at the centre (the web loading screen
@@ -20,7 +21,7 @@ extends RefCounted
 
 const IDS := ["point_bob", "moving_bob", "force_aware_bob", "energy_aware_bob",
 	"field_interacting_bob", "charged_bob", "wave_bob", "luminous_bob", "social_bob", "warm_bob",
-	"spinning_bob", "quantum_bob",
+	"spinning_bob", "swift_bob", "quantum_bob",
 	"theoretical_bob"]
 
 
@@ -134,6 +135,17 @@ static func draw_hero(c: CanvasItem, center: Vector2, r: float, t: float, form: 
 			look = (rob - p).normalized()
 			if u > 0.25 and u < 0.5:
 				mood = "happy"
+		"swift_bob":
+			# Zips across and back; flatter while fast, with his clock slow.
+			var sp := cos(t * 1.3)
+			p.x += sin(t * 1.3) * r * 3.0
+			stretch = Vector2(0, -0.35 * absf(sp))
+			look = Vector2(signf(sp), 0)
+			for k in 3:
+				var y := p.y + (k - 1) * r * 0.4
+				var tail := -signf(sp) * r * (1.4 + 1.2 * absf(sp))
+				c.draw_line(Vector2(p.x - signf(sp) * r * 1.1, y), Vector2(p.x + tail, y),
+					Color(Palette.VELOCITY, 0.5 * absf(sp)), 3.0, true)
 		"spinning_bob":
 			var spin := t * 3.0
 			UiKit.draw_glow(c, p, r * 4.0, Color(Palette.BOB_GLOW, 0.14))

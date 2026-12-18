@@ -1,0 +1,90 @@
+{
+  "id": "rel_04",
+  "domain": "relativity",
+  "title": "Squished",
+  "dimensions": 1,
+  "objectives": [
+    "fit through the flash gate"
+  ],
+  "concepts": [
+    "length_contraction"
+  ],
+  "math_unlock": [
+    "algebra"
+  ],
+  "physics_unlock": [
+    "length_contraction"
+  ],
+  "modules": [
+    "mechanics",
+    "relativity"
+  ],
+  "story": {
+    "intro": [
+      "The flash gate snaps shut for an instant when Bob is in the middle. Standing still, Bob is too long for it.",
+      "Bob has heard that fast things get shorter in the direction they move. Bob would like to test this personally."
+    ],
+    "hint": "At 0.8 c Bob is only 60 % as long. Get up to speed before the gate.",
+    "win": "Bob was flatter going through, in the direction he moved, and only then. Bob calls it 'length contraction' and feels very aerodynamic.",
+    "fail_hazard": "The gate was shorter than Bob. Faster, so he's shorter. Again!"
+  },
+  "rules": {
+    "push_force": 6,
+    "fuel": -1,
+    "par_time": 9,
+    "form": 2
+  },
+  "world": {
+    "bounds": [
+      0,
+      -1.2,
+      70,
+      2.4
+    ],
+    "bob": {
+      "position": [
+        2,
+        0
+      ],
+      "radius": 1.0
+    },
+    "barns": [
+      {
+        "from": 30,
+        "to": 31.2
+      }
+    ],
+    "goal": {
+      "rect": [
+        56,
+        -1.2,
+        6,
+        2.4
+      ],
+      "max_speed": 1.5
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 4.0
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 1.5
+    },
+    {
+      "push": [
+        -1,
+        0
+      ],
+      "duration": 4.0
+    }
+  ]
+}

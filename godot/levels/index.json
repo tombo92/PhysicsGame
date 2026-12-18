@@ -68,6 +68,13 @@
     "thermo_07_maxwells_bob.json",
     "spin_01_bob_has_a_size.json",
     "spin_02_pirouette.json",
-    "spin_03_wheel_of_doors.json"
+    "spin_03_wheel_of_doors.json",
+    "rel_01_speed_limit.json",
+    "rel_02_slow_clocks.json",
+    "rel_03_carry_the_ice.json",
+    "rel_04_squished.json",
+    "rel_05_doppler.json",
+    "rel_06_spacetime.json",
+    "rel_07_same_time.json"
   ]
 }

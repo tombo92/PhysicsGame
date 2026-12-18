@@ -456,13 +456,13 @@ func _on_won() -> void:
 	var body := PackedStringArray([level.line("win", "Bob made it. Bob is as surprised as you are.")])
 	if level.par_time > 0.0:
 		if session.beat_par():
-			body.append("Clock star! %s s, under %s s.%s" % [_num(snappedf(session.elapsed, 0.1)), _num(level.par_time),
+			body.append("Clock star! %s s, under %s s.%s" % [_num(snappedf(session.par_clock(), 0.1)), _num(level.par_time),
 					"" if result.new_clock_star else " (Already yours.)"])
 		else:
 			body.append("Done in %s s. Under %s s earns the clock star, if Bob feels like it." % [
-					_num(snappedf(session.elapsed, 0.1)), _num(level.par_time)])
+					_num(snappedf(session.par_clock(), 0.1)), _num(level.par_time)])
 	var evolved: Dictionary = result.evolved_to
-	_result.form = maxf(level.dimensions, BobForms.form_value(str(evolved.get("id", "point_bob"))))
+	_result.form = maxf(level.drawn_form(), BobForms.form_value(str(evolved.get("id", "point_bob"))))
 	if not evolved.is_empty():
 		body.append("Bob evolved into %s! %s" % [evolved.get("name", "?"), evolved.get("blurb", "")])
 	_result.fill(ResultCard.EVOLVED if not evolved.is_empty() else "Bob made it!",
@@ -491,7 +491,7 @@ func _on_lost() -> void:
 	var key := "fail_hazard" if session.fail_reason == "hazard" else "fail_time"
 	var fallback := "Bob has been gently un-existed. Trying again." if session.fail_reason == "hazard" \
 		else "Bob took too long and got bored. Trying again."
-	var text := level.line(key, fallback)
+	var text := level.line("fail_" + session.fail_reason, level.line(key, fallback))
 	if _fails >= HINT_AFTER_FAILS and level.line("hint") != "":
 		text += "\n" + level.line("hint")
 	_speech.text = text
@@ -721,7 +721,7 @@ func _build_ui() -> void:
 			mood = "happy"
 		elif fmod(_clock, 3.3) < 0.12:
 			mood = "blink"
-		UiKit.draw_bob(face, face.size * 0.5, 15.0, Vector2(1, 0.2), Vector2.ZERO, mood, 0.6, level.dimensions))
+		UiKit.draw_bob(face, face.size * 0.5, 15.0, Vector2(1, 0.2), Vector2.ZERO, mood, 0.6, level.drawn_form()))
 	row.add_child(face)
 	_speech = UiKit.label("", UiKit.SIZE_BODY)
 	_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -761,7 +761,7 @@ func _chip(parent: Control, color: Color) -> Label:
 
 func _build_result_card() -> void:
 	_result = ResultCard.new()
-	_result.form = level.dimensions
+	_result.form = level.drawn_form()
 	add_child(_result)
 	_result.next_pressed.connect(func(): finished.emit(true))
 	_result.again_pressed.connect(_restart)
@@ -821,7 +821,7 @@ func _build_briefing() -> void:
 	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	face.draw.connect(func():
 		var mood := "blink" if fmod(_clock, 3.3) < 0.12 else "normal"
-		UiKit.draw_bob(face, face.size * 0.5, 18.0, Vector2(1, 0.2), Vector2.ZERO, mood, 0.6, level.dimensions))
+		UiKit.draw_bob(face, face.size * 0.5, 18.0, Vector2(1, 0.2), Vector2.ZERO, mood, 0.6, level.drawn_form()))
 	story.add_child(face)
 	var lines := level.intro_lines()
 	var text := UiKit.label("\n".join(lines.slice(0, 2)), UiKit.SIZE_BODY - 2, Palette.TEXT_DIM)

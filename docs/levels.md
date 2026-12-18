@@ -248,3 +248,25 @@ itself (docs/design/3d-entry.md, steps 3 and 4). Boxes are
 - `towers` `[{position, r0, r_min, r_max, omega0, launch}]`: pedestal. Up spreads, down tucks (angular momentum is kept), holding sideways 0.3 s lets go along the stripe.
 - `wheels` `[{center, radius, inertia, friction, pegs: [[radius, angle]], turns, door, rise, start_angle}]`: torque = peg radius times push; turns only if it beats `friction`. One-way (clockwise), stops after `turns`.
 - Seats cost no juice. Use `par_time`; solution replays must tolerate a 0.4 s window.
+
+## Relativity keys (chapter "Speed Limit", module `relativity`)
+
+Light is slow (`world.light_speed`, default 8 m/s). Pushes change Bob's
+proper velocity, so his speed creeps towards c. Bob carries his own clock
+(tau); the par star counts tau (`LevelSession.par_clock`). Levels run on a
+line (`dimensions: 1`) but set `rules.form: 2` so Bob shows his squish.
+
+- `speed_doors` `{rect, need}`: solid unless Bob moves at `need` c or more.
+- `clock_doors` `{rect, open_for, clock}`: open until `open_for` s on
+  `"bob"` (his clock) or `"world"`.
+- `carried_ice` `{melt}`: melts after `melt` s of Bob's time; story key
+  `fail_melted`.
+- `barns` `{from, to}`: flash gate; Bob (rest length 2 x `bob.radius`) fits
+  only if his contracted length is under `to - from`.
+- `colour_doors` `{rect, lamp, sees, need}`: open while the lamp at x =
+  `lamp` looks `"blue"` / `"red"` at beta >= `need`.
+- `friend` `{velocity}`: the goal drifts (catch the friend).
+- `now_doors` `{rect, flashes, at, need}`: two lamps flash at world time
+  `at`; the door opens if Bob moves right at `need` c or more then.
+- `spacetime: true`: the x-t picture above the track.
+- Any `fail_<reason>` story key overrides the generic fail line.

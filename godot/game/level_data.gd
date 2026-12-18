@@ -168,6 +168,13 @@ func em_stops() -> Array:
 
 
 ## The level as Sim3D reads it (3D levels only).
+## Bob's body stage in this level (UiKit.FORM_*): the dimensions, unless
+## rules.form says otherwise (Speed Limit runs on a line, but Bob is long
+## past being a point there and has to show his squish).
+func drawn_form() -> float:
+	return float(rules_def.get("form", dimensions))
+
+
 func sim3d_def() -> Dictionary:
 	return {"world": world_def, "rules": rules_def}
 

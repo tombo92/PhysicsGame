@@ -1,0 +1,94 @@
+{
+  "id": "rel_01",
+  "domain": "relativity",
+  "title": "Speed Limit",
+  "dimensions": 1,
+  "objectives": [
+    "get through the 0.9 c door and stop on the flag"
+  ],
+  "concepts": [
+    "light_speed"
+  ],
+  "math_unlock": [
+    "algebra"
+  ],
+  "physics_unlock": [
+    "light_speed"
+  ],
+  "modules": [
+    "mechanics",
+    "relativity"
+  ],
+  "story": {
+    "intro": [
+      "Light is slow here: 8 m/s. Bob reads the sign twice. Nothing goes faster than light, it says. Not even Bob.",
+      "The door only opens for anyone doing 0.9 c. Bob plans to push very hard."
+    ],
+    "hint": "Every push adds less speed than the one before. Push early and long, the door needs a long run-up, not a hard shove.",
+    "win": "Bob pushed and pushed. His speed crept up to the line and never touched it. Bob calls the line 'c' and is a bit offended by it.",
+    "fail_time": "Bob is still on his way. Light is slow, Bob is slower."
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 11,
+    "par_time": 11,
+    "form": 2
+  },
+  "world": {
+    "bounds": [
+      0,
+      -1,
+      70,
+      2
+    ],
+    "bob": {
+      "position": [
+        2,
+        0
+      ]
+    },
+    "speed_doors": [
+      {
+        "rect": [
+          30,
+          -1,
+          0.6,
+          2
+        ],
+        "need": 0.9
+      }
+    ],
+    "goal": {
+      "rect": [
+        58,
+        -1,
+        5,
+        2
+      ],
+      "max_speed": 1.5
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 5.6
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.5
+    },
+    {
+      "push": [
+        -1,
+        0
+      ],
+      "duration": 5.3
+    }
+  ]
+}

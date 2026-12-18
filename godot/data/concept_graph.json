@@ -52,7 +52,14 @@
       ["radioactivity", "half_life"],
       ["radioactivity", "radiation"],
       ["radiation", "shielding"],
-      ["waves", "quantum"]
+      ["waves", "quantum"],
+      ["light", "light_speed"],
+      ["light_speed", "time_dilation"],
+      ["time_dilation", "proper_time"],
+      ["light_speed", "length_contraction"],
+      ["light", "doppler"],
+      ["time_dilation", "spacetime"],
+      ["spacetime", "simultaneity"]
     ]
   },
   "math": {
@@ -90,6 +97,8 @@
       "blurb": "Jiggles when happy. Grumpy when cold, chatty when warm." },
     { "id": "spinning_bob", "name": "Spinning Bob", "requires": ["rotation", "torque"],
       "blurb": "Has a front now. Turns it on people." },
+    { "id": "swift_bob", "name": "Swift Bob", "requires": ["light_speed", "time_dilation"],
+      "blurb": "Ages a little slower than everyone else. Mentions it often." },
     { "id": "quantum_bob", "name": "Quantum Bob", "requires": ["quantum"],
       "blurb": "Is probably here. Possibly also over there." },
     { "id": "theoretical_bob", "name": "Theoretical Bob", "requires": ["symmetry"],

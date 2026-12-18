@@ -1,0 +1,87 @@
+{
+  "id": "rel_03",
+  "domain": "relativity",
+  "title": "Carry the Ice",
+  "dimensions": 1,
+  "objectives": [
+    "bring the ice to the freezer before it melts"
+  ],
+  "concepts": [
+    "proper_time"
+  ],
+  "math_unlock": [
+    "algebra"
+  ],
+  "physics_unlock": [
+    "proper_time"
+  ],
+  "modules": [
+    "mechanics",
+    "relativity"
+  ],
+  "story": {
+    "intro": [
+      "Bob has an ice cube. It melts after 3 seconds. Bob's seconds: the ice travels with him.",
+      "The freezer is far. Too far for 3 seconds, says the station."
+    ],
+    "hint": "Slow Bob melts it on the way. Fast Bob's clock runs slow, and the ice's does too. Push hard, brake late.",
+    "win": "The ice arrived frozen. The station clock says it took far too long. The ice disagrees, and so does Bob.",
+    "fail_melted": "The ice melted on Bob's clock. Go faster: his seconds get longer.",
+    "fail_time": "Bob dawdled. The ice did not."
+  },
+  "rules": {
+    "push_force": 16,
+    "fuel": -1,
+    "par_time": 6,
+    "form": 2
+  },
+  "world": {
+    "bounds": [
+      0,
+      -1,
+      50,
+      2
+    ],
+    "bob": {
+      "position": [
+        2,
+        0
+      ]
+    },
+    "carried_ice": {
+      "melt": 3
+    },
+    "goal": {
+      "rect": [
+        36,
+        -1,
+        4,
+        2
+      ],
+      "max_speed": 1.5
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 2.0
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 1.4
+    },
+    {
+      "push": [
+        -1,
+        0
+      ],
+      "duration": 2.0
+    }
+  ]
+}

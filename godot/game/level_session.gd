@@ -66,6 +66,9 @@ func reset() -> void:
 	var spin := rotation()
 	if spin != null:
 		spin.setup(level.world_def, kernel.world, bob)
+	var rel := _rel()
+	if rel != null:
+		rel.setup(level.world_def, kernel.world, bob)
 	state = State.PLAYING
 	fail_reason = ""
 	fuel_left = level.fuel if level.has_limited_fuel() else INF
@@ -111,6 +114,11 @@ func rotation() -> RotationModule:
 ## The gas particle layer (chapter 9, part 2), or null.
 func gas() -> GasModule:
 	return kernel.rules.get_module("gas") as GasModule
+
+
+## The Speed Limit layer (relativity), or null.
+func _rel() -> RelativityModule:
+	return kernel.rules.get_module("relativity") as RelativityModule
 
 
 ## The radioactivity layer (chapter 7), or null.
@@ -280,8 +288,12 @@ func _step() -> void:
 func _evaluate() -> void:
 	var w := kernel.world
 	var nuc := nuclear()
-	if w.in_hazard(bob.position) or (nuc != null and nuc.hit):
+	var rel := _rel()
+	if w.in_hazard(bob.position) or (nuc != null and nuc.hit) or (rel != null and rel.hit):
 		_lose("hazard")
+		return
+	if rel != null and rel.melted:
+		_lose("melted")
 		return
 	var smash := em().smash if em() != null else null
 	if smash != null and smash.failed:
@@ -306,6 +318,13 @@ func _lose(reason: String) -> void:
 	bob.thrust = Vector2.ZERO
 
 
+## The clock the par star counts: Bob's own time once he knows relativity
+## (Tom, 2026-12-18), the world clock before.
+func par_clock() -> float:
+	var rel := _rel()
+	return rel.tau if rel != null else elapsed
+
+
 ## Won within the level's par time: the bonus clock star.
 func beat_par() -> bool:
-	return level.par_time > 0.0 and elapsed <= level.par_time
+	return level.par_time > 0.0 and par_clock() <= level.par_time

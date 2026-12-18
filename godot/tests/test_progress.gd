@@ -11,7 +11,7 @@ func _level(unlocks: Array) -> LevelData:
 
 func test_bob_starts_as_a_point() -> void:
 	var g := ConceptGraph.load_default()
-	check(g.evolution.size() == 13, "spec §6: eight forms + Charged, Luminous, Social, Warm, Spinning")
+	check(g.evolution.size() == 14, "spec §6: eight forms + Charged, Luminous, Social, Warm, Spinning, Swift")
 	check(g.stage_for(PackedStringArray()).get("id") == "point_bob", "first form")
 
 

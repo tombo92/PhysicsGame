@@ -190,6 +190,6 @@ func test_every_level_but_the_first_has_a_par_time() -> void:
 		# docs/design/playtest-findings.md D3); spin_* are tuned in their thread.
 		var exempt: bool = l.id == "rad_03" or l.id.begins_with("spin_")
 		if s.run_solution(l.solution, 40.0) == LevelSession.State.WON and not exempt:
-			check(l.par_time >= s.elapsed * 1.1, "%s par %.0f s leaves room over %.1f s" % [l.id, l.par_time, s.elapsed])
-			check(l.par_time <= s.elapsed * 2.0 + 2.0, "%s par %.0f s is a challenge for %.1f s" % [l.id, l.par_time,
-					s.elapsed])
+			var took := s.par_clock()  # Bob's own clock in Speed Limit
+			check(l.par_time >= took * 1.1, "%s par %.0f s leaves room over %.1f s" % [l.id, l.par_time, took])
+			check(l.par_time <= took * 2.0 + 2.0, "%s par %.0f s is a challenge for %.1f s" % [l.id, l.par_time, took])
