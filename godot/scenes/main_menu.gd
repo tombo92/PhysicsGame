@@ -22,6 +22,8 @@ var _built := false
 var _content: Control
 ## Bob's radius on the title screen (the web loading screen hands over here).
 const HERO_BOB_RADIUS := 30.0
+## How long the armed "Reset progress" waits for its second press.
+const RESET_CONFIRM_SECONDS := 5.0
 
 var _clock := 0.0
 var _hero: Control
@@ -358,13 +360,30 @@ func _build_footer(col: VBoxContainer) -> void:
 		var arcade := UiKit.button("Back to the arcade", func(): JavaScriptBridge.get_interface("location").assign("/game"))
 		arcade.theme_type_variation = "TextLink"
 		links.add_child(arcade)
-	var reset := UiKit.button("Reset progress", func():
+	if LevelCatalog.may_reset_progress():
+		links.add_child(_reset_button())
+	col.add_child(_spacer(28))
+
+
+## "Reset progress" asks twice: the first press only arms the button
+## (it says so and falls back after a few seconds), the second one wipes.
+func _reset_button() -> Button:
+	var reset := UiKit.button("Reset progress", func(): pass)
+	reset.theme_type_variation = "TextLink"
+	var armed := [false]
+	reset.pressed.connect(func():
+		if not armed[0]:
+			armed[0] = true
+			reset.text = "Really delete all progress? Press again"
+			get_tree().create_timer(RESET_CONFIRM_SECONDS).timeout.connect(func():
+				if is_instance_valid(reset):
+					armed[0] = false
+					reset.text = "Reset progress")
+			return
 		GameProgress.reset_progress()
 		Settings.forget_intros()
 		level_chosen.emit(-1))
-	reset.theme_type_variation = "TextLink"
-	links.add_child(reset)
-	col.add_child(_spacer(28))
+	return reset
 
 
 func _is_unlocked(i: int) -> bool:
