@@ -423,10 +423,14 @@ static func _strings(v: Variant) -> bool:
 	return v is Array and (v as Array).all(func(s: Variant) -> bool: return s is String)
 
 
-## Tom (2026-12-18): every level is open for every player.
-func test_every_level_is_playable() -> void:
-	check(not LevelCatalog._index().has("coming_soon_from"), "no level is coming soon")
+## Tom (2026-12-18): levels 1 to 24 can be played (one at a time), from
+## level 25 on (the 3D chapter) they are "coming soon".
+func test_coming_soon_starts_after_level_24() -> void:
+	var first: String = str(LevelCatalog._index().get("coming_soon_from", ""))
 	var levels := LevelCatalog.load_all()
-	check(LevelCatalog.playable_count(levels, false) == levels.size(), "players get every level")
+	check(first == "deep_01", "coming soon from deep_01, not '%s'" % first)
+	check(LevelCatalog.playable_count(levels, false) == 24, "players get levels 1-24")
 	check(LevelCatalog.playable_count(levels, true) == levels.size(), "dev mode opens every level")
-	check(LevelCatalog.playable_before(levels, levels[3].id) == 3, "the key still works if it comes back")
+	check(LevelCatalog.playable_before(levels, "") == levels.size(), "no key opens every level")
+	# While the 3D chapter is coming soon nobody needs its engine: prefetch only from there.
+	check(str(LevelCatalog._index().get("prefetch_3d_from", "")) == first, "no 3D prefetch while 3D is coming soon")

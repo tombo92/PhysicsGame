@@ -1,5 +1,6 @@
 {
-  "prefetch_3d_from": "mag_01",
+  "coming_soon_from": "deep_01",
+  "prefetch_3d_from": "deep_01",
   "levels": [
     "mech_01_bob_exists.json",
     "mech_02_brakes.json",
