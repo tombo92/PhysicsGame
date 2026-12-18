@@ -29,7 +29,8 @@
     "hint": "Wait until you point straight up, then press the ability button.",
     "win": "Flip the charge and the magnet pushes the other way: an S instead of a circle. Bob is very pleased with his new button.",
     "fail_hazard": "Ouch. Again!",
-    "fail_time": "Round and round. Flip when you point straight up. Again!"
+    "fail_time": "Round and round. Flip when you point straight up. Again!",
+    "ability_cue": "Now! Flip your charge and the field turns you the other way."
   },
   "rules": {
     "push_force": 3,
@@ -37,6 +38,13 @@
     "par_time": 15,
     "abilities": [
       "flip"
+    ],
+    "ability_needed": true,
+    "ability_cue": [
+      4.6,
+      4.0,
+      2.8,
+      2.2
     ]
   },
   "world": {

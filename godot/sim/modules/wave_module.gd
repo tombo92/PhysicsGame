@@ -35,6 +35,10 @@ extends DomainModule
 const RELEASE_PUSH := 0.45
 const RELEASE_HOLD := 0.15
 const SUBSTEPS := 4
+## The Hum ability: how long a humming gate stays open (s) and how hard a
+## hum pushes a cup along its swing (m/s).
+const HUM_OPEN := 2.5
+const HUM_KICK := 0.8
 
 ## Runtime state of each cup: {type, axis, opening, pos, vel, s, v (spring)
 ## or theta, omega (pendulum), ...the JSON fields}.
@@ -50,6 +54,7 @@ var clock_serial := 0
 var cup_serial := 0
 ## Pendulum loops over the top.
 var loop_serial := 0
+var hum_serial := 0
 
 var _push_force := 4.0
 var _hold := 0.0
@@ -90,6 +95,7 @@ func setup(world_def: Dictionary, world: WorldGeometry, bob: Particle) -> void:
 			"period": maxf(0.1, float(g.get("period", 2.0))),
 			"open_at": float(g.get("open_at", 0.0)),
 			"open_for": float(g.get("open_for", 0.5)),
+			"hummed_until": -1.0,
 		})
 	ropes.clear()
 	for r in world_def.get("ropes", []):
@@ -219,14 +225,42 @@ func _place(cup: Dictionary) -> void:
 func gate_open(i: int, t := -1.0) -> bool:
 	var g: Dictionary = gates[i]
 	var tt := _time if t < 0.0 else t
-	return fposmod(tt - g.open_at, g.period) < g.open_for
+	return tt < float(g.hummed_until) or fposmod(tt - g.open_at, g.period) < g.open_for
 
 
 ## Seconds until gate i next opens (0 while open).
 func gate_wait(i: int) -> float:
 	var g: Dictionary = gates[i]
 	var ph := fposmod(_time - g.open_at, g.period)
-	return 0.0 if ph < g.open_for else g.period - ph
+	return 0.0 if ph < g.open_for or _time < float(g.hummed_until) else g.period - ph
+
+
+## The Hum ability: Bob hums at his own beat. Gates within `radius` of `at`
+## resonate open for HUM_OPEN s (or their own open_for if longer), cups get
+## a kick along the way they already swing (pumped from a distance).
+## Returns how many things answered; `dry` only counts them.
+func hum(at: Vector2, radius: float, dry := false) -> int:
+	var n := 0
+	for g in gates:
+		var r: Rect2 = g.rect
+		if r.grow(radius).has_point(at) and _time >= float(g.hummed_until):
+			n += 1
+			if not dry:
+				g.hummed_until = _time + maxf(HUM_OPEN, float(g.open_for))
+	for i in cups.size():
+		var cup: Dictionary = cups[i]
+		if i == bob_cup or (cup.pos as Vector2).distance_to(at) > radius:
+			continue
+		n += 1
+		if dry:
+			continue
+		if cup.type == "pendulum":
+			cup.omega += HUM_KICK / cup.length * (1.0 if cup.omega >= 0.0 else -1.0)
+		else:
+			cup.v += HUM_KICK * (1.0 if cup.v >= 0.0 else -1.0)
+	if n > 0 and not dry:
+		hum_serial += 1
+	return n
 
 
 func clock_angle(i: int, t := -1.0) -> float:

@@ -1,0 +1,144 @@
+{
+  "id": "rad_04",
+  "domain": "nuclear",
+  "title": "Spit and Recoil",
+  "dimensions": 2,
+  "objectives": [
+    "kick yourself across the spikes"
+  ],
+  "concepts": [
+    "radioactivity",
+    "momentum"
+  ],
+  "math_unlock": [],
+  "physics_unlock": [],
+  "modules": [
+    "mechanics",
+    "nuclear"
+  ],
+  "story": {
+    "intro": [
+      "Bob's tank is bone dry. But he swallowed three unstable nuclei earlier, which seemed like a bad idea at the time.",
+      "Each one can spit out an alpha particle. Out goes the alpha one way, and Bob goes the other."
+    ],
+    "hint": "Point the stick up and to the right, then fire two kicks quickly. The alphas fly backwards, Bob flies forwards.",
+    "ability": "Needed here: no juice at all. Aim with the stick, kick with the button.",
+    "ability_cue": "Aim with the stick, then press the gold button. Twice!",
+    "win": "Every alpha Bob spat backwards pushed him forwards just as hard. That's recoil, and it will matter a lot more later.",
+    "fail_hazard": "Spikes. The kick was a little short. Again!",
+    "fail_time": "Bob ran out of nuclei. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 0,
+    "par_time": 6,
+    "abilities": [
+      "alpha"
+    ],
+    "ability_needed": true,
+    "ability_cue": [
+      0,
+      1,
+      5,
+      4
+    ]
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.3,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        2.5,
+        2.15
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          5,
+          2
+        ]
+      },
+      {
+        "rect": [
+          11,
+          0,
+          13,
+          2
+        ]
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          5,
+          0,
+          6,
+          0.6
+        ]
+      }
+    ],
+    "sheets": [
+      {
+        "rect": [
+          0.3,
+          2,
+          0.3,
+          2.5
+        ],
+        "material": "paper"
+      }
+    ],
+    "goal": {
+      "rect": [
+        16,
+        2,
+        4,
+        3
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        0.6,
+        0.8
+      ],
+      "duration": 0.1
+    },
+    {
+      "ability": "alpha",
+      "push": [
+        0.6,
+        0.8
+      ],
+      "duration": 0.05
+    },
+    {
+      "ability": "alpha",
+      "push": [
+        0.6,
+        0.8
+      ],
+      "duration": 0.05
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 2.0
+    }
+  ]
+}

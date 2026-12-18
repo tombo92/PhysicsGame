@@ -17,8 +17,8 @@ const MENU_EGGS := ["sneeze", "apple", "ghost"]
 ## knows the concept that ends its section, even before the ability is
 ## built: a teaser of what is coming.
 const ABILITY_EGGS := {
-	"skid": "fields", "flip": "induction", "alpha": "radiation", "hum": "interference",
-	"glow": "colour", "pebble": "glancing_collisions", "warm": "thermal_equilibrium",
+	"skid": "superposition", "flip": "induction", "alpha": "half_life", "hum": "interference",
+	"glow": "dispersion", "pebble": "glancing_collisions", "warm": "second_law",
 }
 const CHANCE := 0.03
 const LINES := {

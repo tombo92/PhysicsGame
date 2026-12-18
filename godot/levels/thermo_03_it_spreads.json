@@ -34,7 +34,10 @@
   "rules": {
     "push_force": 4,
     "fuel": 3,
-    "par_time": 18
+    "par_time": 18,
+    "abilities": [
+      "pebble"
+    ]
   },
   "world": {
     "bounds": [

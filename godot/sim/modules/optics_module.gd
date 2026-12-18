@@ -54,6 +54,9 @@ const EPS := 1e-4
 ## Colours a beam can have. White splits into the last three in a prism.
 const COLOURS := ["amber", "white", "red", "green", "blue"]
 const SPECTRUM := ["red", "green", "blue"]
+## The Glow ability: how long Bob shines (s) and how far it reaches (m).
+const GLOW_TIME := 2.0
+const GLOW_RADIUS := 3.0
 
 var sockets: Array[Dictionary] = []
 var mirrors: Array[Dictionary] = []
@@ -77,6 +80,10 @@ var last_lit := -1
 var exit_progress := 0.0
 ## Seconds left in which the session ignores the stick (see HOP_MUTE).
 var mute_left := 0.0
+## The Glow ability: seconds Bob still shines (0 = dark). While he shines,
+## sleeping lamps within GLOW_RADIUS of him that take amber light wake.
+var glow_left := 0.0
+var _glow_at := Vector2.INF
 
 var _push_force := 4.0
 var _hold := 0.0
@@ -160,6 +167,8 @@ func setup(world_def: Dictionary, world: WorldGeometry, bob: Particle) -> void:
 	_hold = 0.0
 	exit_progress = 0.0
 	_cooldown = -1
+	glow_left = 0.0
+	_glow_at = Vector2.INF
 	_dirty = true
 	_update_light()
 
@@ -206,6 +215,10 @@ func resolve_constraints(kernel: SimKernel, dt: float) -> void:
 	var bob := kernel.find_particle("bob")
 	var push := bob.thrust / _push_force if _push_force > 0.0 else Vector2.ZERO
 	mute_left = maxf(0.0, mute_left - dt)
+	if glow_left > 0.0:
+		glow_left = maxf(0.0, glow_left - dt)
+		_glow_at = bob.position if glow_left > 0.0 else Vector2.INF
+		_dirty = true
 	if bob_socket >= 0:
 		_steer(bob, push, dt)
 	else:
@@ -366,11 +379,38 @@ func _trace() -> void:
 			var out := refract(d, n, _index(g, c))
 			stack.append({"o": p + out * EPS, "d": out, "c": c, "n": ray.n + 1})
 	for i in receivers.size():
+		if _glow_at.is_finite() and _glow_reaches(i, _glow_at):
+			hit[i] = true
 		var was: bool = receivers[i].lit
 		receivers[i].lit = hit[i]
 		if hit[i] and not was:
 			lit_serial += 1
 			last_lit = i
+
+
+## The Glow ability: Bob shines for GLOW_TIME. Returns whether there was
+## anything to shine on (a sleeping amber-friendly lamp in reach).
+func glow(at: Vector2) -> bool:
+	if sleeping_near(at) < 0:
+		return false
+	glow_left = GLOW_TIME
+	_glow_at = at
+	_dirty = true
+	_update_light()
+	return true
+
+
+## A sleeping receiver that Bob's glow would wake from `at`, or -1.
+func sleeping_near(at: Vector2) -> int:
+	for i in receivers.size():
+		if not receivers[i].lit and _glow_reaches(i, at):
+			return i
+	return -1
+
+
+func _glow_reaches(i: int, at: Vector2) -> bool:
+	var r: Dictionary = receivers[i]
+	return _colour_matches(r.colour, "amber") and at.distance_to(r.pos) <= GLOW_RADIUS + float(r.radius)
 
 
 ## Direction of a ray with direction d after meeting a glass surface whose

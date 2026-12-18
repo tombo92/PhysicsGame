@@ -1,0 +1,135 @@
+{
+  "id": "wave_05",
+  "domain": "wave",
+  "title": "Hum Along",
+  "dimensions": 2,
+  "objectives": [
+    "hum the gate open and slip through"
+  ],
+  "concepts": [
+    "resonance",
+    "oscillation"
+  ],
+  "math_unlock": [],
+  "physics_unlock": [],
+  "modules": [
+    "mechanics",
+    "wave"
+  ],
+  "story": {
+    "intro": [
+      "A gate that swings open once every ten minutes. Bob is not a patient point mass.",
+      "But the gate has its own beat, and so does Bob. If he hums at its beat right next to it, it might just join in."
+    ],
+    "hint": "Walk up close to the gate, hum, and go through while it swings open.",
+    "ability": "Needed here: the gate only opens for a hum.",
+    "ability_cue": "Close enough. Hum!",
+    "win": "Push something at its own beat and small pushes add up to a big swing. Resonance: Bob opened a gate by singing at it.",
+    "fail_hazard": "The gate closed on Bob. Again!",
+    "fail_time": "Ten minutes is a long time. Again!"
+  },
+  "rules": {
+    "push_force": 4,
+    "fuel": 2.4,
+    "par_time": 7,
+    "abilities": [
+      "hum"
+    ],
+    "ability_needed": true,
+    "ability_cue": [
+      8,
+      0,
+      4,
+      6
+    ]
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.2,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        2,
+        1.15
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          1
+        ]
+      },
+      {
+        "rect": [
+          12,
+          4,
+          0.8,
+          9
+        ]
+      }
+    ],
+    "gates": [
+      {
+        "rect": [
+          12,
+          1,
+          0.8,
+          3
+        ],
+        "period": 1000,
+        "open_at": 600,
+        "open_for": 0.5
+      }
+    ],
+    "goal": {
+      "rect": [
+        19,
+        1,
+        4,
+        3
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.2
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.3
+    },
+    {
+      "ability": "hum",
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.0
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 3.0
+    }
+  ]
+}

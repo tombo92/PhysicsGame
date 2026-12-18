@@ -84,7 +84,7 @@ func test_a_fresh_save_shows_level_by_level() -> void:
 	tree.root.add_child(main)
 	await tree.process_frame
 	var n: int = main.playable
-	check(n == 25, "levels 1-25 are playable")
+	check(n == 26, "levels 1-26 are playable")
 	main.show_menu()
 	await tree.process_frame
 	var menu: MainMenu = main._screen
@@ -94,7 +94,7 @@ func test_a_fresh_save_shows_level_by_level() -> void:
 		check(c.soon == (c.number > n), "card %d coming soon = %s" % [c.number, c.number > n])
 		check(c.disabled == (c.number > 1), "card %d locked until the one before is done" % c.number)
 	check(menu._next_level() == 0, "Play starts at level 1")
-	# Level 25 (3D) is the last playable one: no "Next level", and 26 shows the menu.
+	# Level 26 (3D) is the last playable one: no "Next level", and 27 shows the menu.
 	main.play(n - 1, false)
 	await tree.process_frame
 	check(not (main._screen is MainMenu) and not main._screen.has_next, "no Next level after level %d" % n)

@@ -115,7 +115,8 @@
         "field_01",
         "field_02",
         "field_03",
-        "field_04"
+        "field_04",
+        "field_05"
       ],
       "intro": [
         {
@@ -242,7 +243,8 @@
       "levels": [
         "rad_01",
         "rad_02",
-        "rad_03"
+        "rad_03",
+        "rad_04"
       ],
       "intro": [
         {
@@ -338,7 +340,8 @@
         "wave_01",
         "wave_02",
         "wave_03",
-        "wave_04"
+        "wave_04",
+        "wave_05"
       ],
       "intro": [
         {
@@ -374,7 +377,8 @@
         "light_03",
         "light_04",
         "light_05",
-        "light_06"
+        "light_06",
+        "light_07"
       ],
       "intro": [
         {
@@ -410,7 +414,8 @@
         "mom_03",
         "mom_04",
         "mom_05",
-        "mom_06"
+        "mom_06",
+        "mom_07"
       ],
       "intro": [
         {
@@ -447,7 +452,8 @@
         "thermo_04",
         "thermo_05",
         "thermo_06",
-        "thermo_07"
+        "thermo_07",
+        "thermo_08"
       ],
       "intro": [
         {

@@ -23,8 +23,8 @@ const LEVEL_KEYS := {
 		"world",
 		"solution",
 	],
-	"story": ["intro", "hint", "win", "fail_hazard", "fail_time", "fail_melted"],
-	"rules": ["push_force", "fuel", "par_time", "time_limit", "abilities", "form"],
+	"story": ["intro", "hint", "win", "fail_hazard", "fail_time", "fail_melted", "ability", "ability_cue"],
+	"rules": ["push_force", "fuel", "par_time", "time_limit", "abilities", "ability_needed", "ability_cue", "form"],
 	"world":
 	[
 		"bounds",
@@ -302,6 +302,11 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 			if key == "abilities":
 				if not _strings(rules[key]):
 					out.append("rules.abilities must be a list of ability ids")
+			elif key == "ability_needed":
+				if not rules[key] is bool:
+					out.append("rules.ability_needed must be true or false")
+			elif key == "ability_cue":
+				out.append_array(_shape(rules, key, 4, "rules"))
 			elif not _number(rules[key]):
 				out.append("rules.%s must be a number" % key)
 	var world: Variant = d.get("world", {})
@@ -440,14 +445,14 @@ static func _strings(v: Variant) -> bool:
 	return v is Array and (v as Array).all(func(s: Variant) -> bool: return s is String)
 
 
-## Tom (2026-12-18): levels 1 to 25 can be played (one at a time; 25 is
-## the first 3D level), from level 26 on they are "coming soon".
-func test_coming_soon_starts_after_level_25() -> void:
+## Tom (2026-12-18): levels up to the first 3D level can be played (one at
+## a time; with Parking Spot that is level 26), from then on "coming soon".
+func test_coming_soon_starts_after_level_26() -> void:
 	var first: String = str(LevelCatalog._index().get("coming_soon_from", ""))
 	var levels := LevelCatalog.load_all()
 	check(first == "deep_02", "coming soon from deep_02, not '%s'" % first)
-	check(LevelCatalog.playable_count(levels, false) == 25, "players get levels 1-25")
-	check(levels[24].dimensions == 3, "level 25 is the first 3D level")
+	check(LevelCatalog.playable_count(levels, false) == 26, "players get levels 1-26")
+	check(levels[25].dimensions == 3, "level 26 is the first 3D level")
 	check(LevelCatalog.playable_count(levels, true) == levels.size(), "dev mode opens every level")
 	check(LevelCatalog.playable_before(levels, "") == levels.size(), "no key opens every level")
 	# Level 25 runs on the 3D engine: warm the cache from the magnetism chapter on.

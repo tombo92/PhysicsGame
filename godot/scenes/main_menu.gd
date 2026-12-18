@@ -335,8 +335,12 @@ func _chapter_block(col: VBoxContainer, ch: Dictionary, idx: Array[int]) -> void
 		card.soon = i >= playable
 		card.done = card.done and not card.soon
 		card.disabled = not _is_unlocked(i)
+		if card.done:
+			var bring := Abilities.for_play(levels[i], GameProgress.model.physics_known, true)
+			card.replay_ability = bring[0] if not bring.is_empty() else ""
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.tooltip_text = "" if not card.disabled else (
+		card.tooltip_text = ("Replay with %s" % Abilities.ALL[card.replay_ability].name
+			if card.replay_ability != "" else "") if not card.disabled else (
 			"Coming soon: Bob is still building this one." if card.soon else "Finish the level before to unlock this one.")
 		card.pressed.connect(func(): level_chosen.emit(i))
 		grid.add_child(UiKit.juice(card))

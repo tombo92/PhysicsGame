@@ -1,0 +1,170 @@
+{
+  "id": "thermo_08",
+  "domain": "thermo",
+  "title": "Pocket Stove",
+  "dimensions": 2,
+  "objectives": [
+    "warm the gas until the lid lifts you to the flag"
+  ],
+  "concepts": [
+    "temperature",
+    "pressure"
+  ],
+  "math_unlock": [],
+  "physics_unlock": [],
+  "modules": [
+    "mechanics",
+    "thermo"
+  ],
+  "story": {
+    "intro": [
+      "Bob is standing on a lid over a column of cold gas, and there is no stove anywhere. The flag is up on the ledge, far out of reach.",
+      "Bob has sorted fast particles from slow ones by hand. Making a few of them faster himself should be easy by now."
+    ],
+    "hint": "Stand on the lid and warm up, again and again. Hotter gas pushes harder and the lid goes up.",
+    "ability": "Needed here: Bob is the stove.",
+    "ability_cue": "Standing on the lid. Warm up!",
+    "win": "Faster particles hit the lid harder and more often. Bob warmed the gas and the pressure did the lifting.",
+    "fail_hazard": "Too hot to handle. Again!",
+    "fail_time": "The gas went cold. Again!"
+  },
+  "rules": {
+    "push_force": 4,
+    "fuel": 3.0,
+    "par_time": 11,
+    "abilities": [
+      "warm"
+    ],
+    "ability_needed": true,
+    "ability_cue": [
+      4,
+      0,
+      4,
+      9
+    ]
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.2,
+    "gravity": [
+      0,
+      -6
+    ],
+    "bob": {
+      "position": [
+        5.2,
+        1.15
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          4,
+          10
+        ]
+      },
+      {
+        "rect": [
+          8,
+          0,
+          16,
+          7
+        ]
+      }
+    ],
+    "zones": [
+      {
+        "rect": [
+          4,
+          0,
+          4,
+          9
+        ],
+        "temp": 0.0,
+        "label": "gas"
+      }
+    ],
+    "pistons": [
+      {
+        "zone": 0,
+        "rect": [
+          4,
+          0.5,
+          4,
+          0.5
+        ],
+        "rise": 6.6
+      }
+    ],
+    "goal": {
+      "rect": [
+        17,
+        7,
+        4,
+        2.5
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.3
+    },
+    {
+      "ability": "warm",
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.3
+    },
+    {
+      "ability": "warm",
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.3
+    },
+    {
+      "ability": "warm",
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.3
+    },
+    {
+      "ability": "warm",
+      "push": [
+        0,
+        0
+      ],
+      "duration": 1.8
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.8
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 3.0
+    }
+  ]
+}
