@@ -220,6 +220,17 @@ What has to be built:
 | 3 3D kernel + view layer + engine switch | L | deep_01–03 playable, deterministic replays |
 | 4 Corkscrew, Deep Bob, intro, music | M | all 4 levels pass solver, web play and review |
 
+**Step 3 started (2026-12-18):** `godot/sim3d/sim3d.gd` (`Sim3D`) is the
+data-driven 3D kernel: body mode (walk, hop in the lane view, stand on box
+tops, boxes that overlap his height are walls, `pit_below`), point mode
+(launcher with speed stops, exact rotation about B, helix), view gates. The
+four levels live in `godot/levels3d/` (not in the 2D index yet) and follow
+the design sheets in project files `bob-3d-chapter/`; `tests/test_sim3d.gd`
+replays them and checks wall/hop, gate, diagonal, drop-line bars, helix
+pitch and "only stop 3". Still to build: the view layer (from the spike's
+`deep_spike.gd`), the engine switch, the chapter entry and `prefetch_3d_from`
+(stays on mag_03 until the chapter is in the index).
+
 If the spike misses its targets (frame rate or readability on phones),
 fall back to "2.5D": keep the 2D engine and fake depth with a second
 orthographic view drawn side by side. Decide that after step 1, not now.
