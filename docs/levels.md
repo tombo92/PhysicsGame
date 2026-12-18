@@ -120,6 +120,26 @@ corner.
     "pistons": [{ "zone": 0, "rect": [4, 0.5, 4, 0.5], "rise": 6.5 }],
     // Solid until its zone reaches `melt`, then gone for good.
     "ice": [{ "rect": [15.5, 1, 1, 6], "zone": 2, "melt": 0.5 }],
+    // A tiny heat engine: a toothed carriage (solid) the piston pushes up.
+    // Heating from `cold` to `hot` lifts it one `notch`, the pawl holds it
+    // while the gas cools, cooling to `cold` arms the next stroke.
+    "ratchets": [{ "piston": 0, "rect": [5.2, 1, 3.8, 1.4], "notch": 1, "notches": 3, "cold": 0.25, "hot": 0.75 }],
+
+    // Chapter 9, part 2 (module "gas"): real particles (ideal gas, seeded).
+    // Bob stays outside the box; colour 0 is blue, 1 red.
+    "gas": { "rect": [3, 1, 14, 5], "seed": 5, "fill": [{ "rect": [3, 1, 6.85, 5], "n": 70, "colour": 0, "speed": [1.4, 2.2] }] },
+    // Inner walls: "fixed", "lift" (gone once its handle is touched) or "gate".
+    "gas_walls": [{ "rect": [9.85, 1, 0.3, 5], "kind": "lift" }],
+    "handles": [{ "position": [4.2, 6.4], "wall": 0 }],
+    // Eyes average what they see (0.6 s) with a little hysteresis:
+    // want "pure" (>= 95 % of colour), "mixed" (>= 35 % each), "hot"
+    // (mean speed^2 >= level x the start mean).
+    "eyes": [{ "rect": [3, 1, 2.2, 5], "want": "pure", "colour": 0 }],
+    "gas_doors": [{ "rect": [9, 6, 0.4, 3.6], "needs": [0] }],
+    // Bob sits on a gate (bob.seated starts him there): sideways opens it
+    // for `cost` juice per second. With "sort" he is Maxwell's demon:
+    // right lets fast ones pass left to right, left lets slow ones go left.
+    "seat": { "position": [12, 6.15], "gate": 0, "cost": 0.4, "launch": 3, "sort": true },
 
     // ── Electricity and magnetism (modules: ["mechanics", "em"]) ──
     // bob.charge: -1, 0 or +1 at the start.

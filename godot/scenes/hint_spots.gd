@@ -10,11 +10,21 @@ static func gravity_spot(v: WorldView, sb: Rect2, goal: Rect2) -> Vector2:
 	var corners := [Vector2(sb.size.x - 24, 30), Vector2(98, 30),
 			Vector2(sb.size.x - 24, sb.size.y - 24), Vector2(98, sb.size.y - 24)]
 	var busy := blockers(v, goal)
+	var best: Vector2 = corners[0]
+	var least := INF
 	for c in corners:
 		var box := Rect2(sb.position + c - Vector2(84, 20), Vector2(104, 34))
-		if not busy.any(func(r: Rect2) -> bool: return r.intersects(box)):
+		# Covering the goal is worst, a wall only hides wall.
+		var cost := 0.0
+		for i in busy.size():
+			if busy[i].intersects(box):
+				cost += busy[i].intersection(box).get_area() * (50.0 if i == 0 else 1.0) + 1.0
+		if cost == 0.0:
 			return sb.position + c
-	return sb.position + corners[0]
+		if cost < least:
+			least = cost
+			best = c
+	return sb.position + best
 
 
 ## Screen rectangles of everything the gravity hint must not cover: every

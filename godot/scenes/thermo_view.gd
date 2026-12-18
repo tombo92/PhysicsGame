@@ -25,6 +25,8 @@ static func draw_world(v: WorldView, heat: ThermoModule, t: float) -> void:
 		_draw_zone(v, heat, i, s, t)
 	for p in heat.pistons:
 		_draw_lid(v, p)
+	for i in heat.ratchets.size():
+		_draw_ratchet(v, heat, i, s)
 	for c in heat.ice:
 		_draw_ice(v, c, t)
 	for i in heat.heaters.size():
@@ -118,6 +120,48 @@ static func _draw_lid(v: WorldView, p: Dictionary) -> void:
 		v.draw_circle(Vector2(x, r.get_center().y), 2.0, Palette.WALL_EDGE)
 
 
+## The tiny engine: a toothed rack, the carriage the piston pushes up (a rod
+## from the lid while a stroke is running), the pawl, and one dot per notch
+## that lights up when the pawl clicks in.
+static func _draw_ratchet(v: WorldView, heat: ThermoModule, i: int, s: float) -> void:
+	var r: Dictionary = heat.ratchets[i]
+	var car := v.rect_to_screen(r.rect)
+	var base := v.rect_to_screen(r.base)
+	var top_y := base.end.y - (float(r.notches) * float(r.notch) + base.size.y / s) * s
+	# The rack: a post left of the carriage with one tooth per notch.
+	var rack := Rect2(Vector2(base.position.x - 0.35 * s, top_y), Vector2(0.28 * s, base.end.y - top_y))
+	v.draw_rect(rack, Palette.WALL)
+	v.draw_rect(rack, Palette.WALL_EDGE, false, 1.5)
+	for k in int(r.notches) + 1:
+		var y := base.position.y - k * float(r.notch) * s
+		var tooth := PackedVector2Array([Vector2(rack.end.x, y), Vector2(rack.end.x + 0.16 * s, y - 0.12 * s),
+			Vector2(rack.end.x, y - 0.24 * s)])
+		v.draw_colored_polygon(tooth, Palette.WALL_EDGE)
+	# The rod: from the piston lid to the carriage's underside, taut during a stroke.
+	var lid: Rect2 = v.rect_to_screen(heat.pistons[r.piston].rect)
+	var stroke := heat.ratchet_stroke(i)
+	var rod_from := Vector2(lid.get_center().x, lid.position.y)
+	var rod_to := Vector2(car.position.x + 0.2 * s, car.end.y - 0.1 * s)
+	v.draw_line(rod_from, rod_to, Color(Palette.TEXT_DIM, 0.35 + 0.5 * stroke), 2.5, true)
+	# The carriage plate.
+	v.draw_rect(car, Palette.WALL)
+	v.draw_rect(Rect2(car.position, Vector2(car.size.x, minf(6.0, car.size.y))), Palette.ACCENT.darkened(0.15))
+	v.draw_rect(car, Palette.WALL_EDGE, false, 2.0)
+	# The pawl: a small yellow wedge on the rack at the carriage's height.
+	var py := car.position.y + 3.0
+	v.draw_colored_polygon(PackedVector2Array([Vector2(rack.end.x, py - 5.0), Vector2(car.position.x, py),
+		Vector2(rack.end.x, py + 5.0)]), Palette.ACCENT)
+	# Cycle dots above the rack.
+	var d := clampf(0.16 * s, 5.0, 9.0)
+	var n := int(r.notches)
+	for k in n:
+		var c := Vector2(rack.get_center().x + (k - (n - 1) * 0.5) * d * 2.6, top_y - d * 2.2)
+		var done := k < int(r.count)
+		v.draw_circle(c, d, Palette.ACCENT if done else Color(Palette.TEXT_DIM, 0.35))
+		if done:
+			UiKit.draw_glow(v, c, d * 2.2, Color(Palette.ACCENT, 0.25))
+
+
 static func _draw_ice(v: WorldView, c: Dictionary, t: float) -> void:
 	var r := v.rect_to_screen(c.rect)
 	if c.melted:
@@ -193,6 +237,12 @@ static func track(v: WorldView, heat: ThermoModule, riding: bool) -> bool:
 		riding = true
 		v.add_ring(v.to_screen(v.session.bob.position), 50.0, 0.35, Palette.BOB_GLOW)
 		v.hopped.emit()
+	if int(seen.get("click", 0)) != heat.click_serial:
+		seen.click = heat.click_serial
+		for r in heat.ratchets:
+			var c := v.rect_to_screen(r.rect)
+			v.add_ring(Vector2(c.position.x, c.position.y), 50.0, 0.4, Palette.ACCENT)
+		v.thermo_event.emit("melt", 0.0)
 	if int(seen.get("melt", 0)) != heat.melt_serial:
 		seen.melt = heat.melt_serial
 		var c := v.rect_to_screen(heat.ice[heat.last_melt].rect).get_center()
@@ -208,4 +258,5 @@ static func track(v: WorldView, heat: ThermoModule, riding: bool) -> bool:
 
 ## Start counting from the session's current state (after a reset).
 static func sync(v: WorldView, heat: ThermoModule) -> void:
-	v.thermo_seen = {"enter": heat.enter_serial, "release": heat.release_serial, "melt": heat.melt_serial}
+	v.thermo_seen = {"enter": heat.enter_serial, "release": heat.release_serial, "melt": heat.melt_serial,
+		"click": heat.click_serial}

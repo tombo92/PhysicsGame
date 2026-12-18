@@ -53,6 +53,9 @@
     "thermo_02_pressure_lift.json",
     "thermo_03_it_spreads.json",
     "thermo_04_just_right.json",
+    "thermo_05_cant_unmix.json",
+    "thermo_06_tiny_engine.json",
+    "thermo_07_maxwells_bob.json",
     "spin_01_bob_has_a_size.json",
     "spin_02_pirouette.json",
     "spin_03_wheel_of_doors.json"

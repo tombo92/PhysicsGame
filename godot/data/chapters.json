@@ -382,7 +382,10 @@
         "thermo_01",
         "thermo_02",
         "thermo_03",
-        "thermo_04"
+        "thermo_04",
+        "thermo_05",
+        "thermo_06",
+        "thermo_07"
       ],
       "intro": [
         {
