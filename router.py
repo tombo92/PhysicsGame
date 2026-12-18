@@ -44,7 +44,10 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 
-from server import module_api  # the gateway's public module interface (ADR-032)
+try:
+    from server import module_api  # the gateway's public module interface (ADR-032)
+except ImportError:  # run standalone (tests/web/smoke.py): no gateway, no admin
+    module_api = None
 
 router = APIRouter(prefix="/game", tags=["games"])
 
@@ -214,7 +217,7 @@ async def bob_page(request: Request, engine: str = "2d"):
     # The admin decision is made here, from the session cookie, never from
     # anything the page could set itself: the game only shows the admin-only
     # "Reset progress" when it finds this marker.
-    if await module_api.is_admin(request):
+    if module_api is not None and await module_api.is_admin(request):
         html = html.replace("<head>", f'<head>\n{ADMIN_MARKER}', 1)
     return HTMLResponse(content=html, headers={"Cache-Control": "no-cache", "Vary": "Cookie"})
 
