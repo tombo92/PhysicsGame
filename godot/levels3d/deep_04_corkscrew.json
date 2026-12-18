@@ -1,0 +1,129 @@
+{
+  "domain": "mechanics",
+  "dimensions": 3,
+  "id": "deep_04",
+  "title": "Corkscrew",
+  "rules": {
+    "mode": "point"
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      0,
+      14,
+      8,
+      8
+    ],
+    "fields": [
+      {
+        "box": [
+          0,
+          0,
+          0,
+          14,
+          8,
+          8
+        ],
+        "b": [
+          2,
+          0,
+          0
+        ]
+      }
+    ],
+    "bob": {
+      "position": [
+        1,
+        4,
+        4
+      ]
+    },
+    "launcher": {
+      "position": [
+        1,
+        4,
+        4
+      ],
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "speeds": [
+        0.9,
+        1.2,
+        1.5,
+        1.8,
+        2.1
+      ],
+      "stop": 0,
+      "side": [
+        0,
+        2,
+        0
+      ],
+      "charge": 1
+    },
+    "goal": {
+      "box": [
+        10.17,
+        3.4,
+        3.4,
+        0.5,
+        1.2,
+        1.2
+      ]
+    },
+    "views": [
+      {
+        "name": "along"
+      },
+      {
+        "name": "across"
+      }
+    ],
+    "gates": [
+      {
+        "center": [
+          2.0,
+          4,
+          4
+        ],
+        "radius": 3,
+        "axis": "x",
+        "to_view": 1
+      }
+    ]
+  },
+  "solution": [
+    {
+      "stick": [
+        1,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "stick": [
+        0,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "stick": [
+        1,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "stick": [
+        0,
+        -1
+      ],
+      "duration": 0.35
+    }
+  ]
+}

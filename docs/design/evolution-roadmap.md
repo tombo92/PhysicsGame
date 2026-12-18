@@ -338,6 +338,15 @@ through a gap only at high speed; "simultaneous" flashes disagree. Math:
 ratios, square roots, γ as Bob's "squish factor". Keep it playful and
 honest: no twin paradox lectures.
 
+> **Update 2026-12-18 (Tom): time dilation is a core mechanic, not one level.**
+> From "Speed Limit" on Bob carries his own clock next to the world clock
+> (HUD), with a small in-game light speed (c = 8 m/s) so the effect is big.
+> The par star then counts Bob's own time (fast runs are rewarded twice), and
+> puzzles use things that age with Bob: ice that melts on his clock, a
+> half-life lump that only reaches the detector when fast (muons), a carried
+> timer vs a wall timer. Replays in later chapters show both clocks; trophy
+> "Younger Bob". Design sheet: project files bob-next-chapters/.
+
 > **Update 2026-12-17 (Tom): relativity and 4D come back later.** The speed
 > limit idea above is not a one-off chapter: from "Speed Limit" on, relativity
 > is picked up again in later levels (clock-tick doors, Doppler colour,
