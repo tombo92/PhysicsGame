@@ -1,0 +1,83 @@
+# Auto-merge for trivial pull requests (Homeserver ADR-039; the script is an
+# identical copy of Homeserver's .github/scripts/automerge.py).
+#
+# Only pull requests with the label `automerge` that meet the narrow rules in
+# .github/scripts/automerge.py (documentation only, no ADR records, no CI,
+# deploy, config, module or agent files, small, author tombo92, branch on the
+# newest main, every check green) are merged without Tom. Everything else
+# waits for Tom as before. When in doubt nothing is merged.
+#
+# Two jobs, kept apart on purpose:
+#   check  runs on the pull request's own code with a read-only token and no
+#          secrets. It is the green check every docs pull request has,
+#          also where the regular tests skip documentation.
+#   merge  runs the script from main (workflow_run / pull_request_target),
+#          never checks out pull request code, re-reads everything from the
+#          API and merges exactly the head commit it judged.
+#
+# The merge uses GITHUB_TOKEN, so the push to main starts no workflow: a
+# docs merge does not release or deploy. Bot pin bumps are therefore not
+# auto-merged (they need a release).
+name: Automerge
+
+on:
+  pull_request:
+    types: [opened, labeled, synchronize, reopened, ready_for_review]
+  pull_request_target:
+    types: [labeled]
+  workflow_run:
+    workflows: ["Godot tests", "Automerge"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: automerge-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'merge' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Automerge-Prüfung
+    if: >-
+      github.event_name == 'pull_request' &&
+      contains(github.event.pull_request.labels.*.name, 'automerge')
+    runs-on: ubuntu-slim  # 1 vCPU, cheapest billed runner; Python 3.12 is preinstalled
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Conflict markers and encoding
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 .github/scripts/automerge.py check
+
+  merge:
+    name: Automerge
+    if: >-
+      (github.event_name == 'pull_request_target' && github.event.label.name == 'automerge') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-slim  # 1 vCPU, cheapest billed runner; Python 3.12 is preinstalled
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+    steps:
+      # The default branch, never the pull request: this job has a write token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Merge pull requests that meet every rule
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/automerge.py merge

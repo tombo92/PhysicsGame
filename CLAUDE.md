@@ -4,6 +4,7 @@ Godot 4.8 Spiel, als Web-Build über den Homeserver ausgeliefert (Submodul `modu
 
 ## Git
 - Nie direkt auf `main` pushen. Immer Branch und Pull Request, Merge nur durch Tom.
+- Ausnahme Auto-Merge (Homeserver ADR-039): Label `automerge` nur setzen, wenn der PR ausschließlich Doku ändert (`docs/**/*.md`, `README.md`, `CHANGELOG.md`, nur hinzugefügt/geändert, höchstens 10 Dateien und 400 Zeilen), kein `CLAUDE.md`, nichts unter `.github/` oder `.claude/`, kein Code, keine Config, keine Submodul-Zeiger. Bei Zweifeln kein Label. Der Workflow `automerge.yml` merged erst nach grüner CI auf aktuellem `main`; selbst mergen bleibt verboten.
 - `web/` nie in einem PR ändern: die CI exportiert und committet es nach dem Merge (Wiederherstellen: `git checkout origin/main -- web`).
 - Versionen: jeder Merge, der das Spiel ändert, wird automatisch ein Patch-Release (`VERSION` zählt der Bot hoch). Für Minor/Major im PR selbst `VERSION` erhöhen (z. B. `1.1.0`). Siehe README, „Versions and releases“.
 - Submodul `.ai-toolchain`: nach dem Clone `git submodule update --init --recursive`, dann `bash .ai-toolchain/setup.sh`. Danach die Claude-Code-Sitzung neu starten.
