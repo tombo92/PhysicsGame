@@ -56,6 +56,17 @@ static func dev_mode() -> bool:
 	return false
 
 
+## May this player wipe the saved progress? On the arcade the page carries
+## <meta name="bob-admin"> only when the server saw an admin session (the
+## router sets it; nothing in the page can); off the web (desktop, tests)
+## there is no arcade to protect.
+static func may_reset_progress() -> bool:
+	if not OS.has_feature("web"):
+		return true
+	var doc = JavaScriptBridge.get_interface("document")
+	return doc != null and doc.querySelector('meta[name="bob-admin"]') != null
+
+
 static func load_all() -> Array[LevelData]:
 	var levels: Array[LevelData] = []
 	for path in level_paths():

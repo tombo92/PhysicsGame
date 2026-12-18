@@ -44,6 +44,8 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 
+from server import module_api  # the gateway's public module interface (ADR-032)
+
 router = APIRouter(prefix="/game", tags=["games"])
 
 _MODULE_DIR = Path(__file__).resolve().parent
@@ -193,8 +195,11 @@ def _versioned_page(html: str, variant: str = "2d") -> str:
     return html.replace("</head>", preload + "</head>", 1)
 
 
+ADMIN_MARKER = '<meta name="bob-admin" content="1">'
+
+
 @router.get("/bob", response_class=HTMLResponse)
-async def bob_page(engine: str = "2d"):
+async def bob_page(request: Request, engine: str = "2d"):
     """The Godot game, or the intro while no web export is present.
 
     ``?engine=3d`` runs the same game on the 3D engine (3D chapters); it
@@ -206,7 +211,12 @@ async def bob_page(engine: str = "2d"):
     html = _versioned_page(_GAME_HTML.read_text(encoding="utf-8"), variant)
     # Godot's page loads bob.js, bob.wasm and bob.pck by relative URL.
     html = html.replace("<head>", f'<head>\n<base href="{_PLAY_BASE}">', 1)
-    return HTMLResponse(content=html, headers={"Cache-Control": "no-cache"})
+    # The admin decision is made here, from the session cookie, never from
+    # anything the page could set itself: the game only shows the admin-only
+    # "Reset progress" when it finds this marker.
+    if await module_api.is_admin(request):
+        html = html.replace("<head>", f'<head>\n{ADMIN_MARKER}', 1)
+    return HTMLResponse(content=html, headers={"Cache-Control": "no-cache", "Vary": "Cookie"})
 
 
 @router.get("/bob/intro", response_class=HTMLResponse)
