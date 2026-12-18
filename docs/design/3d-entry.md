@@ -242,10 +242,8 @@ intro scenes (`scenes/story_deep.gd`) and their own track (`ch_deep.ogg`).
   afterwards (it runs the 2D levels too).
 - `prefetch_3d_from` is now `mag_01`: the whole magnetism chapter warms the
   cache.
-- Since every level is open from the start (Tom, 2026-12-18) a player can
-  reach the 3D chapter straight from the menu, so the menu also starts the
-  prefetch once it has been on screen for `EnginePrefetch.MENU_DELAY` (4 s),
-  once per session; the switch itself starts it at the latest.
+- The engine switch itself also starts the prefetch (`start_now()`), for a
+  player who reached the 3D chapter in a new browser.
 - Switch, smoother (2026-12-18): the 2D page shows a card in the loading
   screen's colours with its first 3D line, then reloads; the 3D page's loader
   shows 3D lines, keeps Bob hopping with compositor (CSS) animations while the

@@ -56,11 +56,9 @@ static func maybe_start(level_id: String) -> bool:
 	return start_now()
 
 
-## Every level is open (Tom, 2026-12-18), so a player can reach the 3D
-## chapter straight from the menu: the menu starts the prefetch once it has
-## been on screen for MENU_DELAY seconds (main_menu.gd), and the engine
-## switch itself starts it at the latest.
-const MENU_DELAY := 4.0
+## The engine switch (main.gd) also calls start_now(): if the player got to
+## the 3D chapter without the prefetch (a new browser), the download at least
+## starts while the switch card is on screen.
 
 
 static func _can_start() -> bool:
