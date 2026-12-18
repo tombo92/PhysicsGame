@@ -80,6 +80,23 @@ For a local look run `godot/tools/export_web.sh` (not committed). If an old
 branch still carries `web/` changes: `git checkout origin/main -- web`
 (or `godot/tools/resolve_web_conflict.sh` during a merge).
 
+### Versions and releases
+
+`VERSION` is the version Bob shows (intro page, `/health`, the Homeserver's
+arcade hub). Releases started at **v1.0.0** and are made by CI, in the same
+`publish-web` job that commits `web/`
+([`.github/scripts/release_version.py`](.github/scripts/release_version.py)):
+
+| Merged change | Release |
+|---|---|
+| anything that ships (game, `web/`, `router.py`, templates, static, engine) | patch, e.g. v1.0.0 → v1.0.1; the bot writes the number to `VERSION` (and Godot's version strings) in its `chore(web): export of <sha>, v1.0.1` commit |
+| the pull request raises `VERSION` itself (e.g. to `1.1.0` or `2.0.0`) | exactly that number: this is how a minor or major release is made |
+| only docs, tests, CI or `*.md` | none |
+
+Each release is a git tag `vX.Y.Z` plus a GitHub release with notes generated
+from the merged pull requests. Rules are tested by
+`python3 -m unittest discover -s tests/release` (part of the lint job).
+
 ## Running the browser intro
 
 This repo is consumed as a git submodule by the
