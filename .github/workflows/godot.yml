@@ -10,6 +10,8 @@ on:
       - "engine/**"
       - "tests/**"
       - "router.py"
+      - "VERSION"
+      - ".github/scripts/**"
       - ".github/workflows/godot.yml"
 
 # A newer commit on the same pull request cancels the older run. Every run
@@ -39,6 +41,8 @@ jobs:
         run: cd godot && gdlint $(git ls-files '*.gd')
       - name: CSP check
         run: python3 tests/web/check_csp.py
+      - name: Release version rules
+        run: python3 -m unittest discover -s tests/release
 
   test:
     runs-on: ubuntu-latest
@@ -160,11 +164,17 @@ jobs:
           path: smoke-shots/
 
   publish-web:
-    # After a merge: commit the fresh export to main. The homeserver pins
-    # this commit (its bot opens the bump pull request), so nobody ever
-    # merges, exports or resolves conflicts in web/ by hand. Runs only when
-    # lint, tests and the browser check passed. The push uses GITHUB_TOKEN,
-    # so it does not start another run.
+    # After a merge: commit the fresh export to main and publish a release.
+    # The homeserver pins this commit (its bot opens the bump pull request),
+    # so nobody ever merges, exports or resolves conflicts in web/ by hand.
+    # Runs only when lint, tests and the browser check passed. The push uses
+    # GITHUB_TOKEN, so it does not start another run.
+    #
+    # Releases (.github/scripts/release_version.py): every merge that changes
+    # the game is a patch release (v1.0.0 -> v1.0.1), written back to VERSION
+    # in the same bot commit. For a minor or major release the pull request
+    # raises VERSION itself (e.g. to 1.1.0); that number is then released as
+    # it is. Merges touching only docs, tests or CI make no release.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [lint, test, browser-smoke]
     runs-on: ubuntu-latest
@@ -176,27 +186,52 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # tags and history: the last release and its notes
       - uses: actions/download-artifact@v4
         with:
           name: web-build
           path: /tmp/web-build
-      - name: Commit web/ to main
+      - name: Commit web/ and the version to main
+        id: publish
         run: |
-          git fetch -q origin main
+          git fetch -q --tags origin main
           if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
             echo "main moved on; the run for the newer commit publishes web/."
+            echo "release=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           rm -rf web && mkdir web && cp -r /tmp/web-build/. web/
-          git add -A web
+          python3 .github/scripts/release_version.py > /tmp/release.env
+          cat /tmp/release.env
+          . /tmp/release.env
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          git add -A web VERSION godot/project.godot godot/export_presets.cfg
           if git diff --cached --quiet; then
-            echo "web/ is already current."
+            echo "web/ and VERSION are already current."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "chore(web): export of ${GITHUB_SHA::7}"
+          # The Homeserver's bump workflow recognises a finished build by
+          # this subject prefix; keep it.
+          git commit -q -m "chore(web): export of ${GITHUB_SHA::7}${RELEASE:+, v$RELEASE}"
           git push origin HEAD:main
+      - name: Tag and publish the release
+        if: steps.publish.outputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.publish.outputs.release }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "::warning::$TAG already exists; not releasing it again."
+            exit 0
+          fi
+          git tag -a "$TAG" -m "Bob $TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" --verify-tag --title "Bob $TAG" --generate-notes
       - name: Start the Homeserver bump workflow
         # Lets the Homeserver pin this build at once instead of polling every
         # few hours (its Actions minutes are billed). Optional: without the
