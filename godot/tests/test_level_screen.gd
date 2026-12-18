@@ -165,19 +165,26 @@ func test_result_card_shows_bob_in_his_form() -> void:
 	await _close(screen)
 
 
-## Tom (2026-12-18): every level is open for every player, level 24 too,
-## without finishing the ones before.
-func test_menu_opens_every_level_for_everyone() -> void:
+## Tom (2026-12-18): no level is "coming soon", but levels still unlock
+## one at a time. The admin (?dev=1) opens every level.
+func test_levels_unlock_one_at_a_time_and_none_is_coming_soon() -> void:
 	var saved: ProgressModel = GameProgress.model
 	GameProgress.model = ProgressModel.new()
 	var menu := MainMenu.new()
 	menu.levels = LevelCatalog.load_all()
 	menu.playable = LevelCatalog.playable_count(menu.levels, false)
 	check(menu.playable == menu.levels.size(), "nothing is coming soon")
-	check(not menu.admin, "an ordinary player")
-	for i in menu.levels.size():
-		check(menu._is_unlocked(i), "level %d is open on a fresh save" % (i + 1))
-	check(menu.levels.size() >= 24 and menu._is_unlocked(23), "level 24 is open")
-	check(menu._next_level() == 0, "Play still starts at the first unfinished level")
+	check(menu._is_unlocked(0) and not menu._is_unlocked(1), "a fresh save opens only level 1")
+	check(not menu._is_unlocked(23), "level 24 waits for level 23")
+	for i in 23:
+		GameProgress.model.completed[menu.levels[i].id] = true
+	check(menu._is_unlocked(23) and not menu._is_unlocked(24), "finishing level 23 opens level 24, not 25")
+	var last := menu.levels.size() - 1
+	for i in last:
+		GameProgress.model.completed[menu.levels[i].id] = true
+	check(menu._is_unlocked(last), "the last level can be reached by playing")
+	GameProgress.model = ProgressModel.new()
+	menu.admin = true
+	check(menu._is_unlocked(last), "the admin opens every level")
 	menu.free()
 	GameProgress.model = saved
