@@ -55,6 +55,11 @@ const LEVEL_KEYS := {
 		"pistons",
 		"ice",
 		"ratchets",
+		"launcher",
+		"vertices",
+		"converters",
+		"antis",
+		"catchers",
 		"charges",
 		"capacitors",
 		"chargers",
@@ -116,6 +121,11 @@ const LEVEL_KEYS := {
 	"pistons": ["zone", "rect", "rise"],
 	"ice": ["rect", "zone", "melt"],
 	"ratchets": ["piston", "rect", "notch", "notches", "cold", "hot"],
+	"vertices": ["position", "radius", "charge", "split"],
+	"converters": ["rect", "charge", "split"],
+	"antis": ["position", "velocity", "meet", "angle", "kick"],
+	"catchers": ["rect", "label"],
+	"launcher": ["position", "direction", "speeds", "angles", "stop"],
 	"charges": ["position", "charge", "core", "label"],
 	"capacitors": ["rect", "field", "label"],
 	"chargers": ["rect", "charge", "label"],
@@ -295,7 +305,8 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 	for list in ["walls", "hazards", "force_zones", "wells", "cups", "clocks", "gates", "ropes", "ponds",
 			"sockets", "mirrors", "glass", "receivers", "doors", "bridges", "pucks", "plates",
 			"zones", "flows", "heaters", "pistons", "ice", "charges", "capacitors", "chargers", "magnets", "coils",
-			"lumps", "sources", "sheets", "gas_walls", "handles", "eyes", "gas_doors", "grips", "wheels", "towers", "ratchets"]:
+			"lumps", "sources", "sheets", "gas_walls", "handles", "eyes", "gas_doors", "grips", "wheels", "towers", "ratchets",
+			"vertices", "converters", "antis", "catchers"]:
 		for item: Variant in world.get(list, []):
 			if not item is Dictionary:
 				out.append("%s: every entry must be an object" % list)
@@ -307,6 +318,11 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 			out.append_array(_shape(item, "pedestal", 4, list))
 			for vec in ["anchor", "base", "axis", "pivot", "position", "facing", "velocity"]:
 				out.append_array(_shape(item, vec, 2, list))
+	var launcher: Variant = world.get("launcher", {})
+	if launcher is Dictionary:
+		out.append_array(_unknown(launcher, "launcher"))
+		out.append_array(_shape(launcher, "position", 2, "launcher"))
+		out.append_array(_shape(launcher, "direction", 2, "launcher"))
 	for step: Variant in d.get("solution", []):
 		if not step is Dictionary:
 			out.append("solution: every step must be an object")

@@ -264,9 +264,41 @@
       ]
     },
     {
+      "id": "ch_smash",
+      "domain": "em",
+      "kicker": "Chapter 9 · Particles",
+      "title": "Smash!",
+      "levels": [
+        "track_01",
+        "track_02",
+        "track_03",
+        "track_04",
+        "track_05",
+        "track_06"
+      ],
+      "intro": [
+        {
+          "scene": "chamber",
+          "text": "Bob finds a chamber full of fizzy liquid. Whatever flies through it leaves a trail of tiny bubbles."
+        },
+        {
+          "scene": "curls",
+          "text": "A magnet bends the trails. Which way they curl tells the charge. How wide tells how hard they were going."
+        },
+        {
+          "scene": "pair",
+          "text": "Sometimes light turns into a plus and a minus. Sometimes a plus and a minus turn back into light."
+        },
+        {
+          "scene": "smash",
+          "text": "Bob decides to smash things together to see what comes out. For science. Mostly for science."
+        }
+      ]
+    },
+    {
       "id": "ch5_osc",
       "domain": "wave",
-      "kicker": "Chapter 9 · Oscillations",
+      "kicker": "Chapter 10 · Oscillations",
       "title": "Bob Wobbles",
       "levels": [
         "osc_01",
@@ -300,7 +332,7 @@
     {
       "id": "ch6_waves",
       "domain": "wave",
-      "kicker": "Chapter 10 · Waves",
+      "kicker": "Chapter 11 · Waves",
       "title": "Making Waves",
       "levels": [
         "wave_01",
@@ -334,7 +366,7 @@
     {
       "id": "ch7_light",
       "domain": "optics",
-      "kicker": "Chapter 11 · Light",
+      "kicker": "Chapter 12 · Light",
       "title": "Bob Sees the Light",
       "levels": [
         "light_01",
@@ -370,7 +402,7 @@
     {
       "id": "ch8_momentum",
       "domain": "momentum",
-      "kicker": "Chapter 12 · Momentum",
+      "kicker": "Chapter 13 · Momentum",
       "title": "Bob Isn't Alone",
       "levels": [
         "mom_01",
@@ -406,7 +438,7 @@
     {
       "id": "ch9_thermo",
       "domain": "thermo",
-      "kicker": "Chapter 13 · Heat",
+      "kicker": "Chapter 14 · Heat",
       "title": "Bob Gets Hot",
       "levels": [
         "thermo_01",
@@ -443,7 +475,7 @@
     {
       "id": "ch_rotation",
       "domain": "rotation",
-      "kicker": "Chapter 14 · Rotation",
+      "kicker": "Chapter 15 · Rotation",
       "title": "Bob Gets a Size",
       "levels": [
         "spin_01",

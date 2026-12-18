@@ -1,0 +1,101 @@
+{
+  "domain": "em",
+  "dimensions": 2,
+  "id": "track_05",
+  "title": "Annihilation",
+  "objectives": [
+    "Meet anti-Bob where both flashes hit a gate"
+  ],
+  "concepts": [
+    "particle_tracks"
+  ],
+  "modules": [
+    "mechanics",
+    "em"
+  ],
+  "story": {
+    "intro": [
+      "Here comes anti-Bob. When they meet, both vanish in two flashes of light.",
+      "The flashes always fly back to back. Pick where you meet."
+    ],
+    "hint": "Meet in the middle, under the line between the two gates.",
+    "win": "Gone in a flash. Momentum was zero and stayed zero.",
+    "fail_time": "The flashes missed a gate. Meet somewhere else."
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 1.0,
+    "par_time": 15
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.0,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        2,
+        6.5
+      ],
+      "charge": -1
+    },
+    "antis": [
+      {
+        "position": [
+          22,
+          6.5
+        ],
+        "velocity": [
+          -1.0,
+          0
+        ],
+        "meet": "flash",
+        "angle": 60
+      }
+    ],
+    "catchers": [
+      {
+        "rect": [
+          13.86,
+          11.2,
+          2.4,
+          1.2
+        ],
+        "label": "γ"
+      },
+      {
+        "rect": [
+          7.74,
+          0.6,
+          2.4,
+          1.2
+        ],
+        "label": "γ"
+      }
+    ],
+    "goal": {
+      "rect": [
+        13.86,
+        11.2,
+        2.4,
+        1.2
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.35
+    }
+  ]
+}

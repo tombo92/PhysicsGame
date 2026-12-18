@@ -138,3 +138,25 @@ func test_bounce_pad_rings_like_a_damped_spring() -> void:
 		view._pad_hits[1].t = 0.45
 		check(absf(view.pad_dip(1, u)) < idle + 0.5, "the ring has died down after 0.45 s")
 	await _close(screen)
+
+
+## Tom (2026-12-18): the result card showed Bob with a face and a hat after
+## level 1, while he is still a point there. Every Bob on the screen (card,
+## speech bubble, briefing) is drawn in the level's form, or the form he
+## just reached if that is further on.
+func test_result_card_shows_bob_in_his_form() -> void:
+	var saved: ProgressModel = GameProgress.model
+	GameProgress.model = ProgressModel.new()
+	var screen: LevelScreen = await _open(0)
+	check(screen.level.dimensions == 1, "level 1 is 1D")
+	near(screen._card_form, UiKit.FORM_DOT, 0.001, "a 1D level shows the point before any win")
+	screen._on_won()
+	check(screen._overlay_title.text == "Bob evolved!", "level 1 evolves Bob")
+	near(screen._card_form, UiKit.FORM_DOT, 0.001, "Moving Bob is still a point on the card")
+	GameProgress.model = saved
+	GameProgress.save_progress()
+	await _close(screen)
+	screen = await _open(4)
+	check(screen.level.dimensions == 2, "level 5 is 2D")
+	near(screen._card_form, UiKit.FORM_DISC, 0.001, "a 2D level shows the disc")
+	await _close(screen)

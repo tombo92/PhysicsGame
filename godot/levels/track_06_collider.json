@@ -1,0 +1,193 @@
+{
+  "domain": "em",
+  "dimensions": 2,
+  "id": "track_06",
+  "title": "Collider",
+  "objectives": [
+    "Match the other beam so the products hit both gates"
+  ],
+  "concepts": [
+    "particle_tracks"
+  ],
+  "modules": [
+    "mechanics",
+    "em"
+  ],
+  "story": {
+    "intro": [
+      "Two beams meet head on. What comes out has to add up to what went in.",
+      "Pick Bob's speed so the arrows sum to nothing."
+    ],
+    "hint": "The other beam flies at the middle speed. Match it and the sum is zero.",
+    "win": "Equal and opposite: the products flew out square. Smash!",
+    "fail_time": "The sum was not zero, the products drifted. Try another speed."
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 0,
+    "par_time": 15
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.0,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        2,
+        6.5
+      ],
+      "charge": 0
+    },
+    "magnets": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          13
+        ],
+        "b": -0.5,
+        "label": ""
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          0,
+          0,
+          0.5,
+          13
+        ]
+      },
+      {
+        "rect": [
+          23.5,
+          0,
+          0.5,
+          13
+        ]
+      },
+      {
+        "rect": [
+          0,
+          12.5,
+          24,
+          0.5
+        ]
+      },
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          0.5
+        ]
+      }
+    ],
+    "launcher": {
+      "position": [
+        2,
+        6.5
+      ],
+      "direction": [
+        1,
+        0
+      ],
+      "speeds": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "stop": 0
+    },
+    "antis": [
+      {
+        "position": [
+          22,
+          6.5
+        ],
+        "velocity": [
+          -4,
+          0
+        ],
+        "meet": "pair",
+        "kick": 2.5
+      }
+    ],
+    "catchers": [
+      {
+        "rect": [
+          9.65,
+          9.49,
+          1.4,
+          1.4
+        ],
+        "label": "+"
+      },
+      {
+        "rect": [
+          9.65,
+          2.11,
+          1.4,
+          1.4
+        ],
+        "label": "-"
+      }
+    ],
+    "goal": {
+      "rect": [
+        9.65,
+        9.49,
+        1.4,
+        1.4
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        0,
+        -1
+      ],
+      "duration": 0.4
+    }
+  ]
+}

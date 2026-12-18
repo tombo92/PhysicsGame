@@ -643,6 +643,37 @@ def track_ch_deep():
                   delay={"time": beat * 0.75, "feedback": 0.35, "insts": {"kalimba"}})
 
 
+def track_ch_smash():
+    """Smash!: a bubbly, driving loop. Staccato plucks bubble up in pairs that
+    split apart (one note climbs, its twin falls), a punchy bass on the beat
+    and a clap on two and four; every fourth bar a bell rings out where two
+    lines meet. 118 bpm, C minor."""
+    bpm = 118
+    beat = 60.0 / bpm
+    bars = 16
+    prog = [chord("C3 D#3 G3"), chord("G#2 C3 D#3"), chord("D#3 G3 A#3"), chord("G2 B2 D3")]
+    ev = []
+    for bar in range(bars):
+        ch = prog[bar % 4]
+        b0 = bar * 4
+        for k in range(4):
+            ev.append(((b0 + k) * beat, 0.45 * beat, ch[0] - 12, "bass", 0.42))
+        for k in (1, 3):
+            ev.append(((b0 + k) * beat, 0.1, 0, "clap", 0.18))
+        for k in range(8):
+            up = ch[k % 3] + 24 + k
+            down = ch[k % 3] + 24 - k
+            ev.append(((b0 + k * 0.5) * beat, 0.2 * beat, up, "pluck", 0.14))
+            if k % 2 == 1:
+                ev.append(((b0 + k * 0.5) * beat, 0.2 * beat, down, "pluck", 0.1))
+        if bar % 4 == 3:
+            ev.append(((b0 + 3) * beat, 1.5 * beat, ch[2] + 24, "bell", 0.2))
+        for m in ch:
+            ev.append((b0 * beat, 4 * beat - 0.05, m + 12, "pad", 0.1))
+    return render(ev, bars * 4 * beat, {"pluck": 0.4, "bell": 0.6, "pad": 0.8, "bass": 0.1, "clap": 0.2}, 1.8,
+                  delay={"time": beat * 0.5, "feedback": 0.25, "insts": {"pluck", "bell"}})
+
+
 TRACKS = {
     "ch1_line": track_ch1_line,
     "ch2_up": track_ch2_up,
@@ -657,6 +688,7 @@ TRACKS = {
     "ch_magnet": track_ch_magnet,
     "ch_deep": track_ch_deep,
     "ch_nuclear": track_ch_nuclear,
+    "ch_smash": track_ch_smash,
     "ch_rotation": track_ch_rotation,
 }
 

@@ -158,6 +158,15 @@ func _parse(d: Dictionary) -> void:
 	_validate()
 
 
+## Launcher stops of a "Smash!" level (0 .. n-1), empty without a launcher.
+func em_stops() -> Array:
+	var l: Dictionary = world_def.get("launcher", {})
+	if l.is_empty():
+		return []
+	var angles: Array = l.get("angles", [])
+	return range(angles.size() if not angles.is_empty() else (l.get("speeds", [1]) as Array).size())
+
+
 ## The level as Sim3D reads it (3D levels only).
 func sim3d_def() -> Dictionary:
 	return {"world": world_def, "rules": rules_def}

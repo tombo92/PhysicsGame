@@ -378,6 +378,17 @@ Verb: place a detector plate / choose the field strength. Reuses
 EMModule (magnetic circle, exact rotation) and NuclearModule (decay), plus
 a new TrackView drawing fading curved trails; no new physics engine. Hidden
 math: radius = m v / (q B) as a ratio, adding vectors that sum to zero.
+
+> **Built 2026-12-18** as chapter 9 `ch_smash` (after radioactivity), levels
+> `track_01`–`track_06` as in the design sheet (project files
+> `bob-next-chapters/smash-teilchenphysik.png`). Verb as drawn on the sheet,
+> not "detector plate": a launcher with stops (speeds or angles; left/right
+> picks, holding down fires), plus the flip ability in track_01 and a timed
+> push in track_05. Physics in `sim/modules/smash_layer.gd` (run by EMModule:
+> launcher, vertices, converters, antis, catchers), view `scenes/smash_view.gd`
+> (bubble tracks), intro `scenes/story_smash.gd`, track `ch_smash.ogg`.
+> `tests/test_smash.gd`: exactly one winning stop per launcher level, charge
+> and momentum conserved, flashes back to back. "Smasher Bob" form still open.
 Ability candidate: "Annihilate" (Bob meets his antiparticle and flashes).
 
 **Ch15 "Probably Bob" (quantum) → Quantum Bob.** Bob spreads out (verb:

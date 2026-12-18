@@ -22,7 +22,7 @@ const SCENES: Array[String] = ["void", "spark", "wake", "line", "nudge", "flag",
 	"cold", "jiggle", "lid", "spread", "warm",
 	"rub", "cling", "push", "plates", "drain", "dots", "curl", "circle", "loop",
 	"lump", "halve", "rays", "clock", "size", "roll", "skater", "lever",
-	"away", "tilt", "legs", "rings"]
+	"away", "tilt", "legs", "rings", "chamber", "curls", "pair", "smash"]
 const TYPE_SPEED := 42.0  # characters per second
 const TITLE_SECONDS := 2.2
 
@@ -247,6 +247,8 @@ func _draw_stage() -> void:
 		StorySpin.draw(self, scene, c, u, _t)
 	elif StoryDeep.SCENES.has(scene):
 		StoryDeep.draw(self, scene, c, u, _t)
+	elif StorySmash.SCENES.has(scene):
+		StorySmash.draw(self, scene, c, u, _t)
 	elif StoryEM.SCENES.has(scene):
 		StoryEM.draw(self, scene, c, u, _t)
 
@@ -532,7 +534,8 @@ func _scene_heavy(c: Vector2, u: float, t: float) -> void:
 	if t > 0.4:
 		UiKit.draw_arrow(_stage, p - Vector2(u * 2.4, 0), p - Vector2(u * 0.9, 0), Palette.ACCELERATION, 5.0)
 	UiKit.draw_glow(_stage, p, u * 1.6, Color(Palette.FIELD, 0.2))
-	UiKit.draw_bob(_stage, p, u * 0.75, Vector2.LEFT, Vector2(0, -0.12), "sleep" if fmod(t, 2.4) > 1.8 else "normal")
+	UiKit.draw_bob(_stage, p, u * 0.75, Vector2.LEFT, Vector2(0, -0.12),
+			"sleep" if fmod(t, 2.4) > 1.8 else "normal", 1.0, _form)
 	_text(p - Vector2(0, u * 1.2), "×4", int(u * 0.55), Palette.FIELD)
 	_text(c + Vector2(u * 2.6, -u * 1.3), "a = F / m", int(u * 0.5), Color(Palette.TEXT_DIM, clampf(t - 1.5, 0.0, 1.0)))
 

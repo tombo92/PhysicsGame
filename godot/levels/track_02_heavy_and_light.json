@@ -1,0 +1,159 @@
+{
+  "domain": "em",
+  "dimensions": 2,
+  "id": "track_02",
+  "title": "Heavy and Light",
+  "objectives": [
+    "Pick the launch speed whose curl lands on the ledge"
+  ],
+  "concepts": [
+    "particle_tracks"
+  ],
+  "modules": [
+    "mechanics",
+    "em"
+  ],
+  "story": {
+    "intro": [
+      "Same field, five launch speeds. The faster Bob goes, the wider he curls.",
+      "Left and right pick a speed, hold down to launch."
+    ],
+    "hint": "Slow curls tight, fast curls wide. The middle speed lands on the ledge.",
+    "win": "Radius is speed over field. Bob did it by feel.",
+    "fail_hazard": "Wrong curl. Try another speed."
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 0,
+    "par_time": 15
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.0,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        3,
+        2
+      ],
+      "charge": 1
+    },
+    "magnets": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          13
+        ],
+        "b": -0.5,
+        "label": ""
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          0,
+          0,
+          0.5,
+          13
+        ]
+      },
+      {
+        "rect": [
+          23.5,
+          0,
+          0.5,
+          13
+        ]
+      },
+      {
+        "rect": [
+          0,
+          12.5,
+          24,
+          0.5
+        ]
+      },
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          0.5
+        ]
+      }
+    ],
+    "launcher": {
+      "position": [
+        3,
+        2
+      ],
+      "direction": [
+        1,
+        0
+      ],
+      "speeds": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "stop": 0
+    },
+    "goal": {
+      "rect": [
+        10.2,
+        9,
+        1.6,
+        2
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        0,
+        -1
+      ],
+      "duration": 0.4
+    }
+  ]
+}
