@@ -7,11 +7,11 @@
 # newest main, every check green) are merged without Tom. Everything else
 # waits for Tom as before. When in doubt nothing is merged.
 #
-# Two jobs, kept apart on purpose:
-#   check  runs on the pull request's own code with a read-only token and no
+# Two workflows, kept apart on purpose:
+#   automerge-check.yml (check) runs on the pull request's own code with a read-only token and no
 #          secrets. It is the green check every docs pull request has,
 #          also where the regular tests skip documentation.
-#   merge  runs the script from main (workflow_run / pull_request_target),
+#   automerge.yml (merge) runs the script from main (workflow_run / pull_request_target),
 #          never checks out pull request code, re-reads everything from the
 #          API and merges exactly the head commit it judged.
 #
@@ -21,42 +21,23 @@
 name: Automerge
 
 on:
-  pull_request:
-    types: [opened, labeled, synchronize, reopened, ready_for_review]
   pull_request_target:
     types: [labeled]
   workflow_run:
-    workflows: ["Godot tests", "Automerge"]
+    workflows: ["Godot tests", "Automerge check"]
     types: [completed]
 
 permissions:
   contents: read
 
 concurrency:
-  group: automerge-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'merge' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: automerge-merge
+  cancel-in-progress: false
+
+# A workflow_run trigger must not name its own workflow (GitHub then rejects
+# the file), so the check lives in automerge-check.yml.
 
 jobs:
-  check:
-    name: Automerge-Prüfung
-    if: >-
-      github.event_name == 'pull_request' &&
-      contains(github.event.pull_request.labels.*.name, 'automerge')
-    runs-on: ubuntu-slim  # 1 vCPU, cheapest billed runner; Python 3.12 is preinstalled
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Conflict markers and encoding
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python3 .github/scripts/automerge.py check
-
   merge:
     name: Automerge
     if: >-
