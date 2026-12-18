@@ -1,0 +1,37 @@
+# Content check for auto-merge candidates (ADR-039). Runs on the pull
+# request's own code with a read-only token and no secrets, only when the
+# label `automerge` is set. Its check "Automerge-Prüfung" is the green check
+# every docs pull request has; automerge.yml starts when this workflow ends.
+name: Automerge check
+
+on:
+  pull_request:
+    types: [opened, labeled, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: automerge-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Automerge-Prüfung
+    if: >-
+      github.event_name == 'pull_request' &&
+      contains(github.event.pull_request.labels.*.name, 'automerge')
+    runs-on: ubuntu-slim  # 1 vCPU, cheapest billed runner; Python 3.12 is preinstalled
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Conflict markers and encoding
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 .github/scripts/automerge.py check
