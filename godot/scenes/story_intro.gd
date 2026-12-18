@@ -22,7 +22,8 @@ const SCENES: Array[String] = ["void", "spark", "wake", "line", "nudge", "flag",
 	"cold", "jiggle", "lid", "spread", "warm",
 	"rub", "cling", "push", "plates", "drain", "dots", "curl", "circle", "loop",
 	"lump", "halve", "rays", "clock", "size", "roll", "skater", "lever",
-	"away", "tilt", "legs", "rings", "chamber", "curls", "pair", "smash"]
+	"away", "tilt", "legs", "rings", "chamber", "curls", "pair", "smash",
+	"limit", "creep", "twoclocks", "squash", "lightcone"]
 const TYPE_SPEED := 42.0
 ## "up" scene: when Bob starts turning from a dot into a disc, and for how long.
 const UP_FLAT := 1.0
@@ -254,6 +255,8 @@ func _draw_stage() -> void:
 		StoryDeep.draw(self, scene, c, u, _t)
 	elif StorySmash.SCENES.has(scene):
 		StorySmash.draw(self, scene, c, u, _t)
+	elif StorySpeed.SCENES.has(scene):
+		StorySpeed.draw(self, scene, c, u, _t)
 	elif StoryEM.SCENES.has(scene):
 		StoryEM.draw(self, scene, c, u, _t)
 

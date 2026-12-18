@@ -338,6 +338,13 @@ through a gap only at high speed; "simultaneous" flashes disagree. Math:
 ratios, square roots, γ as Bob's "squish factor". Keep it playful and
 honest: no twin paradox lectures.
 
+> **Built 2026-12-18** as chapter 16 `ch_speed` (after rotation), levels
+> rel_01-07 (module `relativity`, docs/levels.md "Relativity keys"): Speed
+> Limit, Slow Clocks, Carry the Ice, Squished, Doppler, Spacetime, Not at
+> the Same Time. Form Swift Bob. Doppler became a colour door (the lamp must
+> look blue) instead of "find the moving lamp"; the muon lump, wall-vs-Bob
+> timer and "Younger Bob" trophy are still open.
+
 > **Update 2026-12-18 (Tom): time dilation is a core mechanic, not one level.**
 > From "Speed Limit" on Bob carries his own clock next to the world clock
 > (HUD), with a small in-game light speed (c = 8 m/s) so the effect is big.

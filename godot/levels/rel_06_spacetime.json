@@ -1,0 +1,85 @@
+{
+  "id": "rel_06",
+  "domain": "relativity",
+  "title": "Spacetime",
+  "dimensions": 1,
+  "objectives": [
+    "catch your friend before they leave the track"
+  ],
+  "concepts": [
+    "spacetime"
+  ],
+  "math_unlock": [
+    "functions"
+  ],
+  "physics_unlock": [
+    "spacetime"
+  ],
+  "modules": [
+    "mechanics",
+    "relativity"
+  ],
+  "story": {
+    "intro": [
+      "Bob's friend left without him, at six tenths of the speed of light. Rude.",
+      "Above the track Bob sees a new picture: time goes up, the track goes sideways. Light draws the yellow lines."
+    ],
+    "hint": "Bob's line can never lean further over than light's. Push early: your line has to cross your friend's green one.",
+    "win": "Bob's path through time met his friend's. Bob calls the picture 'spacetime' and draws it on everything.",
+    "fail_time": "Your friend got away. Their line and yours never crossed."
+  },
+  "rules": {
+    "push_force": 6,
+    "fuel": -1,
+    "par_time": 6,
+    "form": 2
+  },
+  "world": {
+    "bounds": [
+      0,
+      -1,
+      60,
+      2
+    ],
+    "bob": {
+      "position": [
+        2,
+        0
+      ]
+    },
+    "spacetime": true,
+    "friend": {
+      "velocity": [
+        4.8,
+        0
+      ]
+    },
+    "hazards": [
+      {
+        "rect": [
+          46,
+          -1,
+          10,
+          2
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        10,
+        -1,
+        2,
+        2
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 8.0
+    }
+  ]
+}

@@ -28,7 +28,7 @@ func _init(p_session: LevelSession) -> void:
 
 ## Whole seconds left for the star (rounded up), or -1 once it is gone.
 func seconds_left() -> int:
-	var left := session.level.par_time - session.elapsed
+	var left := session.level.par_time - session.par_clock()
 	return int(ceilf(left)) if left > 0.0 else -1
 
 
@@ -42,7 +42,7 @@ func _draw() -> void:
 	var par := session.level.par_time
 	if par <= 0.0:
 		return
-	var left := par - session.elapsed
+	var left := par - session.par_clock()
 	var frac := clampf(left / par, 0.0, 1.0)
 	var alive := left > 0.0
 	var won := session.state == LevelSession.State.WON

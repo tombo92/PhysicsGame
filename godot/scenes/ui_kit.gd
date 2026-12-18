@@ -25,7 +25,8 @@ static var form_mark := ""
 ## Forms that have a mark (_draw_trait / _draw_brows). Point and Moving Bob
 ## are a point: nothing to mark.
 const MARKS := ["force_aware_bob", "energy_aware_bob", "field_interacting_bob", "charged_bob", "wave_bob",
-	"luminous_bob", "social_bob", "warm_bob", "spinning_bob", "quantum_bob", "theoretical_bob"]
+	"luminous_bob", "social_bob", "warm_bob", "spinning_bob", "swift_bob", "quantum_bob",
+	"theoretical_bob"]
 ## Seconds for costume animation; < 0 means the real clock (tools pin it).
 static var anim_clock := -1.0
 static var _fonts := {}
@@ -405,6 +406,17 @@ static func _draw_trait(ci: CanvasItem, id: String, r: float, shown: float, cloc
 			var sd := Vector2.from_angle(clock * 1.6)
 			ci.draw_line(-sd * r * 0.85, sd * r * 0.85, Color(Palette.BOB_GLOW, 0.55), maxf(1.5, w * 1.2))
 			ci.draw_circle(sd * r * 0.85, maxf(1.5, w * 0.8), Color(1, 1, 1, 0.8))
+		"swift_bob":
+			# A small gold clock on his forehead that ticks slower than the real
+			# one, plus three speed streaks behind him.
+			var cc := Vector2(0, -r * 0.55)
+			ci.draw_arc(cc, r * 0.2, 0, TAU, 20, Color(RelView.BOB_CLOCK, 0.9), maxf(1.2, w * 0.8), true)
+			ci.draw_line(cc, cc + Vector2.from_angle(-PI * 0.5 + clock * 0.8) * r * 0.15, RelView.BOB_CLOCK,
+				maxf(1.0, w * 0.7), true)
+			for k in 3:
+				var y := (k - 1) * r * 0.32
+				ci.draw_line(Vector2(-r * 1.15, y), Vector2(-r * (1.55 + 0.15 * (k % 2)), y),
+					Color(Palette.VELOCITY, 0.6), maxf(1.2, w), true)
 		"quantum_bob":
 			# He is not quite sure where his edge is: a second rim, slightly off.
 			var off := Vector2(sin(clock * 7.0), cos(clock * 5.0)) * r * 0.09
