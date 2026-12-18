@@ -51,16 +51,7 @@ var _fx: TrophyFx
 var _root: VBoxContainer
 var _rotate_tip: Label
 var _hint: Control
-var _overlay: Control
-var _card: PanelContainer
-var _overlay_title: Label
-var _overlay_body: Label
-var _overlay_next: Button
-var _overlay_menu: Button
-var _overlay_star: Control
-var _card_form := UiKit.FORM_DISC  # the form Bob shows on the result card: the one he has now
-var _overlay_col: VBoxContainer
-var _overlay_buttons: HBoxContainer
+var _result: ResultCard
 
 var _lines := PackedStringArray()
 var _line_index := 0
@@ -101,7 +92,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	EnginePrefetch.maybe_start(level.id)
 	session = LevelSession.new(level)
-	_card_form = level.dimensions
 	var replay := GameProgress.model.is_completed(level.id)
 	session.abilities = Abilities.for_play(level, GameProgress.model.physics_known, replay)
 	_build_ui()
@@ -202,7 +192,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_restart()
 	elif event.is_action_pressed("back_to_menu"):
 		finished.emit(false)
-	elif event.is_action_pressed("confirm") and _overlay.visible and has_next:
+	elif event.is_action_pressed("confirm") and _result.visible and has_next:
 		finished.emit(true)
 	else:
 		return
@@ -445,7 +435,7 @@ func _restart() -> void:
 	_stranded.visible = false
 	_view.out_of_juice = false
 	_view.clear_trail()
-	_overlay.visible = false
+	_result.visible = false
 	_resolved = false
 	_result_timer = -1.0
 
@@ -464,8 +454,6 @@ func _on_won() -> void:
 	var result: Dictionary = GameProgress.complete(level, session.beat_par())
 	ArcadeScore.submit(Trophies.score(GameProgress.model))
 	var body := PackedStringArray([level.line("win", "Bob made it. Bob is as surprised as you are.")])
-	if not result.new_physics.is_empty():
-		body.append("New idea: %s." % ", ".join(_pretty(result.new_physics)))
 	if level.par_time > 0.0:
 		if session.beat_par():
 			body.append("Clock star! %s s, under %s s.%s" % [_num(snappedf(session.elapsed, 0.1)), _num(level.par_time),
@@ -474,28 +462,16 @@ func _on_won() -> void:
 			body.append("Done in %s s. Under %s s earns the clock star, if Bob feels like it." % [
 					_num(snappedf(session.elapsed, 0.1)), _num(level.par_time)])
 	var evolved: Dictionary = result.evolved_to
-	_card_form = maxf(level.dimensions, BobForms.form_value(str(evolved.get("id", "point_bob"))))
+	_result.form = maxf(level.dimensions, BobForms.form_value(str(evolved.get("id", "point_bob"))))
 	if not evolved.is_empty():
 		body.append("Bob evolved into %s! %s" % [evolved.get("name", "?"), evolved.get("blurb", "")])
-	_overlay_title.text = "Bob evolved!" if not evolved.is_empty() else "Bob made it!"
-	_overlay_body.text = "\n\n".join(body)
-	_overlay_next.visible = has_next
-	_overlay_menu.theme_type_variation = "" if has_next else "PrimaryButton"
+	_result.fill(ResultCard.EVOLVED if not evolved.is_empty() else "Bob made it!",
+			", ".join(_pretty(result.new_physics)), body, has_next)
 	_result_timer = RESULT_DELAY
 
 
 func _show_result() -> void:
-	_overlay.visible = true
-	_overlay.modulate.a = 0.0
-	_card.scale = Vector2(0.85, 0.85)
-	_card.pivot_offset = _card.size * 0.5
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_overlay, "modulate:a", 1.0, 0.2)
-	tw.tween_property(_card, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if _overlay_title.text == "Bob evolved!":
-		Sfx.play("sparkle")
-		Music.duck(1.0)
-	UiKit.focus_if_keyboard(_overlay_next if has_next else _overlay_menu)
+	_result.pop()
 
 
 func _on_lost() -> void:
@@ -590,25 +566,11 @@ func _relayout() -> void:
 			_stats.size_flags_horizontal = Control.SIZE_SHRINK_END
 			_stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_rotate_tip.visible = portrait and level.dimensions == 2
-	# On short screens the result card goes compact: no mascot, one row of buttons.
+	_result.fit(size)
 	var short := size.y < 640.0
-	_card.custom_minimum_size.x = minf(640.0 if short else 560.0, size.x - 32.0)
 	var split := short and not portrait
 	_brief_split.vertical = not split
 	_brief_card.custom_minimum_size.x = minf(820.0 if split else 560.0, size.x - 40.0)
-	_overlay_body.custom_minimum_size.x = _card.custom_minimum_size.x - 48.0
-	_overlay_star.visible = not short
-	_overlay_body.add_theme_font_size_override("font_size", UiKit.SIZE_SMALL if short else UiKit.SIZE_BODY)
-	var want: Control = _overlay_buttons if short else _overlay_col
-	if _overlay_next.get_parent() != want:
-		_overlay_next.get_parent().remove_child(_overlay_next)
-		want.add_child(_overlay_next)
-		if short:
-			_overlay_buttons.move_child(_overlay_next, 0)
-			_overlay_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_overlay_next.size_flags_stretch_ratio = 1.4
-		else:
-			_overlay_col.move_child(_overlay_next, _overlay_buttons.get_index())
 
 
 static func _pretty(ids: PackedStringArray) -> PackedStringArray:
@@ -798,58 +760,12 @@ func _chip(parent: Control, color: Color) -> Label:
 
 
 func _build_result_card() -> void:
-	_overlay = Control.new()
-	_overlay.visible = false
-	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_overlay)
-	var dim := ColorRect.new()
-	dim.color = Color(Palette.BACKGROUND_BOTTOM, 0.6)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_overlay.add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_overlay.add_child(center)
-	_card = PanelContainer.new()
-	var cb := UiKit.box(Palette.PANEL, 28, Color(Palette.GOAL, 0.6), 2, 24)
-	cb.shadow_color = Color(Palette.GOAL, 0.18)
-	cb.shadow_size = 30
-	_card.add_theme_stylebox_override("panel", cb)
-	center.add_child(_card)
-	var ov := VBoxContainer.new()
-	ov.add_theme_constant_override("separation", 16)
-	_card.add_child(ov)
-	_overlay_col = ov
-	var star := Control.new()
-	_overlay_star = star
-	star.custom_minimum_size = Vector2(0, 70)
-	star.draw.connect(func():
-		var c := star.size * 0.5
-		UiKit.draw_glow(star, c, 70.0, Color(Palette.GOAL, 0.35))
-		UiKit.draw_bob(star, c, 24.0, Vector2(0, -1), Vector2.ZERO, "happy", 1.0, _card_form))
-	ov.add_child(star)
-	_overlay_title = UiKit.label("", UiKit.SIZE_TITLE + 4, Palette.TEXT, 700)
-	_overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ov.add_child(_overlay_title)
-	_overlay_body = UiKit.label("", UiKit.SIZE_BODY, Palette.TEXT_DIM)
-	_overlay_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_overlay_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ov.add_child(_overlay_body)
-	_overlay_next = UiKit.button("Next level", func(): finished.emit(true), true)
-	_overlay_next.custom_minimum_size.y = 68
-	ov.add_child(_overlay_next)
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 12)
-	ov.add_child(buttons)
-	_overlay_buttons = buttons
-	var again := UiKit.button("Again", _restart)
-	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(again)
-	_overlay_menu = UiKit.button("Menu", func(): finished.emit(false))
-	_overlay_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(_overlay_menu)
+	_result = ResultCard.new()
+	_result.form = level.dimensions
+	add_child(_result)
+	_result.next_pressed.connect(func(): finished.emit(true))
+	_result.again_pressed.connect(_restart)
+	_result.menu_pressed.connect(func(): finished.emit(false))
 
 
 ## The card in front of every level: who, what for, with what. Read, then

@@ -11,6 +11,9 @@ var levels: Array[LevelData] = []
 ## Levels from this index on are "coming soon": shown, but locked for
 ## everyone. -1 means all levels are playable.
 var playable := -1
+## Admin view (?dev=1, Tom 2026-12-18): every level open, "coming soon" too,
+## without playing the ones before.
+var admin := false
 var chapters: ChapterCatalog
 
 var _wide := false
@@ -183,21 +186,11 @@ func _build_corner_buttons(parent: Control) -> void:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 10)
 	holder.add_child(bar)
-	if OS.has_feature("web") and not OS.has_feature("web_ios"):
+	# Sound and music live in the settings card (Tom, 2026-12-18). Full
+	# screen only where the browser really can (not iPhone Safari).
+	if can_go_fullscreen():
 		bar.add_child(IconButton.make("fullscreen", _toggle_fullscreen, "Full screen"))
 	bar.add_child(IconButton.make("gear", func(): SettingsPanel.open(self), "Settings and trophies"))
-	var music := IconButton.make("music_on", _toggle_music, "Music")
-	bar.add_child(music)
-	var sound := IconButton.make("sound_on", _toggle_sound, "Sound and vibration")
-	bar.add_child(sound)
-	# The music button follows both switches: with sound off, music is off too.
-	var sync := func():
-		sound.set_icon("sound_on" if Settings.sound_on else "sound_off")
-		music.set_icon("music_on" if Music.enabled() else "music_off")
-		music.modulate.a = 1.0 if Settings.sound_on else 0.45
-	Settings.changed.connect(sync)
-	tree_exiting.connect(func(): Settings.changed.disconnect(sync))
-	sync.call()
 	var place := func():
 		bar.size = bar.get_combined_minimum_size()
 		bar.position = Vector2(holder.size.x - bar.size.x - 14.0, 14.0)
@@ -206,21 +199,13 @@ func _build_corner_buttons(parent: Control) -> void:
 	place.call_deferred()
 
 
-func _toggle_music() -> void:
-	if not Settings.sound_on:
-		# Asking for music while everything is muted means "sound on, please".
-		Settings.set_music(true)
-		Settings.set_sound(true)
-	else:
-		Settings.set_music(not Settings.music_on)
-	if Music.enabled():
-		Sfx.play("toggle")
-
-
-func _toggle_sound() -> void:
-	Settings.set_sound(not Settings.sound_on)
-	if Settings.sound_on:
-		Sfx.play("toggle")
+## The browser lets the page go full screen (iPhone Safari does not, for
+## anything but video).
+static func can_go_fullscreen() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	var doc = JavaScriptBridge.get_interface("document")
+	return doc != null and bool(doc.fullscreenEnabled)
 
 
 func _toggle_fullscreen() -> void:
@@ -242,7 +227,8 @@ func _build_hero(col: VBoxContainer) -> void:
 	if _wide:
 		title.add_theme_font_size_override("font_size", 68)
 	col.add_child(title)
-	var sub := UiKit.label("a point mass with ambitions", UiKit.SIZE_BODY, Palette.TEXT_DIM)
+	var sub := UiKit.label("a point mass with ambitions" if not admin else "Admin: every level open",
+			UiKit.SIZE_BODY, Palette.TEXT_DIM if not admin else Palette.ACCENT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(sub)
 
@@ -381,6 +367,8 @@ func _build_footer(col: VBoxContainer) -> void:
 
 
 func _is_unlocked(i: int) -> bool:
+	if admin:
+		return true
 	if i >= playable:
 		return false
 	return i == 0 or GameProgress.model.is_completed(levels[i].id) or GameProgress.model.is_completed(levels[i - 1].id)

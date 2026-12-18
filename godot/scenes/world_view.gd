@@ -552,6 +552,8 @@ func _draw() -> void:
 		EMView.draw_world(self, session.em(), _anim)
 	if session.nuclear() != null:
 		NuclearView.draw_world(self, session.nuclear(), _anim)
+	if session.level.world_def.has("cannon"):
+		CannonView.draw(self, session.level.world_def.cannon, session.elapsed)
 	_draw_trail()
 	if _bob_visible:
 		_draw_bob()
@@ -662,36 +664,13 @@ func _draw_hazard(r: Rect2, bounds: Rect2) -> void:
 		if not thin:
 			for d in dirs.duplicate():
 				# Skip sides glued to the world's edge.
-				if _side_on_edge(r, d, bounds, eps):
+				if SpikeRows.side_on_edge(r, d, bounds, eps):
 					dirs.erase(d)
 		else:
-			dirs = [strip_facing(r, session.level.bob_start)]
+			dirs = [SpikeRows.strip_facing(r, session.level.bob_start)]
 	var depth := minf(minf(sr.size.x, sr.size.y) * (1.0 if thin else 0.3), 0.8 * _scale)
 	for d in dirs:
-		_spike_row(sr, d, depth)
-
-
-## Which way the teeth of a free-standing thin strip point (screen
-## directions): towards the side Bob starts on, which is where he comes
-## from. A flat strip points up or down, a standing one left or right.
-static func strip_facing(r: Rect2, bob_start: Vector2) -> Vector2:
-	if r.size.x >= r.size.y:
-		return Vector2.DOWN if bob_start.y < r.get_center().y else Vector2.UP
-	return Vector2.LEFT if bob_start.x < r.get_center().x else Vector2.RIGHT
-
-
-## True when side `d` of `r` lies on the world's edge (no spikes there).
-static func _side_on_edge(r: Rect2, d: Vector2, bounds: Rect2, eps: float) -> bool:
-	match d:
-		Vector2.UP:
-			return absf(r.end.y - bounds.end.y) < eps
-		Vector2.DOWN:
-			return absf(r.position.y - bounds.position.y) < eps
-		Vector2.LEFT:
-			return absf(r.position.x - bounds.position.x) < eps
-		Vector2.RIGHT:
-			return absf(r.end.x - bounds.end.x) < eps
-	return false
+		_spike_row(SpikeRows.row_rect(sr, d, dirs, depth), d, depth)
 
 
 ## One row of teeth along a side of `sr`, pointing along `d`. Each tooth

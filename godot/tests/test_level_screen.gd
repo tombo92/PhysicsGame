@@ -149,14 +149,32 @@ func test_result_card_shows_bob_in_his_form() -> void:
 	GameProgress.model = ProgressModel.new()
 	var screen: LevelScreen = await _open(0)
 	check(screen.level.dimensions == 1, "level 1 is 1D")
-	near(screen._card_form, UiKit.FORM_DOT, 0.001, "a 1D level shows the point before any win")
+	near(screen._result.form, UiKit.FORM_DOT, 0.001, "a 1D level shows the point before any win")
 	screen._on_won()
-	check(screen._overlay_title.text == "Bob evolved!", "level 1 evolves Bob")
-	near(screen._card_form, UiKit.FORM_DOT, 0.001, "Moving Bob is still a point on the card")
+	check(screen._result.title() == "Bob evolved!", "level 1 evolves Bob")
+	check(screen._result.idea().begins_with("New idea: position"),
+			"the new idea has its own box: %s" % screen._result.idea())
+	check(not screen._result.body().contains("New idea"), "and is not repeated in the story text")
+	near(screen._result.form, UiKit.FORM_DOT, 0.001, "Moving Bob is still a point on the card")
 	GameProgress.model = saved
 	GameProgress.save_progress()
 	await _close(screen)
 	screen = await _open(4)
 	check(screen.level.dimensions == 2, "level 5 is 2D")
-	near(screen._card_form, UiKit.FORM_DISC, 0.001, "a 2D level shows the disc")
+	near(screen._result.form, UiKit.FORM_DISC, 0.001, "a 2D level shows the disc")
 	await _close(screen)
+
+
+## Tom (2026-12-18): "coming soon" levels must be playable for him. With
+## ?dev=1 the menu opens every level, without the ones before.
+func test_admin_menu_opens_every_level() -> void:
+	var menu := MainMenu.new()
+	menu.levels = LevelCatalog.load_all()
+	menu.playable = LevelCatalog.playable_count(menu.levels, false)
+	check(menu.playable < menu.levels.size(), "some levels are coming soon")
+	var last := menu.levels.size() - 1
+	if not GameProgress.model.is_completed(menu.levels[last - 1].id):
+		check(not menu._is_unlocked(last), "players wait for the last level")
+	menu.admin = true
+	check(menu._is_unlocked(last) and menu._is_unlocked(menu.playable), "the admin opens every level")
+	menu.free()

@@ -165,6 +165,7 @@ func show_menu() -> void:
 	var menu := MainMenu.new()
 	menu.levels = levels
 	menu.playable = playable
+	menu.admin = LevelCatalog.dev_mode()
 	menu.chapters = chapters
 	menu.level_chosen.connect(func(i: int):
 		if i < 0:

@@ -17,7 +17,7 @@
     "win": "Pushing backwards made Bob slower without making him go backwards. Mostly. Bob calls this 'acceleration' because it sounds important.",
     "fail_time": "Bob drifted about for too long. Have another go."
   },
-  "rules": { "push_force": 4, "fuel": -1, "par_time": 50 },
+  "rules": { "push_force": 4, "fuel": -1, "par_time": 10 },
   "world": {
     "bounds": [0, -1, 30, 2],
     "bob": { "position": [3, 0] },
