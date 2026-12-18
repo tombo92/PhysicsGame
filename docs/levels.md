@@ -173,6 +173,12 @@ corner.
   // Abilities (docs/design/abilities.md): "rules": {"abilities": ["brake"]}
   // lets the ability button fire it, once the player has unlocked it. A
   // solution step can fire it: { "ability": true, "push": [0, 0], "duration": 0.1 }.
+  // "ability_needed": true says the level cannot be won without it (the
+  // briefing says so; tests/test_abilities.gd checks no plan without it
+  // wins). "ability_cue": [x, y, w, h] is where the button pulses and Bob
+  // says story.ability_cue the first time. story.ability overrides the
+  // briefing box's second line. Alpha kick and Pebble go where the stick
+  // last pointed (session.aim), so aim, then press.
 
   // Proof the level can be won; replayed by tests/test_levels.gd
   "solution": [

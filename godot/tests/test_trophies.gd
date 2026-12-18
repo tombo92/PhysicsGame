@@ -128,19 +128,19 @@ func test_losses() -> void:
 
 
 func test_replays_bring_unlocked_abilities() -> void:
-	var known := PackedStringArray(["fields"])
+	var known := PackedStringArray(["superposition"])
 	var mech := _level("mech_06")
 	check(Abilities.for_play(mech, known, false).is_empty(), "first try: only what the level allows")
 	check(Abilities.for_play(mech, known, true) == PackedStringArray(["brake"]), "replay: the brake")
 	check(Abilities.for_play(mech, PackedStringArray(), true).is_empty(), "nothing unlocked, nothing")
 	known.append("induction")
-	check(Abilities.for_play(_level("em_01"), known, true) == PackedStringArray(["flip"]), "charge levels: flip")
+	check(Abilities.for_play(_level("em_02"), known, true) == PackedStringArray(["flip"]), "charge levels: flip")
 	check(Abilities.for_play(_level("mag_04"), known, true) == PackedStringArray(["flip"]), "own ability first")
 
 
 func test_every_ability_has_an_egg_and_an_icon() -> void:
 	check(EasterEggs.menu_pool().size() == EasterEggs.MENU_EGGS.size(), "no ability eggs for a beginner")
-	check(EasterEggs.menu_pool(PackedStringArray(["fields"])).has("skid"), "the brake egg after the fields")
+	check(EasterEggs.menu_pool(PackedStringArray(["superposition"])).has("skid"), "the brake egg after superposition")
 	for egg: String in EasterEggs.ABILITY_EGGS:
 		check(EasterEggs.LINES.has(egg) and EasterEggs.DURATION.has(egg), "%s has a line and a length" % egg)
 	if EasterEggs.forced() == "":

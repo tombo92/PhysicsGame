@@ -1,0 +1,146 @@
+{
+  "id": "light_07",
+  "domain": "optics",
+  "title": "Glow Worm",
+  "dimensions": 2,
+  "objectives": [
+    "wake the lamp by the door, get through while it shines"
+  ],
+  "concepts": [
+    "light",
+    "colour"
+  ],
+  "math_unlock": [],
+  "physics_unlock": [],
+  "modules": [
+    "mechanics",
+    "optics"
+  ],
+  "story": {
+    "intro": [
+      "A dark room, a sleeping lamp, and a door that only opens while the lamp is awake. No lamp for Bob to sit in this time.",
+      "Bob has seen the rainbow, though. Some of it rubbed off. He might just be able to shine on his own."
+    ],
+    "hint": "Go right up to the lamp by the door and glow. You have two seconds to get through.",
+    "ability": "Needed here: Bob is the only light in the room.",
+    "ability_cue": "Close enough. Glow!",
+    "win": "Bob was the light source this time. Light is light: the lamp didn't care where it came from.",
+    "fail_hazard": "The dark bit back. Again!",
+    "fail_time": "Bob sat in the dark too long. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 3.6,
+    "par_time": 9,
+    "abilities": [
+      "glow"
+    ],
+    "ability_needed": true,
+    "ability_cue": [
+      11,
+      1,
+      4,
+      4
+    ]
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.2,
+    "gravity": [
+      0,
+      -6
+    ],
+    "dark": 0.7,
+    "bob": {
+      "position": [
+        2,
+        1.15
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          1
+        ]
+      },
+      {
+        "rect": [
+          15,
+          4,
+          0.6,
+          9
+        ]
+      }
+    ],
+    "receivers": [
+      {
+        "position": [
+          13.6,
+          3.4
+        ],
+        "radius": 0.7,
+        "glyph": "circle"
+      }
+    ],
+    "doors": [
+      {
+        "rect": [
+          15,
+          1,
+          0.6,
+          3
+        ],
+        "needs": [
+          0
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        19,
+        1,
+        4,
+        3
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.0
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 2.4
+    },
+    {
+      "ability": "glow",
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.8
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 3.0
+    }
+  ]
+}

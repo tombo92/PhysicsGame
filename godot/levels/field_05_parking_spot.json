@@ -1,0 +1,106 @@
+{
+  "id": "field_05",
+  "domain": "mechanics",
+  "title": "Parking Spot",
+  "dimensions": 2,
+  "objectives": [
+    "stop dead on the parking spot"
+  ],
+  "concepts": [
+    "fields",
+    "force"
+  ],
+  "math_unlock": [],
+  "physics_unlock": [],
+  "modules": [
+    "mechanics"
+  ],
+  "story": {
+    "intro": [
+      "Bob is in orbit round a tiny moon, going round and round. Very scenic.",
+      "There is a parking spot on his path. To park, Bob has to stop dead right on it, and pushing against himself takes far too long."
+    ],
+    "hint": "Don't push. Wait until Bob is inside the green spot, then hit the brake.",
+    "ability": "Needed here: the only way to stop dead in orbit.",
+    "ability_cue": "Now! Brake while Bob is in the green spot!",
+    "win": "Bob stopped dead. The moon still pulls just as hard: the brake took away his speed, not the force.",
+    "fail_hazard": "The moon got Bob. Again!",
+    "fail_time": "Bob is still going round. Again!"
+  },
+  "rules": {
+    "push_force": 2,
+    "fuel": 2.0,
+    "par_time": 6,
+    "abilities": [
+      "brake"
+    ],
+    "ability_needed": true,
+    "ability_cue": [
+      17.2,
+      5.6,
+      3.6,
+      4.8
+    ]
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      28,
+      16
+    ],
+    "bounds_restitution": 0.4,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        14,
+        3
+      ],
+      "velocity": [
+        3.873,
+        0
+      ]
+    },
+    "wells": [
+      {
+        "center": [
+          14,
+          8
+        ],
+        "strength": 75,
+        "core": 1.4,
+        "deadly": true,
+        "label": "tiny moon"
+      }
+    ],
+    "goal": {
+      "rect": [
+        18.3,
+        7.3,
+        1.4,
+        1.4
+      ],
+      "max_speed": 0.5
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 2.0
+    },
+    {
+      "ability": "brake",
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.3
+    }
+  ]
+}

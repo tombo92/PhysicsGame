@@ -31,6 +31,8 @@ extends DomainModule
 ##            `cold` again) arms the next stroke: a tiny heat engine that
 ##            climbs `notches` steps at most.
 
+## How fast a Warm up heats its zone (temperature per second).
+const WARM_RATE := 0.5
 const HEAT_RATE := 0.5
 ## Below this stick length a seated Bob leaves the knob alone.
 const KNOB_DEADZONE := 0.35
@@ -73,6 +75,8 @@ var melt_serial := 0
 var click_serial := 0
 var last_melt := -1
 
+## Counts Warm up uses (the view puffs the zone).
+var warm_serial := 0
 var _push_force := 4.0
 var _hold := 0.0
 var _cooldown := -1
@@ -99,6 +103,7 @@ func setup(world_def: Dictionary, _world: WorldGeometry, bob: Particle) -> void:
 			"leak": maxf(0.0, float(z.get("leak", 0.0))),
 			"ambient": clampf(float(z.get("ambient", 0.2)), 0.0, 1.0),
 			"label": str(z.get("label", "")),
+			"warming": 0.0,
 		})
 	flows.clear()
 	for f in world_def.get("flows", []):
@@ -143,6 +148,19 @@ func zone_at(point: Vector2) -> int:
 		if (zones[i].rect as Rect2).has_point(point):
 			return i
 	return -1
+
+
+## The Warm up ability: the zone Bob is in gets `step` warmer (at most
+## hot), spread over a moment (WARM_RATE per second, so a lid rises
+## instead of jumping past Bob). Returns whether there was a zone that
+## could get warmer.
+func warm_zone_at(point: Vector2, step: float) -> bool:
+	var z := zone_at(point)
+	if z < 0 or float(zones[z].temp) + float(zones[z].get("warming", 0.0)) >= 0.99:
+		return false
+	zones[z].warming = minf(1.0 - float(zones[z].temp), float(zones[z].get("warming", 0.0)) + step)
+	warm_serial += 1
+	return true
 
 
 ## Sum of all zone temperatures (heat in the level), for the tests.
@@ -220,6 +238,10 @@ func _update_heat(dt: float) -> void:
 		a.temp = float(a.temp) - q
 		b.temp = float(b.temp) + q
 	for z in zones:
+		var gift := minf(float(z.get("warming", 0.0)), WARM_RATE * dt)
+		if gift > 0.0:
+			z.temp = float(z.temp) + gift
+			z.warming = float(z.warming) - gift
 		if float(z.leak) > 0.0:
 			z.temp = float(z.temp) + float(z.leak) * (float(z.ambient) - float(z.temp)) * dt
 		z.temp = clampf(float(z.temp), 0.0, 1.0)

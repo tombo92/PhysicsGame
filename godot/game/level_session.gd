@@ -27,6 +27,9 @@ var abilities := PackedStringArray()
 var ability_serial := 0
 ## Uses left this attempt (-1 = as often as the cost allows).
 var ability_uses_left := -1
+## Where Bob last pointed the stick (unit vector): the alpha kick and the
+## pebble go that way even when the thumb is already on the button.
+var aim := Vector2.UP
 
 var _push := Vector2.ZERO
 var _accumulator := 0.0
@@ -77,6 +80,7 @@ func reset() -> void:
 	elapsed = 0.0
 	has_pushed = false
 	ability_uses_left = int(Abilities.ALL[active_ability()].uses) if active_ability() != "" else -1
+	aim = Vector2.RIGHT if level.dimensions == 1 else Vector2.UP
 	_push = Vector2.ZERO
 	_accumulator = 0.0
 
@@ -153,6 +157,8 @@ func set_push(v: Vector2) -> void:
 	_push = v.limit_length(1.0)
 	if level.dimensions == 1:
 		_push.y = 0.0
+	if _push.length() > 0.3:
+		aim = _push.normalized()
 
 
 func current_push() -> Vector2:
@@ -182,38 +188,12 @@ func active_ability() -> String:
 func use_ability() -> bool:
 	if state != State.PLAYING or ability_uses_left == 0:
 		return false
-	var done := false
-	match active_ability():
-		"brake":
-			done = _brake()
-		"flip":
-			var charge := em()
-			if charge != null and charge.bob_charge != 0:
-				charge.bob_charge = -charge.bob_charge
-				charge.charge_serial += 1
-				done = true
+	var done := AbilityPower.fire(self, active_ability())
 	if done:
 		ability_serial += 1
 		if ability_uses_left > 0:
 			ability_uses_left -= 1
 	return done
-
-
-## Stop Bob. Taking away speed v costs v / push_force seconds of juice,
-## exactly what pushing against him would cost; with too little juice he
-## only slows down.
-func _brake() -> bool:
-	var v := bob.velocity.length()
-	if v < 1e-3 or in_lamp():
-		return false
-	var dv := v
-	if level.has_limited_fuel():
-		dv = minf(v, fuel_left * level.push_force)
-		if dv <= 1e-6:
-			return false
-		fuel_left = maxf(0.0, fuel_left - dv / level.push_force)
-	bob.velocity -= bob.velocity / v * dv
-	return true
 
 
 func fuel_fraction() -> float:

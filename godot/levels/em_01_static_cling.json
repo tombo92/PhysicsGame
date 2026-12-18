@@ -34,7 +34,10 @@
   "rules": {
     "push_force": 3,
     "fuel": 1.0,
-    "par_time": 10
+    "par_time": 10,
+    "abilities": [
+      "brake"
+    ]
   },
   "world": {
     "bounds": [

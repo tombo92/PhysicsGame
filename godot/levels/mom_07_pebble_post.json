@@ -1,0 +1,149 @@
+{
+  "id": "mom_07",
+  "domain": "momentum",
+  "title": "Pebble Post",
+  "dimensions": 2,
+  "objectives": [
+    "throw a pebble onto the plate, the door opens"
+  ],
+  "concepts": [
+    "momentum",
+    "collisions"
+  ],
+  "math_unlock": [],
+  "physics_unlock": [],
+  "modules": [
+    "mechanics",
+    "momentum"
+  ],
+  "story": {
+    "intro": [
+      "The door only opens when something heavy enough lands on the plate. Bob, as usual, is too light to count.",
+      "But he has three pebbles in his pocket, and he knows where they go when he throws them."
+    ],
+    "hint": "Point the stick at the plate and throw. Bob drifts back a little: that's the recoil.",
+    "ability": "Needed here: only a pebble presses the plate.",
+    "ability_cue": "Point the stick at the plate and throw!",
+    "win": "The pebble flew one way, Bob drifted the other, and their momenta added up to what they had before: nothing. The door didn't care about the maths.",
+    "fail_hazard": "Ouch. Again!",
+    "fail_time": "The plate is still waiting. Again!"
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 2.8,
+    "par_time": 10,
+    "abilities": [
+      "pebble"
+    ],
+    "ability_needed": true,
+    "ability_cue": [
+      0,
+      7,
+      8,
+      6
+    ]
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.5,
+    "bob": {
+      "position": [
+        5,
+        10
+      ]
+    },
+    "walls": [
+      {
+        "rect": [
+          0,
+          6.2,
+          16,
+          0.5
+        ]
+      }
+    ],
+    "plates": [
+      {
+        "rect": [
+          19,
+          9.2,
+          2,
+          1.6
+        ],
+        "mass": 0.1,
+        "label": "plate"
+      }
+    ],
+    "doors": [
+      {
+        "rect": [
+          16,
+          6.2,
+          8,
+          0.5
+        ],
+        "needs": [
+          0
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        18,
+        1,
+        4,
+        4
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.3
+    },
+    {
+      "ability": "pebble",
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.05
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 1.4
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 2.1
+    },
+    {
+      "push": [
+        0,
+        -1
+      ],
+      "duration": 0.6
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 4.0
+    }
+  ]
+}

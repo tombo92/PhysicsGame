@@ -10,6 +10,9 @@ var done := false
 var clock_star := false
 ## Not playable yet for anyone (MainMenu.playable): locked, labeled "coming soon".
 var soon := false
+## A won level Bob may replay with an ability (Abilities.for_play): a small
+## gold medal next to the tick says "come back and try it with this".
+var replay_ability := ""
 
 
 func _ready() -> void:
@@ -55,7 +58,7 @@ func _draw() -> void:
 		draw_string(f, badge + Vector2(-nw * 0.5, 8), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, badge_col.lightened(0.2))
 	# Title.
 	var x := h + 6.0
-	var right := 56.0
+	var right := 56.0 if replay_ability == "" else 92.0
 	var avail := size.x - x - right
 	var tf := UiKit.font(600)
 	var fs := UiKit.SIZE_BODY
@@ -75,6 +78,11 @@ func _draw() -> void:
 		_star(Vector2(x + sw + 12.0, h * 0.5 + 16), 7.0)
 	# State icon on the right.
 	var ic := Vector2(size.x - 34.0, h * 0.5)
+	if done and replay_ability != "":
+		var m := ic + Vector2(-36, 0)
+		draw_circle(m, 13.0, Palette.ACCENT_DARK)
+		draw_arc(m, 13.0, 0, TAU, 28, Palette.ACCENT, 2.0, true)
+		AbilityIcons.draw(self, replay_ability, m, 6.0, Palette.ACCENT, 2.0)
 	if done:
 		draw_circle(ic, 15.0, Color(Palette.GOAL, 0.2))
 		draw_polyline(PackedVector2Array([ic + Vector2(-7, 0), ic + Vector2(-2, 6), ic + Vector2(8, -6)]), Palette.GOAL,

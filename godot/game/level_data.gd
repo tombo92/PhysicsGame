@@ -27,6 +27,12 @@ var par_time := 0.0
 ## Abilities this level allows (rules.abilities, see Abilities). The first
 ## one is the one the ability button fires.
 var abilities := PackedStringArray()
+## The level cannot be won without its ability (rules.ability_needed):
+## the briefing says so and the tests check that no plan without it wins.
+var ability_needed := false
+## Where the first-time "Now!" hint fires (rules.ability_cue, a rect), or
+## an empty rect for none.
+var ability_cue := Rect2()
 var bob_start := Vector2.ZERO
 var bob_velocity := Vector2.ZERO
 var bob_mass := 1.0
@@ -145,6 +151,9 @@ func _parse(d: Dictionary) -> void:
 		# Old levels: a fail deadline becomes a generous par.
 		par_time = generous_par(float(rules["time_limit"]))
 	abilities = PackedStringArray(rules.get("abilities", []))
+	ability_needed = bool(rules.get("ability_needed", false))
+	if rules.has("ability_cue"):
+		ability_cue = _rect(rules["ability_cue"])
 	for a in abilities:
 		if not Abilities.is_known(a):
 			errors.append("rules.abilities: unknown ability '%s'" % a)

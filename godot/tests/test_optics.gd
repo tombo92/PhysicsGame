@@ -22,6 +22,11 @@ func _session(extra: Dictionary, rules := {}) -> LevelSession:
 	return LevelSession.new(l)
 
 
+## An optics level with a lamp to sit in (Glow Worm has none: Bob shines).
+func _lamp_level(l: LevelData) -> bool:
+	return l.domain == "optics" and not (l.world_def.get("sockets", []) as Array).is_empty()
+
+
 ## Light the lamp at `deg` and retrace.
 func _shine(s: LevelSession, deg: float, socket := 0) -> OpticsModule:
 	var light := s.optics()
@@ -121,7 +126,7 @@ func test_light_levels_need_the_trick() -> void:
 	# Aiming straight at the sleeping lamp must not work where the lesson is
 	# that light bounces or bends (and the stored solution must).
 	for l in LevelCatalog.load_all():
-		if l.domain != "optics" or l.id == "light_01":
+		if not _lamp_level(l) or l.id == "light_01":
 			continue
 		var s := LevelSession.new(l)
 		var light := s.optics()
@@ -143,7 +148,7 @@ func test_pit_in_light_01_cannot_be_jumped() -> void:
 func test_light_solutions_forgive_a_sloppy_aim() -> void:
 	# A thumb is not a protractor: every stored aim also wins 6 degrees off.
 	for l in LevelCatalog.load_all():
-		if l.domain != "optics":
+		if not _lamp_level(l):
 			continue
 		for off in [-6.0, 6.0]:
 			var plan := l.solution.duplicate(true)
@@ -159,7 +164,7 @@ func test_light_solutions_forgive_a_sloppy_aim() -> void:
 func test_light_is_cheap_to_trace() -> void:
 	# Every level's light at every aim stays well inside the segment budget.
 	for l in LevelCatalog.load_all():
-		if l.domain != "optics":
+		if not _lamp_level(l):
 			continue
 		var s := LevelSession.new(l)
 		for k in range(-6, 7):
@@ -170,7 +175,7 @@ func test_light_is_cheap_to_trace() -> void:
 func test_sitting_down_alone_never_solves_a_light_level() -> void:
 	# The player must aim: the lamp's starting direction must not wake anything.
 	for l in LevelCatalog.load_all():
-		if l.domain != "optics":
+		if not _lamp_level(l):
 			continue
 		var s := LevelSession.new(l)
 		var light := s.optics()

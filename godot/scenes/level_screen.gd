@@ -12,6 +12,9 @@ signal finished(next: bool)
 const FAIL_RESET_DELAY := 1.3
 const HINT_AFTER_FAILS := 2
 const RESULT_DELAY := 0.7
+## The sound each ability makes when it fires.
+const SOUND_OF := {"brake": "clunk", "flip": "zap", "alpha": "whoosh", "pebble": "toss", "hum": "hum",
+	"glow": "chime", "warm": "fizz"}
 ## Juice warnings: the tank turns red below LOW, ticks at LOW and LOWER.
 const JUICE_LOW := 0.25
 const JUICE_LOWER := 0.10
@@ -46,7 +49,11 @@ var _bubble: PanelContainer
 var _top: HBoxContainer
 var _stats: HBoxContainer
 var _restart_button: Control
-var _ability_button: IconButton
+var _ability_button: AbilityButton
+## Abilities this win unlocked (the unlock card shows after the result).
+var _new_abilities := PackedStringArray()
+var _cue_said := false
+var _ability_fx: AbilityFx
 var _fx: TrophyFx
 var _root: VBoxContainer
 var _rotate_tip: Label
@@ -100,6 +107,8 @@ func _ready() -> void:
 	_fx.watcher = TrophyWatcher.new(GameProgress.model, session, replay)
 	_view.add_child(_fx)
 	_view.set_session(session)
+	_ability_fx = AbilityFx.new(_view)
+	_view.add_child(_ability_fx)
 	_view.bonked.connect(func(strength: float):
 		Sfx.play("bonk", lerpf(1.2, 0.8, strength))
 		Sfx.haptic(int(8 + 14 * strength)))
@@ -160,6 +169,7 @@ func _process(delta: float) -> void:
 		if _result_timer <= 0.0:
 			_show_result()
 	_update_hud()
+	_update_ability_urge()
 	_hint.queue_redraw()
 	_speech_more.queue_redraw()
 	if _briefing.visible:
@@ -398,9 +408,9 @@ func _use_ability() -> void:
 	if paused or briefing_open or session.state != LevelSession.State.PLAYING:
 		return
 	if session.use_ability():
-		Sfx.play("zap" if session.active_ability() == "flip" else "clunk", 1.3)
+		Sfx.play(SOUND_OF.get(session.active_ability(), "clunk"), 1.3)
+		_ability_fx.fire(session.active_ability())
 		Sfx.haptic(25)
-		_view.add_ring(_view.to_screen(session.bob.position), 60.0, 0.35, Palette.ACCENT)
 		_fx.feed(_fx.watcher.ability_used(session.active_ability()))
 		if _ability_button != null:
 			_ability_button.pips = session.ability_uses_left
@@ -435,6 +445,7 @@ func _restart() -> void:
 	_stranded.visible = false
 	_view.out_of_juice = false
 	_view.clear_trail()
+	_ability_fx.clear()
 	_result.visible = false
 	_resolved = false
 	_result_timer = -1.0
@@ -451,7 +462,9 @@ func _on_won() -> void:
 	Sfx.haptic(40)
 	Music.duck(1.4)
 	_fx.feed(_fx.watcher.won())
+	var known_before := GameProgress.model.physics_known.duplicate()
 	var result: Dictionary = GameProgress.complete(level, session.beat_par())
+	_new_abilities = Abilities.newly_unlocked(known_before, GameProgress.model.physics_known)
 	ArcadeScore.submit(Trophies.score(GameProgress.model))
 	var body := PackedStringArray([level.line("win", "Bob made it. Bob is as surprised as you are.")])
 	if level.par_time > 0.0:
@@ -472,6 +485,29 @@ func _on_won() -> void:
 
 func _show_result() -> void:
 	_result.pop()
+	for id in _new_abilities:
+		var card := AbilityCard.new()
+		card.ability = id
+		card.form = _result.form
+		card.has_next = has_next
+		card.try_pressed.connect(func(): finished.emit(true))
+		add_child(card)
+	_new_abilities = PackedStringArray()
+
+
+## The ability button glows while firing would help, and pulses (with Bob
+## saying so, the first time) while he is in the level's cue spot.
+func _update_ability_urge() -> void:
+	if _ability_button == null:
+		return
+	var id := session.active_ability()
+	var cue := level.ability_cue.has_area() and level.ability_cue.has_point(session.bob.position)
+	var can := session.ability_uses_left != 0 and AbilityPower.ready(session, id)
+	_ability_button.urge = 0 if session.state != LevelSession.State.PLAYING or not can else (2 if cue else 1)
+	if cue and can and not _cue_said and level.line("ability_cue", "") != "":
+		_cue_said = true
+		_lines.append(level.line("ability_cue"))
+		_show_line(_lines.size() - 1)
 
 
 func _on_lost() -> void:
@@ -677,9 +713,7 @@ func _build_ui() -> void:
 	# The ability button (docs/design/abilities.md): bottom right of the
 	# world, only in levels where Bob may use one.
 	if session.active_ability() != "":
-		_ability_button = IconButton.make("ability_" + session.active_ability(), _use_ability,
-			str(Abilities.ALL[session.active_ability()].name))
-		_ability_button.custom_minimum_size = Vector2(UiKit.TOUCH + 12, UiKit.TOUCH + 12)
+		_ability_button = AbilityButton.create(session.active_ability(), _use_ability)
 		_ability_button.pips = session.ability_uses_left
 		_ability_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
 		_ability_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -828,6 +862,9 @@ func _build_briefing() -> void:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	story.add_child(text)
+	# The ability gets its own gold box (left, where the story leaves room).
+	if session.active_ability() != "":
+		col.add_child(AbilityButton.brief_box(level, session.active_ability()))
 
 	col = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
@@ -868,8 +905,6 @@ func _build_briefing() -> void:
 		_brief_chip(chips, "Bonus star: under %s s" % _num(level.par_time), Palette.GOAL)
 	if session.kernel.world.gravity != Vector2.ZERO:
 		_brief_chip(chips, "Gravity: on", Palette.FIELD)
-	if session.active_ability() != "":
-		_brief_chip(chips, str(Abilities.ALL[session.active_ability()].chip), Palette.ACCENT)
 
 	_brief_go = UiKit.button("Let's go", close_briefing, true)
 	_brief_go.custom_minimum_size.y = 68

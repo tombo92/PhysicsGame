@@ -158,14 +158,23 @@ func resolve_constraints(_k: SimKernel, _dt: float) -> void:
 ## Throw one pebble opposite `dir`; Bob recoils along `dir`. Total momentum
 ## (Bob + pebble) is exactly what it was.
 func _throw(dir: Vector2) -> void:
-	var m := pebble_mass
-	var big := _bob.mass - m
-	var p := Particle.new("pebble_%d" % (pebbles_total - pebbles_left),
-		_bob.position - dir * (BOB_CONTACT + PEBBLE_RADIUS + 0.02), _bob.velocity - dir * THROW_SPEED, m)
+	_launch(dir, pebble_mass, "pebble_%d" % (pebbles_total - pebbles_left))
+	pebbles_left -= 1
+
+
+## The Pebble ability: throw one pebble of `mass` towards -dir, Bob
+## recoils along dir. It is a puck like the others (presses plates).
+func throw_pebble(dir: Vector2, mass: float) -> void:
+	_launch(dir, mass, "thrown_%d" % throw_serial)
+
+
+func _launch(dir: Vector2, m: float, id: String) -> void:
+	var big := maxf(_bob.mass - m, m)
+	var at := _bob.position - dir * (BOB_CONTACT + PEBBLE_RADIUS + 0.02)
+	var p := Particle.new(id, at, _bob.velocity - dir * THROW_SPEED, m)
 	p.radius = PEBBLE_RADIUS
 	_bob.velocity += dir * m * THROW_SPEED / big
 	_bob.mass = big
-	pebbles_left -= 1
 	_kernel.add_particle(p)
 	pucks.append(p)
 	info.append({"restitution": PEBBLE_RESTITUTION, "sticky": false, "label": "", "face": false, "pebble": true})
