@@ -17,7 +17,7 @@
     "win": "Half a second of effort, thirty metres of travel. Bob is starting to think effort is overrated.",
     "fail_time": "Bob ran out of time. Push juice spent early keeps paying off for longer."
   },
-  "rules": { "push_force": 4, "fuel": 0.6, "par_time": 40 },
+  "rules": { "push_force": 4, "fuel": 0.6, "par_time": 18 },
   "world": {
     "bounds": [0, -1, 40, 2],
     "bob": { "position": [3, 0] },

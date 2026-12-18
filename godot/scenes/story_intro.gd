@@ -23,7 +23,10 @@ const SCENES: Array[String] = ["void", "spark", "wake", "line", "nudge", "flag",
 	"rub", "cling", "push", "plates", "drain", "dots", "curl", "circle", "loop",
 	"lump", "halve", "rays", "clock", "size", "roll", "skater", "lever",
 	"away", "tilt", "legs", "rings", "chamber", "curls", "pair", "smash"]
-const TYPE_SPEED := 42.0  # characters per second
+const TYPE_SPEED := 42.0
+## "up" scene: when Bob starts turning from a dot into a disc, and for how long.
+const UP_FLAT := 1.0
+const UP_GROW := 1.4  # characters per second
 const TITLE_SECONDS := 2.2
 
 var chapter: Dictionary
@@ -121,6 +124,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _t >= UP_FLAT and _t - delta < UP_FLAT and not _beats.is_empty() and _beats[_beat].get("scene") == "up":
+		Sfx.play("sparkle")  # Bob turns 2D: the moment gets a sound
 	_clock += delta
 	if _clock > TITLE_SECONDS * 0.6 or _beat > 0:
 		_chars += delta * TYPE_SPEED
@@ -260,7 +265,7 @@ func _form_of(scene: String, t: float) -> float:
 		"void", "spark", "wake", "line", "nudge", "flag", "bored":
 			return UiKit.FORM_DOT
 		"up":
-			return lerpf(UiKit.FORM_DOT, UiKit.FORM_DISC, ease(clampf((t - 1.0) / 1.1, 0.0, 1.0), 0.5))
+			return lerpf(UiKit.FORM_DOT, UiKit.FORM_DISC, ease(clampf((t - UP_FLAT) / UP_GROW, 0.0, 1.0), 0.5))
 	return UiKit.FORM_DISC
 
 
@@ -407,11 +412,34 @@ func _scene_up(c: Vector2, u: float, t: float) -> void:
 		_stage.draw_line(base, top, Color(Palette.FIELD, 0.15), 10.0)
 		UiKit.draw_arrow(_stage, base, top, Color(0.85, 0.9, 1.0, 0.8), 2.5)
 		_text(top + Vector2(u * 0.7, u * 0.3), "up", int(u * 0.5), Color(Palette.TEXT, grow))
-	var hop := absf(sin(t * 7.0)) * u * 0.5 if t > 1.2 else 0.0
-	_bob(base - Vector2(u * 1.4, hop), u, Vector2(1, -1), "wow" if t > 0.3 else "normal")
-	if t > 0.3:
+	var settled := UP_FLAT + UP_GROW
+	var hop := absf(sin((t - settled) * 7.0)) * u * 0.5 if t > settled + 0.4 else 0.0
+	var bp := base - Vector2(u * 1.4, hop)
+	# Bob turns flat (Tom, 2026-12-18: this went under). Light rings run out
+	# of him, a plane of grid unfolds round him, and "2D!" pops.
+	var m := clampf((t - UP_FLAT) / UP_GROW, 0.0, 1.0)
+	if m > 0.0:
+		var sheet := ease(m, 0.4)
+		var cell := u * 0.55
+		for i in range(-3, 4):
+			var a := Color(Palette.FIELD, 0.7 * sheet * (1.0 - absf(i) / 4.0))
+			var off := i * cell * sheet
+			var reach := cell * 3.0 * sheet
+			_stage.draw_line(bp + Vector2(-reach, off), bp + Vector2(reach, off), a, 1.5)
+			_stage.draw_line(bp + Vector2(off, -reach), bp + Vector2(off, reach), a, 1.5)
+	if m > 0.0 and m < 1.0:
+		_stage.draw_rect(Rect2(Vector2.ZERO, _stage.size), Color(1, 1, 1, 0.18 * (1.0 - m) * (1.0 - m)))
+		UiKit.draw_glow(_stage, bp, u * (1.5 + 3.0 * (1.0 - m)), Color(Palette.BOB_GLOW, 0.7 * (1.0 - m)))
+		for k in 2:
+			var r := fposmod(m * 1.6 + k * 0.5, 1.0)
+			_stage.draw_arc(bp, u * (0.6 + 4.0 * r), 0.0, TAU, 48, Color(Palette.BOB_GLOW, 0.9 * (1.0 - r)), 5.0, true)
+	_bob(bp, u * (1.0 + 0.5 * sin(PI * m)), Vector2(1, -1), "wow" if t > 0.3 else "normal")
+	if t > 0.3 and t < UP_FLAT:
 		var pop := minf((t - 0.3) / 0.2, 1.0)
-		_text(base - Vector2(u * 1.4, u * 1.1 + hop), "!", int(u * 0.8 * pop), Palette.ACCENT)
+		_text(bp - Vector2(0, u * 1.1), "!", int(u * 0.8 * pop), Palette.ACCENT)
+	if t > settled - 0.3:
+		var pop2 := ease(minf((t - settled + 0.3) / 0.35, 1.0), 0.4)
+		_text(bp + Vector2(-u * 1.8, -u * 1.2), "2D!", int(u * 1.2 * pop2), Palette.ACCENT)
 
 
 func _scene_fall(c: Vector2, u: float, t: float) -> void:

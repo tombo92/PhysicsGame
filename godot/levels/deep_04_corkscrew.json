@@ -19,7 +19,7 @@
   },
   "rules": {
     "mode": "point",
-    "par_time": 10
+    "par_time": 12
   },
   "world": {
     "bounds": [

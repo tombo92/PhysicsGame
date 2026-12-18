@@ -29,7 +29,9 @@ corner.
   "rules": {
     "push_force": 4,                     // newtons at full push
     "fuel": 0.6,                         // seconds of full push; -1 or absent = unlimited
-    "time_limit": 30                     // seconds; 0 or absent = none
+    "par_time": 10                       // clock star under this (old name time_limit); never a fail.
+                                         // A challenge: max(1.4x solution, solution + 3 s), or 1.2x a
+                                         // tester's best time (Tom, 2026-12-18)
   },
   "world": {
     "bounds": [0, -1, 30, 2],            // solid edges

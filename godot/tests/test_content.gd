@@ -56,6 +56,7 @@ const LEVEL_KEYS := {
 		"ice",
 		"ratchets",
 		"launcher",
+		"cannon",
 		"vertices",
 		"converters",
 		"antis",
@@ -126,6 +127,7 @@ const LEVEL_KEYS := {
 	"antis": ["position", "velocity", "meet", "angle", "kick"],
 	"catchers": ["rect", "label"],
 	"launcher": ["position", "direction", "speeds", "angles", "stop"],
+	"cannon": ["position", "aim"],
 	"charges": ["position", "charge", "core", "label"],
 	"capacitors": ["rect", "field", "label"],
 	"chargers": ["rect", "charge", "label"],
@@ -323,6 +325,11 @@ func _level_problems(d: Dictionary) -> PackedStringArray:
 		out.append_array(_unknown(launcher, "launcher"))
 		out.append_array(_shape(launcher, "position", 2, "launcher"))
 		out.append_array(_shape(launcher, "direction", 2, "launcher"))
+	var cannon: Variant = world.get("cannon", {})
+	if cannon is Dictionary:
+		out.append_array(_unknown(cannon, "cannon"))
+		out.append_array(_shape(cannon, "position", 2, "cannon"))
+		out.append_array(_shape(cannon, "aim", 2, "cannon"))
 	for step: Variant in d.get("solution", []):
 		if not step is Dictionary:
 			out.append("solution: every step must be an object")

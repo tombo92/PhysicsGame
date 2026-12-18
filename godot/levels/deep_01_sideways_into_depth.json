@@ -19,7 +19,7 @@
   },
   "rules": {
     "mode": "body",
-    "par_time": 20
+    "par_time": 12
   },
   "world": {
     "bounds": [

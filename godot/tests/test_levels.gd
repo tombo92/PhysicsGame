@@ -85,8 +85,8 @@ func test_free_spike_strips_face_where_bob_comes_from() -> void:
 		var w := l.build_world()
 		for h in w.hazards:
 			if minf(h.size.x, h.size.y) <= 1.0 and w.bounds.grow(-0.01).encloses(h):
-				check(WorldView.strip_facing(h, l.bob_start) == want[l.id],
-					"%s: spikes at %s point %s" % [l.id, h, WorldView.strip_facing(h, l.bob_start)])
+				check(SpikeRows.strip_facing(h, l.bob_start) == want[l.id],
+					"%s: spikes at %s point %s" % [l.id, h, SpikeRows.strip_facing(h, l.bob_start)])
 
 
 ## Plays a swing level like a person: pump with the swing until it is
@@ -178,8 +178,9 @@ func test_bank_shot_forgives_the_aim() -> void:
 
 func test_every_level_but_the_first_has_a_par_time() -> void:
 	# Time is only a bonus (clock star), but every level offers it; the very
-	# first one stays calm. The par must leave room: at least 1.4x the stored
-	# solution.
+	# first one stays calm. Tom (2026-12-18, phone test): the star must be a
+	# challenge. Par = his own time x 1.2 where he gave one, else
+	# max(1.4x solution, solution + 3 s): never under 1.1x, never over 2x + 2 s.
 	for l in LevelCatalog.load_all():
 		if l.id == "mech_01":
 			continue
@@ -189,4 +190,6 @@ func test_every_level_but_the_first_has_a_par_time() -> void:
 		# docs/design/playtest-findings.md D3); spin_* are tuned in their thread.
 		var exempt: bool = l.id == "rad_03" or l.id.begins_with("spin_")
 		if s.run_solution(l.solution, 40.0) == LevelSession.State.WON and not exempt:
-			check(l.par_time >= s.elapsed * 1.4, "%s par %.0f s leaves room over %.1f s" % [l.id, l.par_time, s.elapsed])
+			check(l.par_time >= s.elapsed * 1.1, "%s par %.0f s leaves room over %.1f s" % [l.id, l.par_time, s.elapsed])
+			check(l.par_time <= s.elapsed * 2.0 + 2.0, "%s par %.0f s is a challenge for %.1f s" % [l.id, l.par_time,
+					s.elapsed])

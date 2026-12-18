@@ -6,7 +6,7 @@ extends Button
 var level: LevelData
 var number := 1
 var done := false
-## Won within the level's par time once: a small gold star by the tick.
+## Won within the level's par time once: a small gold star behind the state line.
 var clock_star := false
 ## Not playable yet for anyone (MainMenu.playable): locked, labeled "coming soon".
 var soon := false
@@ -69,14 +69,16 @@ func _draw() -> void:
 	var sub := "%dD · %s" % [level.dimensions, state]
 	draw_string(UiKit.font(500), Vector2(x, h * 0.5 + 22), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SIZE_SMALL - 1,
 		Palette.TEXT_DIM if not disabled else Palette.TEXT_FAINT)
+	if done and clock_star:
+		# Behind the short state line, where no title can run into it.
+		var sw := UiKit.font(500).get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SIZE_SMALL - 1).x
+		_star(Vector2(x + sw + 12.0, h * 0.5 + 16), 7.0)
 	# State icon on the right.
 	var ic := Vector2(size.x - 34.0, h * 0.5)
 	if done:
 		draw_circle(ic, 15.0, Color(Palette.GOAL, 0.2))
 		draw_polyline(PackedVector2Array([ic + Vector2(-7, 0), ic + Vector2(-2, 6), ic + Vector2(8, -6)]), Palette.GOAL,
 				3.5, true)
-		if clock_star:
-			_star(ic + Vector2(-26, -13), 7.0)
 	elif not disabled:
 		var bob := sin(Time.get_ticks_msec() / 220.0) * 2.0
 		draw_colored_polygon(PackedVector2Array([ic + Vector2(-6 + bob, -10), ic + Vector2(9 + bob, 0),

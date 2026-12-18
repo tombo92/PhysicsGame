@@ -14,7 +14,8 @@ static var _sent := -1
 
 
 static func submit(score: int) -> bool:
-	if not OS.has_feature("web") or score <= _sent or score <= 0:
+	# Admin runs (?dev=1, every level open) stay off the leaderboard.
+	if not OS.has_feature("web") or score <= _sent or score <= 0 or LevelCatalog.dev_mode():
 		return false
 	var nav = JavaScriptBridge.get_interface("navigator")
 	if nav == null:
