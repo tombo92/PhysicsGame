@@ -1,0 +1,121 @@
+{
+  "domain": "em",
+  "dimensions": 2,
+  "id": "track_01",
+  "title": "Which Way It Curls",
+  "objectives": [
+    "Flip the charge so the track curls up"
+  ],
+  "concepts": [
+    "particle_tracks"
+  ],
+  "modules": [
+    "mechanics",
+    "em"
+  ],
+  "story": {
+    "intro": [
+      "A bubble chamber: the magnet points into the screen. Tracks curl in it.",
+      "Plus curls up, minus curls down. Bob is minus. The flag is up. Flip before he reaches the field."
+    ],
+    "hint": "Flip right at the start: then Bob curls up instead of down.",
+    "win": "Up! The curl told everyone his charge.",
+    "fail_hazard": "Minus curls down. Into the spikes. Flip first."
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 0.4,
+    "abilities": [
+      "flip"
+    ],
+    "par_time": 10
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.0,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        2,
+        6.5
+      ],
+      "velocity": [
+        4,
+        0
+      ],
+      "charge": -1
+    },
+    "magnets": [
+      {
+        "rect": [
+          6,
+          0,
+          18,
+          13
+        ],
+        "b": -0.5,
+        "label": ""
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          23.5,
+          0,
+          0.5,
+          13
+        ]
+      },
+      {
+        "rect": [
+          0,
+          12.5,
+          24,
+          0.5
+        ]
+      },
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          0.5
+        ]
+      },
+      {
+        "rect": [
+          11.8,
+          0.5,
+          2.5,
+          2.5
+        ]
+      }
+    ],
+    "goal": {
+      "rect": [
+        11.8,
+        10,
+        2.5,
+        2.4
+      ]
+    }
+  },
+  "solution": [
+    {
+      "ability": true,
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.1
+    }
+  ]
+}

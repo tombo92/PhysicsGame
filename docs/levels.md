@@ -203,6 +203,25 @@ corner.
 4. Keep the spec's key constraint (§13): the level should only introduce a
    concept Bob needs right now to reach the goal.
 
+## Particle keys (chapter "Smash!", module `em`)
+
+Run by `SmashLayer` (`godot/sim/modules/smash_layer.gd`, full list in its
+header) inside EMModule, so the magnets bend every charged track.
+
+- `launcher` {position, direction, speeds, angles, stop}: Bob starts held;
+  stick left/right picks a stop, holding down 0.3 s fires. With `angles`
+  (degrees) the stops are directions at `speeds[0]`.
+- `vertices` [{position, radius, charge, split}]: a neutral Bob passing the
+  tip of a V decays into `charge` plus a partner of the other sign.
+- `converters` [{rect, charge, split}]: lead; light (neutral Bob) becomes a
+  pair.
+- `antis` [{position, velocity, meet: flash|pair, angle, kick}]: anti-Bob.
+  Meeting him ends Bob: two flashes back to back along `angle`, or a + and a
+  - that share the incoming momentum (plus/minus `kick` straight up).
+- `catchers` [{rect, label}]: gates lit by products. With catchers the level
+  is won when all are lit (Bob waits in the goal, or is gone); lost (reason
+  `missed`, story key `fail_time`) when every product is gone too early.
+
 ## 3D levels (`dimensions: 3`, chapter "Another Direction")
 
 3D levels run on `Sim3D` (`godot/sim3d/sim3d.gd`, the full key list is in

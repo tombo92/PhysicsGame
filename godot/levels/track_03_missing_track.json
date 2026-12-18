@@ -1,0 +1,173 @@
+{
+  "domain": "em",
+  "dimensions": 2,
+  "id": "track_03",
+  "title": "Missing Track",
+  "objectives": [
+    "Aim at the tip of the V: a neutral particle leaves no line"
+  ],
+  "concepts": [
+    "particle_tracks"
+  ],
+  "modules": [
+    "mechanics",
+    "em"
+  ],
+  "story": {
+    "intro": [
+      "A V of tracks starts out of nowhere. Something without charge flew there: it leaves no line.",
+      "Bob is neutral now. Aim him at the tip of the V."
+    ],
+    "hint": "Line up the launcher with the tip of the V. The third angle does it.",
+    "win": "He found what was never drawn, by what it left behind.",
+    "fail_hazard": "Missed the tip. No V, no turn."
+  },
+  "rules": {
+    "push_force": 3,
+    "fuel": 0,
+    "par_time": 15
+  },
+  "world": {
+    "bounds": [
+      0,
+      0,
+      24,
+      13
+    ],
+    "bounds_restitution": 0.0,
+    "gravity": [
+      0,
+      0
+    ],
+    "bob": {
+      "position": [
+        2.5,
+        3
+      ],
+      "charge": 0
+    },
+    "magnets": [
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          13
+        ],
+        "b": -1.5,
+        "label": ""
+      }
+    ],
+    "hazards": [
+      {
+        "rect": [
+          0,
+          0,
+          0.5,
+          13
+        ]
+      },
+      {
+        "rect": [
+          23.5,
+          0,
+          0.5,
+          13
+        ]
+      },
+      {
+        "rect": [
+          0,
+          12.5,
+          24,
+          0.5
+        ]
+      },
+      {
+        "rect": [
+          0,
+          0,
+          24,
+          0.5
+        ]
+      }
+    ],
+    "launcher": {
+      "position": [
+        2.5,
+        3
+      ],
+      "direction": [
+        1,
+        0
+      ],
+      "speeds": [
+        5
+      ],
+      "angles": [
+        0,
+        10,
+        20,
+        30,
+        40
+      ],
+      "stop": 0
+    },
+    "vertices": [
+      {
+        "position": [
+          10.02,
+          5.74
+        ],
+        "radius": 0.6,
+        "charge": 1,
+        "split": 25
+      }
+    ],
+    "goal": {
+      "rect": [
+        9.07,
+        10.45,
+        1.8,
+        1.8
+      ]
+    }
+  },
+  "solution": [
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        1,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        0,
+        0
+      ],
+      "duration": 0.2
+    },
+    {
+      "push": [
+        0,
+        -1
+      ],
+      "duration": 0.4
+    }
+  ]
+}

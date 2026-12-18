@@ -252,6 +252,10 @@ func run_solution(segments: Array, coast_seconds := 60.0) -> State:
 
 func _step() -> void:
 	var push := current_push()
+	var smash := em().smash if em() != null else null
+	if smash != null and smash.holds_bob():
+		smash.stick = _push  # the launcher reads the raw stick, juice or not
+		push = Vector2.ZERO
 	bob.thrust = push * level.push_force
 	var mom := momentum()
 	if mom != null and mom.throws_pebbles():
@@ -279,7 +283,17 @@ func _evaluate() -> void:
 	if w.in_hazard(bob.position) or (nuc != null and nuc.hit):
 		_lose("hazard")
 		return
+	var smash := em().smash if em() != null else null
+	if smash != null and smash.failed:
+		_lose("missed")
+		return
+	if smash != null and smash.won:
+		state = State.WON
+		return
 	if w.goal.has_point(bob.position):
+		if smash != null and not smash.catchers_done():
+			smash.park(bob)  # he waits at his flag for the other track
+			return
 		if w.goal_max_speed < 0.0 or bob.velocity.length() <= w.goal_max_speed:
 			state = State.WON
 			bob.thrust = Vector2.ZERO

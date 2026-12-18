@@ -47,6 +47,7 @@ static func draw_world(v: WorldView, em: EMModule, t: float) -> void:
 		_draw_door(v, d)
 	for c in em.charges:
 		_draw_charge(v, c, s, t)
+	SmashView.draw_world(v, em, t)
 
 
 ## On top of Bob: his charge as a badge, and the electric push on him.
@@ -250,6 +251,7 @@ static func _draw_door(v: WorldView, d: Dictionary) -> void:
 ## Notice what changed since the last frame: Bob's charge, loops lighting
 ## up, doors opening. Signals for the sound.
 static func track(v: WorldView, em: EMModule) -> void:
+	SmashView.track(v, em)
 	var seen: Dictionary = v.em_seen
 	if int(seen.get("charge", 0)) != em.charge_serial:
 		seen.charge = em.charge_serial
@@ -272,3 +274,4 @@ static func track(v: WorldView, em: EMModule) -> void:
 
 static func sync(v: WorldView, em: EMModule) -> void:
 	v.em_seen = {"charge": em.charge_serial, "coil": em.coil_serial, "door": em.door_serial}
+	SmashView.sync(v, em)

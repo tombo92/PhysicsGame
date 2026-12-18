@@ -22,7 +22,7 @@ const SCENES: Array[String] = ["void", "spark", "wake", "line", "nudge", "flag",
 	"cold", "jiggle", "lid", "spread", "warm",
 	"rub", "cling", "push", "plates", "drain", "dots", "curl", "circle", "loop",
 	"lump", "halve", "rays", "clock", "size", "roll", "skater", "lever",
-	"away", "tilt", "legs", "rings"]
+	"away", "tilt", "legs", "rings", "chamber", "curls", "pair", "smash"]
 const TYPE_SPEED := 42.0  # characters per second
 const TITLE_SECONDS := 2.2
 
@@ -247,6 +247,8 @@ func _draw_stage() -> void:
 		StorySpin.draw(self, scene, c, u, _t)
 	elif StoryDeep.SCENES.has(scene):
 		StoryDeep.draw(self, scene, c, u, _t)
+	elif StorySmash.SCENES.has(scene):
+		StorySmash.draw(self, scene, c, u, _t)
 	elif StoryEM.SCENES.has(scene):
 		StoryEM.draw(self, scene, c, u, _t)
 

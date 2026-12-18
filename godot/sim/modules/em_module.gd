@@ -23,6 +23,8 @@ extends DomainModule
 ##               crossed it, it stays lit and can open doors.
 ##   doors       {rect, needs: [coil indices]}: solid until every coil in
 ##               `needs` is lit.
+##   launcher, vertices, converters, antis, catchers: the particle chapter
+##               "Smash!", see SmashLayer.
 
 const BOB_CONTACT := 0.3
 ## A coil lights once Bob has crossed it at least this fast.
@@ -49,6 +51,8 @@ var charge_serial := 0
 var coil_serial := 0
 var door_serial := 0
 var last_coil := -1
+## The particle chapter's keys (launcher, decays, pairs, anti-Bob, catchers).
+var smash := SmashLayer.new()
 
 var _inside_coil := -1
 
@@ -88,6 +92,7 @@ func setup(world_def: Dictionary, _world: WorldGeometry, bob: Particle) -> void:
 	last_force = Vector2.ZERO
 	_inside_coil = -1
 	_charge_from_pads(bob)
+	smash.setup(world_def, bob)
 
 
 ## The electric field (force on a +1 charge) at a point.
@@ -145,6 +150,7 @@ func resolve_constraints(kernel: SimKernel, dt: float) -> void:
 			MechanicsModule._collide_rect(bob, d.rect, 0.1)
 	_charge_from_pads(bob)
 	_update_coils(bob)
+	smash.step(self, kernel.world, bob, dt)
 
 
 func _charge_from_pads(bob: Particle) -> void:
