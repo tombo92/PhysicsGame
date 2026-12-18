@@ -58,6 +58,7 @@ var _overlay_body: Label
 var _overlay_next: Button
 var _overlay_menu: Button
 var _overlay_star: Control
+var _card_form := UiKit.FORM_DISC  # the form Bob shows on the result card: the one he has now
 var _overlay_col: VBoxContainer
 var _overlay_buttons: HBoxContainer
 
@@ -100,6 +101,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	EnginePrefetch.maybe_start(level.id)
 	session = LevelSession.new(level)
+	_card_form = level.dimensions
 	var replay := GameProgress.model.is_completed(level.id)
 	session.abilities = Abilities.for_play(level, GameProgress.model.physics_known, replay)
 	_build_ui()
@@ -472,6 +474,7 @@ func _on_won() -> void:
 			body.append("Done in %s s. Under %s s earns the clock star, if Bob feels like it." % [
 					_num(snappedf(session.elapsed, 0.1)), _num(level.par_time)])
 	var evolved: Dictionary = result.evolved_to
+	_card_form = maxf(level.dimensions, BobForms.form_value(str(evolved.get("id", "point_bob"))))
 	if not evolved.is_empty():
 		body.append("Bob evolved into %s! %s" % [evolved.get("name", "?"), evolved.get("blurb", "")])
 	_overlay_title.text = "Bob evolved!" if not evolved.is_empty() else "Bob made it!"
@@ -756,7 +759,7 @@ func _build_ui() -> void:
 			mood = "happy"
 		elif fmod(_clock, 3.3) < 0.12:
 			mood = "blink"
-		UiKit.draw_bob(face, face.size * 0.5, 15.0, Vector2(1, 0.2), Vector2.ZERO, mood, 0.6))
+		UiKit.draw_bob(face, face.size * 0.5, 15.0, Vector2(1, 0.2), Vector2.ZERO, mood, 0.6, level.dimensions))
 	row.add_child(face)
 	_speech = UiKit.label("", UiKit.SIZE_BODY)
 	_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -825,7 +828,7 @@ func _build_result_card() -> void:
 	star.draw.connect(func():
 		var c := star.size * 0.5
 		UiKit.draw_glow(star, c, 70.0, Color(Palette.GOAL, 0.35))
-		UiKit.draw_bob(star, c, 24.0, Vector2(0, -1), Vector2.ZERO, "happy"))
+		UiKit.draw_bob(star, c, 24.0, Vector2(0, -1), Vector2.ZERO, "happy", 1.0, _card_form))
 	ov.add_child(star)
 	_overlay_title = UiKit.label("", UiKit.SIZE_TITLE + 4, Palette.TEXT, 700)
 	_overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -902,7 +905,7 @@ func _build_briefing() -> void:
 	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	face.draw.connect(func():
 		var mood := "blink" if fmod(_clock, 3.3) < 0.12 else "normal"
-		UiKit.draw_bob(face, face.size * 0.5, 18.0, Vector2(1, 0.2), Vector2.ZERO, mood, 0.6))
+		UiKit.draw_bob(face, face.size * 0.5, 18.0, Vector2(1, 0.2), Vector2.ZERO, mood, 0.6, level.dimensions))
 	story.add_child(face)
 	var lines := level.intro_lines()
 	var text := UiKit.label("\n".join(lines.slice(0, 2)), UiKit.SIZE_BODY - 2, Palette.TEXT_DIM)

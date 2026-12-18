@@ -132,8 +132,10 @@ static func pick_menu_egg(roll: float, pick: float, veteran: bool, known := Pack
 	return pool[clampi(int(pick * pool.size()), 0, pool.size() - 1)]
 
 
-## Draw the title screen's Bob during an egg; `k` is seconds into it.
-static func draw_menu_egg(c: CanvasItem, p: Vector2, r: float, k: float, egg: String) -> void:
+## Draw the title screen's Bob during an egg; `k` is seconds into it,
+## `form` his body stage (UiKit.FORM_*), the same as on the title screen.
+static func draw_menu_egg(c: CanvasItem, p: Vector2, r: float, k: float, egg: String,
+		form := UiKit.FORM_DISC) -> void:
 	var look := Vector2.ZERO
 	var stretch := Vector2.ZERO
 	var mood := "normal"
@@ -181,7 +183,7 @@ static func draw_menu_egg(c: CanvasItem, p: Vector2, r: float, k: float, egg: St
 				stretch = pose.stretch
 				mood = pose.mood
 	UiKit.draw_glow(c, p, r * 5.0, Color(Palette.BOB_GLOW, 0.14))
-	UiKit.draw_bob(c, p, r, look, stretch, mood, 1.2)
+	UiKit.draw_bob(c, p, r, look, stretch, mood, 1.2, form)
 
 
 static func _apple(c: CanvasItem, p: Vector2, r: float) -> void:

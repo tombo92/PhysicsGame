@@ -285,7 +285,7 @@ func _build_hero(col: VBoxContainer) -> void:
 func _draw_hero(c: Control) -> void:
 	var center := c.size * 0.5
 	if _egg != "":
-		EasterEggs.draw_menu_egg(c, center, HERO_BOB_RADIUS, _egg_t, _egg)
+		EasterEggs.draw_menu_egg(c, center, HERO_BOB_RADIUS, _egg_t, _egg, BobForms.form_value(_form))
 	else:
 		BobForms.draw_hero(c, center, HERO_BOB_RADIUS, _clock, _form)
 
