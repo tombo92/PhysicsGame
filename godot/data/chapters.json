@@ -205,9 +205,39 @@
       ]
     },
     {
+      "id": "ch_deep",
+      "domain": "mechanics",
+      "kicker": "Chapter 7 · Depth",
+      "title": "Another Direction",
+      "levels": [
+        "deep_01",
+        "deep_02",
+        "deep_03",
+        "deep_04"
+      ],
+      "intro": [
+        {
+          "scene": "away",
+          "text": "All chapter long Bob drew little crosses for fields that point away. Now he finally asks: away where?"
+        },
+        {
+          "scene": "tilt",
+          "text": "He leans in. The flat world leans with him and turns into a floor. There was a third direction all along. Nobody told him."
+        },
+        {
+          "scene": "legs",
+          "text": "A floor wants feet. Bob grows some: tiny ones, under a head that is far too big. Walking costs no juice at all."
+        },
+        {
+          "scene": "rings",
+          "text": "Blue rings turn the view. From the side he can hop, from above he can walk anywhere. Shadows show where he really is."
+        }
+      ]
+    },
+    {
       "id": "ch_nuclear",
       "domain": "nuclear",
-      "kicker": "Chapter 7 · Radioactivity",
+      "kicker": "Chapter 8 · Radioactivity",
       "title": "Falling Apart",
       "levels": [
         "rad_01",
@@ -236,7 +266,7 @@
     {
       "id": "ch5_osc",
       "domain": "wave",
-      "kicker": "Chapter 8 · Oscillations",
+      "kicker": "Chapter 9 · Oscillations",
       "title": "Bob Wobbles",
       "levels": [
         "osc_01",
@@ -270,7 +300,7 @@
     {
       "id": "ch6_waves",
       "domain": "wave",
-      "kicker": "Chapter 9 · Waves",
+      "kicker": "Chapter 10 · Waves",
       "title": "Making Waves",
       "levels": [
         "wave_01",
@@ -304,7 +334,7 @@
     {
       "id": "ch7_light",
       "domain": "optics",
-      "kicker": "Chapter 10 · Light",
+      "kicker": "Chapter 11 · Light",
       "title": "Bob Sees the Light",
       "levels": [
         "light_01",
@@ -340,7 +370,7 @@
     {
       "id": "ch8_momentum",
       "domain": "momentum",
-      "kicker": "Chapter 11 · Momentum",
+      "kicker": "Chapter 12 · Momentum",
       "title": "Bob Isn't Alone",
       "levels": [
         "mom_01",
@@ -376,7 +406,7 @@
     {
       "id": "ch9_thermo",
       "domain": "thermo",
-      "kicker": "Chapter 12 · Heat",
+      "kicker": "Chapter 13 · Heat",
       "title": "Bob Gets Hot",
       "levels": [
         "thermo_01",
@@ -413,7 +443,7 @@
     {
       "id": "ch_rotation",
       "domain": "rotation",
-      "kicker": "Chapter 13 · Rotation",
+      "kicker": "Chapter 14 · Rotation",
       "title": "Bob Gets a Size",
       "levels": [
         "spin_01",

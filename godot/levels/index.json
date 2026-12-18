@@ -1,6 +1,6 @@
 {
   "coming_soon_from": "field_03",
-  "prefetch_3d_from": "mag_03",
+  "prefetch_3d_from": "mag_01",
   "levels": [
     "mech_01_bob_exists.json",
     "mech_02_brakes.json",
@@ -26,6 +26,10 @@
     "mag_02_speed_check.json",
     "mag_03_wire_loop.json",
     "mag_04_s_bend.json",
+    "deep_01_sideways_into_depth.json",
+    "deep_02_two_views.json",
+    "deep_03_shadows_lie.json",
+    "deep_04_corkscrew.json",
     "rad_01_two_clocks.json",
     "rad_02_shields.json",
     "rad_03_count_the_halvings.json",

@@ -3,8 +3,23 @@
   "dimensions": 3,
   "id": "deep_01",
   "title": "Sideways Into Depth",
+  "objectives": [
+    "Walk round a wall nobody can see round"
+  ],
+  "concepts": [
+    "third_dimension"
+  ],
+  "story": {
+    "intro": [
+      "Bob has feet now. A wall blocks the way, all the way up.",
+      "Walk through the blue ring and look again."
+    ],
+    "hint": "Walk left through the ring. From above, push up to walk away from you, round the wall.",
+    "win": "There is another direction. Of course there is."
+  },
   "rules": {
-    "mode": "body"
+    "mode": "body",
+    "par_time": 20
   },
   "world": {
     "bounds": [

@@ -3,8 +3,23 @@
   "dimensions": 3,
   "id": "deep_04",
   "title": "Corkscrew",
+  "objectives": [
+    "Fly a helix along a magnetic field"
+  ],
+  "concepts": [
+    "third_dimension"
+  ],
+  "story": {
+    "intro": [
+      "Bob curls up into a charged ball. The field points along the tube.",
+      "Pick a speed with left and right, pull down to launch."
+    ],
+    "hint": "Along the field he drifts steadily; around it he circles. Pick the speed that lands the loop on the target.",
+    "win": "A corkscrew! The field turned him round and round and he still got there."
+  },
   "rules": {
-    "mode": "point"
+    "mode": "point",
+    "par_time": 10
   },
   "world": {
     "bounds": [

@@ -220,16 +220,34 @@ What has to be built:
 | 3 3D kernel + view layer + engine switch | L | deep_01–03 playable, deterministic replays |
 | 4 Corkscrew, Deep Bob, intro, music | M | all 4 levels pass solver, web play and review |
 
-**Step 3 started (2026-12-18):** `godot/sim3d/sim3d.gd` (`Sim3D`) is the
+**Steps 3 and 4 built (2026-12-18):** `godot/sim3d/sim3d.gd` (`Sim3D`) is the
 data-driven 3D kernel: body mode (walk, hop in the lane view, stand on box
 tops, boxes that overlap his height are walls, `pit_below`), point mode
-(launcher with speed stops, exact rotation about B, helix), view gates. The
-four levels live in `godot/levels3d/` (not in the 2D index yet) and follow
-the design sheets in project files `bob-3d-chapter/`; `tests/test_sim3d.gd`
-replays them and checks wall/hop, gate, diagonal, drop-line bars, helix
-pitch and "only stop 3". Still to build: the view layer (from the spike's
-`deep_spike.gd`), the engine switch, the chapter entry and `prefetch_3d_from`
-(stays on mag_03 until the chapter is in the index).
+(launcher with speed stops, exact rotation about B, helix), view gates.
+The four levels are in `godot/levels/deep_0*.json` and in the index as
+chapter 7 "Another Direction" (`ch_deep`, right after magnetism), with
+intro scenes (`scenes/story_deep.gd`) and their own track (`ch_deep.ogg`).
+
+- View layer: `godot/scenes3d/world_3d.gd` builds the level from Sim3D
+  (boxes, goal, rings, field lines, launcher, Bob figure or curled-up ball
+  with trail, blob shadows and drop lines under Bob and floating boxes) and
+  owns the cameras per view (`lane`, `floor`, `along`, `across`), the 600 ms
+  swing, low tall walls from above, the portrait follow camera and a free
+  band at the top for the HUD. `scenes3d/level_screen_3d.gd` is the screen
+  (briefing, stick, "away" glyph, speed stops, clock star, result card).
+- Engine switch: `main.gd play()` sees `dimensions: 3`. Without Node3D (slim
+  2D web engine) it reloads `/game/bob?engine=3d&level=<id>` (other keys
+  kept); on the 3D engine `_play_from_url()` opens that level. Progress is in
+  IndexedDB, shared by both engines. The player stays on the 3D engine
+  afterwards (it runs the 2D levels too).
+- `prefetch_3d_from` is now `mag_01`: the whole magnetism chapter warms the
+  cache.
+- Tests: `test_sim3d.gd`, `test_level_screen_3d.gd` (switch URL, chapter
+  order, Bob on screen in every view on a landscape and portrait phone, win
+  with clock star); the 2D level tests run 3D levels through Sim3D.
+  `tools/screenshot.gd` shoots 3D levels too; `tests/web/play_levels.py`
+  follows the engine switch (deep_01 won in the browser).
+- Still open: "Deep Bob" form, real-phone fps (needs a deploy).
 
 If the spike misses its targets (frame rate or readability on phones),
 fall back to "2.5D": keep the 2D engine and fake depth with a second

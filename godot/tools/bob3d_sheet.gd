@@ -6,7 +6,7 @@ extends SceneTree
 var frame := 0
 var bobs: Array = []
 func _initialize() -> void:
-	var script = load("res://spike3d/spike_bob.gd")
+	var script = load("res://scenes3d/bob_3d.gd")
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Palette.BACKGROUND

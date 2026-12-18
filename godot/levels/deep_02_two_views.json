@@ -3,8 +3,23 @@
   "dimensions": 3,
   "id": "deep_02",
   "title": "Two Views",
+  "objectives": [
+    "Use the top view to thread a fence"
+  ],
+  "concepts": [
+    "third_dimension"
+  ],
+  "story": {
+    "intro": [
+      "A fence of posts, seen from the side: just a blur.",
+      "From above you can see where the gaps are."
+    ],
+    "hint": "Diagonal is allowed. Up and right at once slides along the fence.",
+    "win": "Two views, one Bob. He liked both."
+  },
   "rules": {
-    "mode": "body"
+    "mode": "body",
+    "par_time": 15
   },
   "world": {
     "bounds": [

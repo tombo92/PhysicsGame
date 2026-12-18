@@ -42,10 +42,15 @@ func test_planned_domain_is_rejected_with_a_clear_message() -> void:
 	check("; ".join(l.errors).contains("not implemented yet"), "says why: %s" % [l.errors])
 
 
-func test_three_d_is_not_supported_yet() -> void:
+func test_three_d_levels_are_checked_by_their_own_rules() -> void:
 	var d := _base()
 	d.dimensions = 3
-	check(not LevelData.from_dict(d).is_valid(), "3D rejected")
+	check(not LevelData.from_dict(d).is_valid(), "a 2D world block is not a 3D level")
+	d.dimensions = 4
+	check(not LevelData.from_dict(d).is_valid(), "4D waits for Speed Limit")
+	var deep := LevelData.load_file("res://levels/deep_01_sideways_into_depth.json")
+	check(deep.is_valid() and deep.dimensions == 3, "deep_01 loads: %s" % [deep.errors])
+	check(deep.sim3d_def().rules.mode == "body", "rules reach Sim3D")
 
 
 func test_bob_cannot_start_inside_things() -> void:

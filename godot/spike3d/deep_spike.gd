@@ -13,7 +13,7 @@ extends Node3D
 
 const Sim := preload("res://spike3d/spike_sim.gd")
 const Hud := preload("res://spike3d/spike_hud.gd")
-const BobBody := preload("res://spike3d/spike_bob.gd")
+const BobBody := preload("res://scenes3d/bob_3d.gd")
 
 const SWING := 0.6
 const HINT_SECONDS := 2.0

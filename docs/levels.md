@@ -203,6 +203,23 @@ corner.
 4. Keep the spec's key constraint (§13): the level should only introduce a
    concept Bob needs right now to reach the goal.
 
+## 3D levels (`dimensions: 3`, chapter "Another Direction")
+
+3D levels run on `Sim3D` (`godot/sim3d/sim3d.gd`, the full key list is in
+its header) and only on the 3D web engine; the game switches engines by
+itself (docs/design/3d-entry.md, steps 3 and 4). Boxes are
+`[x, y, z, w, h, d]`, vectors have three numbers, y is up and "away" is -z.
+
+- `rules.mode`: `"body"` (Bob walks for free, hops in the lane view) or
+  `"point"` (curled into a charged ball in a launcher: left/right pick a
+  speed stop, holding down fires). `rules.par_time` as in 2D.
+- `world`: `bounds`, `boxes` [{box}], `bob` {position}, `goal` {box},
+  `views` [{name: lane|floor|along|across, lane_z}], `gates` [{center,
+  radius, axis, to_view}], `fields` [{box, b}], `pit_below`, `launcher`.
+- `solution`: [{stick: [x, y], duration}] (stick, not push).
+- Screenshots: `tools/screenshot.gd` works the same; browser:
+  `tests/web/play_levels.py deep_01` follows the reload onto the 3D engine.
+
 ## Rotation keys (module `rotation`)
 
 - `bob.radius`: Bob's size (default 0.45). `bob.seat`: `"tower:i"` or `"peg:wheel:peg"` to start seated.

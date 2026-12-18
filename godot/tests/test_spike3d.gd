@@ -3,7 +3,7 @@ extends TestCase
 ## meaning of the stick per view, and that deep_01 needs the player.
 
 const Sim := preload("res://spike3d/spike_sim.gd")
-const BobBody := preload("res://spike3d/spike_bob.gd")
+const BobBody := preload("res://scenes3d/bob_3d.gd")
 
 
 func _walk(sim, stick: Vector2, seconds: float) -> void:
