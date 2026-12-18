@@ -124,3 +124,54 @@ func test_a_hop_straight_back_down_lands_in_the_stove_again() -> void:
 	away.run_solution([{"push": [0, -1], "duration": 0.35}, {"push": [1, 0], "duration": 0.3},
 		{"push": [0, 0], "duration": 1.2}], 0.0)
 	check(not away.thermo().is_holding_bob(), "leaving sideways still works")
+
+
+func _cycles(n: int, heat := 1.3) -> Array:
+	var a := []
+	for i in n:
+		a.append_array([{"push": [1, 0], "duration": heat}, {"push": [-1, 0], "duration": heat}])
+	return a
+
+
+func test_ratchet_climbs_one_notch_per_full_cycle() -> void:
+	var s := _session({"bob": {"position": [2, 1.15], "heater": 0},
+		"zones": [{"rect": [3, 1, 2, 1], "temp": 0.2}],
+		"pistons": [{"zone": 0, "rect": [3, 2, 2, 0.3], "rise": 0.8}],
+		"ratchets": [{"piston": 0, "rect": [6, 1, 3, 1], "notch": 1.0, "notches": 3, "cold": 0.25, "hot": 0.75}]})
+	var r: Dictionary = s.thermo().ratchets[0]
+	_hold(s, Vector2(1, 0), 0.6)
+	check(r.rect.position.y > 1.2 and int(r.count) == 0, "heating pushes the carriage up mid-stroke")
+	_hold(s, Vector2(1, 0), 3.0)
+	check(int(r.count) == 1, "a full stroke clicks one notch, more heat adds nothing")
+	near(r.rect.position.y, 2.0, 1e-4, "held at one notch")
+	_hold(s, Vector2(-1, 0), 0.6)
+	near(r.rect.position.y, 2.0, 1e-4, "cooling: the pawl holds")
+	_hold(s, Vector2(1, 0), 1.0)
+	check(int(r.count) == 1, "re-heating without a full cool-down does nothing")
+	_hold(s, Vector2(-1, 0), 2.0)
+	s.run_solution(_cycles(4, 1.8), 0.0)
+	check(int(r.count) == 3, "never past the last notch")
+	near(r.rect.position.y, 4.0, 1e-4, "three notches up")
+
+
+func test_tiny_engine_needs_all_three_cycles() -> void:
+	var l: LevelData = null
+	for x in LevelCatalog.load_all():
+		if x.id == "thermo_06":
+			l = x
+	check(l != null, "thermo_06 exists")
+	if l == null:
+		return
+	for n in 4:
+		var wins := 0
+		for wait in [0.0, 0.2, 0.4]:
+			for dur in [0.8, 1.2, 2.0]:
+				var plan := _cycles(n)
+				plan.append_array([{"push": [0, -1], "duration": 0.35}, {"push": [0, 0], "duration": wait},
+					{"push": [1, 0], "duration": dur}])
+				if LevelSession.new(l).run_solution(plan, 15.0) == LevelSession.State.WON:
+					wins += 1
+		if n < 3:
+			check(wins == 0, "%d cycles are not enough" % n)
+		else:
+			check(wins >= 8, "three cycles, then hop and steer: forgiving (%d/9)" % wins)

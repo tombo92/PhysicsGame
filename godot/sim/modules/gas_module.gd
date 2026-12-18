@@ -19,13 +19,22 @@ extends DomainModule
 ##   eyes     {rect, want, colour, level}: look at the particles in rect.
 ##            want "pure" (>= PURE of `colour`), "mixed" (each colour
 ##            >= MIXED), "hot" (mean speed^2 >= level * start mean).
+##            An eye blinks slowly: it averages what it sees over EYE_TAU
+##            seconds and lets go only HYSTERESIS below its threshold, so a
+##            door does not flicker with every particle that wanders by.
 ##   doors    {rect, needs: [eye]}: solid while any needed eye is unhappy.
-##   seat     {position, gate, cost}: Bob sits in the gate. Sideways opens
-##            it (cost juice per second, the session pays), pulling down
-##            for EXIT_HOLD s hops him out (`launch` m/s up).
+##   seat     {position, gate, cost, sort}: Bob sits on the gate. Sideways
+##            opens it (cost juice per second, the session pays), pulling
+##            down for EXIT_HOLD s hops him out (`launch` m/s up).
+##            With `sort` Bob is the demon: he looks at each particle and
+##            only lets the right ones through. Stick right lets fast ones
+##            (speed^2 above the start mean) pass left to right, stick left
+##            lets slow ones pass right to left. Everything else bounces.
 
 const PURE := 0.95
 const MIXED := 0.35
+const EYE_TAU := 0.6
+const HYSTERESIS := 0.1
 const KNOB_DEADZONE := 0.35
 const EXIT_PUSH := 0.6
 const EXIT_HOLD := 0.3
@@ -51,6 +60,8 @@ var seat := {}
 var bob_seated := false
 ## The gate is open this step (the session charges juice for it).
 var gate_open := false
+## Sorting seat: +1 lets fast ones go right, -1 slow ones go left, 0 shut.
+var gate_dir := 0
 ## The session clears this when Bob's juice is gone: the gate stays shut.
 var can_open := true
 var exit_progress := 0.0
@@ -106,7 +117,7 @@ func setup(world_def: Dictionary, _world: WorldGeometry, bob: Particle) -> void:
 	var s: Variant = world_def.get("seat")
 	if typeof(s) == TYPE_DICTIONARY:
 		seat = {"pos": LevelData._vec(s.get("position")), "gate": int(s.get("gate", 0)),
-			"cost": float(s.get("cost", 0.25)), "launch": float(s.get("launch", 3.0))}
+			"cost": float(s.get("cost", 0.25)), "launch": float(s.get("launch", 3.0)), "sort": bool(s.get("sort", false))}
 	bob_seated = false
 	gate_open = false
 	can_open = true
@@ -114,7 +125,7 @@ func setup(world_def: Dictionary, _world: WorldGeometry, bob: Particle) -> void:
 	_left_seat = false
 	exit_progress = 0.0
 	mute_left = 0.0
-	_look()
+	_look(0.0)
 	if world_def.get("bob", {}).get("seated", false) and not seat.is_empty():
 		_seat(bob)
 
@@ -151,10 +162,11 @@ func resolve_constraints(kernel: SimKernel, dt: float) -> void:
 	var push := bob.thrust / _push_force if _push_force > 0.0 else Vector2.ZERO
 	mute_left = maxf(0.0, mute_left - dt)
 	gate_open = false
+	gate_dir = 0
 	if bob_seated:
 		_steer(bob, push, dt)
 	_move_particles(dt)
-	_look()
+	_look(dt)
 	if bob_seated:
 		bob.position = seat.pos
 		return
@@ -190,6 +202,7 @@ func _steer(bob: Particle, push: Vector2, dt: float) -> void:
 	elif absf(push.x) > absf(push.y):
 		_hold = 0.0
 		gate_open = can_open
+		gate_dir = (1 if push.x > 0.0 else -1) if can_open else 0
 	exit_progress = clampf(_hold / EXIT_HOLD, 0.0, 1.0)
 
 
@@ -198,6 +211,8 @@ func _wall_solid(i: int) -> bool:
 	if w.kind == "lift":
 		return not w.open
 	if w.kind == "gate":
+		if not seat.is_empty() and int(seat.gate) == i and bool(seat.sort):
+			return not gate_open  # open: sorting, see _move_particles
 		return not (gate_open and not seat.is_empty() and int(seat.gate) == i)
 	return true
 
@@ -207,6 +222,10 @@ func _move_particles(dt: float) -> void:
 	for i in walls.size():
 		if _wall_solid(i):
 			solid.append(walls[i].rect)
+	var sorter := Rect2()
+	if gate_open and bool(seat.get("sort", false)):
+		sorter = walls[int(seat.gate)].rect
+		solid.append(sorter)
 	for i in pos.size():
 		var p := pos[i] + vel[i] * dt
 		var v := vel[i]
@@ -217,7 +236,7 @@ func _move_particles(dt: float) -> void:
 			v.y = -v.y
 			p.y = clampf(p.y, box.position.y, box.end.y)
 		for r in solid:
-			if r.has_point(p):
+			if r.has_point(p) and not (r == sorter and _lets_through(pos[i], v, r)):
 				# Bounce back the way it came in: undo the step on the crossed axis.
 				var was := pos[i]
 				if was.x <= r.position.x or was.x >= r.end.x:
@@ -230,20 +249,38 @@ func _move_particles(dt: float) -> void:
 		vel[i] = v
 
 
-func _look() -> void:
+## The demon's choice at a sorting gate: the right kind, going the right way.
+func _lets_through(was: Vector2, v: Vector2, gate: Rect2) -> bool:
+	var fast := v.length_squared() > start_energy
+	if gate_dir > 0:
+		return fast and v.x > 0.0 and was.x < gate.end.x
+	return not fast and v.x < 0.0 and was.x > gate.position.x
+
+
+## What the eyes see. dt = 0 snaps them to the gas (level start).
+func _look(dt: float) -> void:
+	var blend := 1.0 if dt <= 0.0 else minf(1.0, dt / EYE_TAU)
 	for e in eyes:
 		var r: Rect2 = e.rect
+		var raw := 0.0
+		var on := 0.0
+		var off := 0.0
 		match str(e.want):
 			"pure":
-				e.value = share(r, int(e.colour))
-				e.happy = float(e.value) >= PURE
+				raw = share(r, int(e.colour))
+				on = PURE
+				off = PURE
 			"mixed":
 				var a := share(r, 0)
-				e.value = minf(a, 1.0 - a) if a >= 0.0 else 0.0
-				e.happy = float(e.value) >= MIXED
+				raw = minf(a, 1.0 - a) if a >= 0.0 else 0.0
+				on = MIXED
+				off = MIXED - HYSTERESIS
 			"hot":
-				e.value = mean_energy(r) / start_energy
-				e.happy = float(e.value) >= float(e.level)
+				raw = mean_energy(r) / start_energy
+				on = float(e.level)
+				off = on * (1.0 - HYSTERESIS)
+		e.value = float(e.value) + (raw - float(e.value)) * blend
+		e.happy = float(e.value) >= (off if bool(e.happy) and dt > 0.0 else on)
 	for d in doors:
 		var open := true
 		for k in d.needs:

@@ -24,6 +24,12 @@ extends DomainModule
 ##            at T = 1. More heat, more pressure, the lid goes up.
 ##   ice      {rect, zone, melt}: solid until the zone reaches `melt`, then
 ##            gone for good (a puddle).
+##   ratchets {piston, rect, notch, notches, cold, hot}: a toothed carriage
+##            (solid, rect at the start) that the piston pushes up. Heating
+##            from `cold` to `hot` pushes it one `notch` higher; the pawl
+##            holds it there while the gas cools. Only a full cycle (cool to
+##            `cold` again) arms the next stroke: a tiny heat engine that
+##            climbs `notches` steps at most.
 
 const HEAT_RATE := 0.5
 ## Below this stick length a seated Bob leaves the knob alone.
@@ -49,6 +55,9 @@ var heaters: Array[Dictionary] = []
 var pistons: Array[Dictionary] = []
 ## Each: {rect: Rect2, zone: int, melt: float, melted: bool}
 var ice: Array[Dictionary] = []
+## Each: {piston: int, base: Rect2, notch, notches, cold, hot, count: int,
+## armed: bool, rect: Rect2 (where the carriage is now)}
+var ratchets: Array[Dictionary] = []
 ## Index of the heater Bob sits in, or -1.
 var bob_heater := -1
 ## The knob this step: -1 (cooling) .. 1 (heating), 0 when idle. For the view.
@@ -61,6 +70,7 @@ var mute_left := 0.0
 var enter_serial := 0
 var release_serial := 0
 var melt_serial := 0
+var click_serial := 0
 var last_melt := -1
 
 var _push_force := 4.0
@@ -106,6 +116,14 @@ func setup(world_def: Dictionary, _world: WorldGeometry, bob: Particle) -> void:
 		heaters.append({"pos": LevelData._vec(h.get("position")), "zone": int(h.get("zone", 0)),
 			"launch": float(h.get("launch", 3.0)), "piston": int(h.get("piston", -1))})
 	_place_pistons()
+	ratchets.clear()
+	for c in world_def.get("ratchets", []):
+		var base := LevelData._rect(c.get("rect"))
+		var r := {"piston": int(c.get("piston", 0)), "base": base, "notch": float(c.get("notch", 1.0)),
+			"notches": int(c.get("notches", 3)), "cold": float(c.get("cold", 0.3)), "hot": float(c.get("hot", 0.7)),
+			"count": 0, "armed": false, "rect": base}
+		ratchets.append(r)
+	_turn_ratchets()
 	bob_heater = -1
 	_cooldown = -1
 	_hold = 0.0
@@ -154,11 +172,14 @@ func resolve_constraints(kernel: SimKernel, dt: float) -> void:
 		_steer(bob, push, dt)
 	_update_heat(dt)
 	_place_pistons()
+	_turn_ratchets()
 	if bob_heater >= 0:
 		bob.position = _heater_pos(bob_heater)
 		return
 	for p in pistons:
 		MechanicsModule._collide_rect(bob, p.rect, 0.0)
+	for r in ratchets:
+		MechanicsModule._collide_rect(bob, r.rect, 0.0)
 	for c in ice:
 		if not c.melted:
 			MechanicsModule._collide_rect(bob, c.rect, 0.2)
@@ -215,6 +236,35 @@ func _place_pistons() -> void:
 		var r: Rect2 = p.base
 		r.position.y += float(p.rise) * float(zones[p.zone].temp)
 		p.rect = r
+
+
+## Heat pushes the carriage up through one stroke; the pawl keeps every
+## finished notch. Cooling back to `cold` arms the next stroke.
+func _turn_ratchets() -> void:
+	for r in ratchets:
+		var temp := float(zones[pistons[r.piston].zone].temp)
+		var count := int(r.count)
+		var stroke := 0.0
+		if count >= int(r.notches):
+			r.armed = false
+		elif not r.armed:
+			r.armed = temp <= float(r.cold) + 1e-6
+		if r.armed:
+			stroke = clampf((temp - float(r.cold)) / maxf(1e-3, float(r.hot) - float(r.cold)), 0.0, 1.0)
+			if stroke >= 1.0 - 1e-6:
+				r.count = count + 1
+				r.armed = false
+				stroke = 0.0
+				click_serial += 1
+		var at: Rect2 = r.base
+		at.position.y += (float(r.count) + stroke) * float(r.notch)
+		r.rect = at
+
+
+## How far the piston's gas is through the current stroke (0..1) for the view.
+func ratchet_stroke(i: int) -> float:
+	var r: Dictionary = ratchets[i]
+	return (r.rect.position.y - r.base.position.y) / float(r.notch) - float(r.count)
 
 
 func _heater_pos(i: int) -> Vector2:

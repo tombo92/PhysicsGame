@@ -112,3 +112,80 @@ func test_many_particles_are_cheap() -> void:
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0 / 600.0
 	print("gas: %.3f ms per step for %d particles" % [ms, g.pos.size()])
 	check(ms < 2.0, "well under the 8 ms frame budget (%.2f ms/step)" % ms)
+
+
+func _maxwell() -> LevelData:
+	for l in LevelCatalog.load_all():
+		if l.id == "thermo_07":
+			return l
+	return null
+
+
+func _sort(l: LevelData, stick: Callable, seconds: float) -> LevelSession:
+	var s := LevelSession.new(l)
+	var k := 0
+	while s.elapsed < seconds and not s.gas().eyes[0].happy:
+		s.set_push(stick.call(k))
+		s._step()
+		k += 1
+	return s
+
+
+func test_sorting_gate_lets_only_the_right_kind_through() -> void:
+	var l := _maxwell()
+	check(l != null, "thermo_07 exists")
+	if l == null:
+		return
+	var s := LevelSession.new(l)
+	var g := s.gas()
+	var gx: float = (g.walls[0].rect as Rect2).get_center().x
+	for dir in [1, -1]:
+		s.set_push(Vector2(dir, 0))
+		for k in 600:
+			var before := g.pos.duplicate()
+			s._step()
+			for i in g.pos.size():
+				if (before[i].x < gx) != (g.pos[i].x < gx):
+					var fast: bool = g.vel[i].length_squared() > g.start_energy
+					var rightward: bool = g.pos[i].x > gx
+					check(fast == rightward and (fast == (dir > 0)), "only fast ones go right, only slow ones go left")
+
+
+func test_maxwells_bob_sorts_by_feel_and_pays_for_it() -> void:
+	var l := _maxwell()
+	if l == null:
+		return
+	var never := _sort(l, func(_k: int) -> Vector2: return Vector2.ZERO, 40.0)
+	check(not never.gas().eyes[0].happy, "a shut gate never heats the right box")
+	var plans := {
+		"hold right": func(_k: int) -> Vector2: return Vector2(1, 0),
+		"hold left": func(_k: int) -> Vector2: return Vector2(-1, 0),
+		"swap every 2 s": func(k: int) -> Vector2: return Vector2(1 if (k / 240) % 2 == 0 else -1, 0),
+		"pulse": func(k: int) -> Vector2: return Vector2(1, 0) if (k / 60) % 2 == 0 else Vector2.ZERO,
+	}
+	for name: String in plans:
+		var s := _sort(l, plans[name], 40.0)
+		check(s.gas().eyes[0].happy and s.gas().doors[0].open, "%s heats the right box" % name)
+		check(s.fuel_left >= 0.8, "%s leaves juice to get out (%.2f)" % [name, s.fuel_left])
+		check(s.fuel_left <= l.fuel * 0.6, "%s: sorting is not free (%.2f left)" % [name, s.fuel_left])
+
+
+func test_cant_unmix_race_is_fair() -> void:
+	var l: LevelData = null
+	for x in LevelCatalog.load_all():
+		if x.id == "thermo_05":
+			l = x
+	check(l != null, "thermo_05 exists")
+	if l == null:
+		return
+	var slow := LevelSession.new(l)
+	slow.run_solution([{"push": [1, 0], "duration": 0.3}], 30.0)
+	check(slow.state != LevelSession.State.WON and slow.bob.position.x < 9.0, "dawdling: door A shuts for good")
+	var wins := 0
+	for d in [0.5, 0.8, 1.0, 1.5, 2.0]:
+		for wait in [5.0, 8.0, 12.0]:
+			var s := LevelSession.new(l)
+			if s.run_solution([{"push": [1, 0], "duration": d}, {"push": [0, 0], "duration": wait},
+					{"push": [1, 0], "duration": 0.8}], 20.0) == LevelSession.State.WON:
+				wins += 1
+	check(wins >= 14, "a firm push, then wait at door B: wins (%d/15)" % wins)

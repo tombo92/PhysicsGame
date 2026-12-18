@@ -46,12 +46,26 @@ static func _draw_wall(v: WorldView, gas: GasModule, i: int) -> void:
 			Color(Palette.WALL_EDGE, 0.5))
 		return
 	var open: bool = w.kind == "gate" and gas.gate_open and int(gas.seat.get("gate", -1)) == i
+	if open and bool(gas.seat.get("sort", false)):
+		_draw_sorting(v, gas, r)
+		return
 	if open:
 		v.draw_rect(r, Color(Palette.ACCENT, 0.18))
 		v.draw_rect(r, Color(Palette.ACCENT, 0.7), false, 2.0)
 		return
 	v.draw_rect(r, Palette.WALL_EDGE if w.kind != "gate" else Palette.ACCENT.darkened(0.2))
 	v.draw_rect(Rect2(r.position + Vector2(1, 1), r.size - Vector2(2, 2)), Palette.WALL)
+
+
+## Bob the demon at work: the gate glows in the colour he lets through,
+## with an arrow for the way it may go.
+static func _draw_sorting(v: WorldView, gas: GasModule, r: Rect2) -> void:
+	var col: Color = RED if gas.gate_dir > 0 else BLUE
+	v.draw_rect(r, Color(col, 0.22))
+	v.draw_rect(r, Color(col, 0.8), false, 2.0)
+	var c := r.get_center()
+	var d := Vector2(float(gas.gate_dir), 0.0) * 22.0
+	UiKit.draw_arrow(v, c - d, c + d, Color(col, 0.95), 4.0)
 
 
 static func _draw_handle(v: WorldView, h: Dictionary, s: float, t: float) -> void:
@@ -74,7 +88,29 @@ static func _draw_eye(v: WorldView, e: Dictionary, s: float) -> void:
 	if e.want == "pure":
 		v.draw_circle(c + Vector2(r * 0.1, -r * 0.1), r * 0.14, PARTICLE[int(e.colour) % 2].lightened(0.3))
 	elif e.want == "hot":
-		v.draw_line(c + Vector2(0, -r * 1.4), c + Vector2(0, -r * 2.0), Color(RED, 0.9), 3.0)
+		_draw_heat_gauge(v, e)
+
+
+## A thermometer for a "hot" eye: how warm its box is against the start,
+## with a tick where the eye is happy.
+static func _draw_heat_gauge(v: WorldView, e: Dictionary) -> void:
+	var box := v.rect_to_screen(e.rect)
+	var h := clampf(box.size.y * 0.6, 30.0, 80.0)
+	var w := 7.0
+	var at := Vector2(box.end.x - w - 10.0, box.position.y + 10.0)
+	var top := float(e.level) * 1.25
+	var fill := clampf(float(e.value) / top, 0.0, 1.0)
+	var col: Color = ThermoView.temp_colour((float(e.value) - 1.0) / maxf(0.01, float(e.level) - 1.0) * 0.6 + 0.3)
+	v.draw_rect(Rect2(at, Vector2(w, h)), Color(Palette.PANEL, 0.9))
+	v.draw_rect(Rect2(at + Vector2(0, h * (1.0 - fill)), Vector2(w, h * fill)), col)
+	v.draw_rect(Rect2(at, Vector2(w, h)), Color(Palette.TEXT_DIM, 0.8), false, 1.5)
+	v.draw_circle(at + Vector2(w * 0.5, h + 4.0), 5.5, col)
+	var y := at.y + h * (1.0 - float(e.level) / top)
+	var c := Color(Palette.TEXT, 0.95) if e.happy else Color(Palette.TEXT_DIM, 0.8)
+	v.draw_line(Vector2(at.x - 5.0, y), Vector2(at.x + w + 5.0, y), c, 2.0)
+	var font := UiKit.font(700)
+	var tw := font.get_string_size("hot", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	v.draw_string(font, Vector2(at.x - tw - 8.0, y + 4.0), "hot", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, c)
 
 
 static func _draw_door(v: WorldView, d: Dictionary) -> void:
@@ -104,9 +140,13 @@ static func draw_exit_hint(v: WorldView, ci: CanvasItem, gas: GasModule, t: floa
 	var k := gas.exit_progress
 	UiKit.draw_arrow(ci, p + Vector2(0, r + 4.0), p + Vector2(0, r + 26.0 + 6.0 * k),
 		Color(Palette.TEXT, 0.55 + 0.25 * pulse + 0.2 * k), 4.0)
-	var open := 1.0 if gas.gate_open else 0.0
-	UiKit.draw_arrow(ci, p + Vector2(r + 4.0, 0), p + Vector2(r + 26.0, 0), Color(Palette.ACCENT, 0.45 + 0.55 * open), 4.0)
-	UiKit.draw_arrow(ci, p - Vector2(r + 4.0, 0), p - Vector2(r + 26.0, 0), Color(Palette.ACCENT, 0.45 + 0.55 * open), 4.0)
+	var sort := bool(gas.seat.get("sort", false))
+	var right: Color = RED if sort else Palette.ACCENT
+	var left: Color = BLUE if sort else Palette.ACCENT
+	var on_r := 1.0 if gas.gate_open and (gas.gate_dir >= 0 or not sort) else 0.0
+	var on_l := 1.0 if gas.gate_open and (gas.gate_dir <= 0 or not sort) else 0.0
+	UiKit.draw_arrow(ci, p + Vector2(r + 4.0, 0), p + Vector2(r + 26.0, 0), Color(right, 0.45 + 0.55 * on_r), 4.0)
+	UiKit.draw_arrow(ci, p - Vector2(r + 4.0, 0), p - Vector2(r + 26.0, 0), Color(left, 0.45 + 0.55 * on_l), 4.0)
 	if k > 0.0:
 		ci.draw_arc(p, r + 3.0, -PI * 0.5, -PI * 0.5 + TAU * k, 32, Color(Palette.BOB_GLOW, 0.9), 3.0, true)
 

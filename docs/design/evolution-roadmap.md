@@ -253,9 +253,10 @@ Built: thermo_01 Jitterbugs (hot gas lifts Bob), thermo_02 Pressure Lift
 (piston), thermo_03 It Spreads (heat flow melts far ice), thermo_04 Just
 Right (cool to a temperature window) with `ThermoModule`: one temperature
 per zone, analytic, no particle simulation (the particles are only drawn).
-Not built yet: Can't Unmix, Tiny Engine and Maxwell's Bob need real
-particles (mixing, sorting); they wait for a measured particle budget on
-phones.
+Part 2 built 2026-12-18: thermo_05 Can't Unmix (GasModule, two real gases
+mix and never sort back), thermo_06 Tiny Engine (ThermoModule ratchet: heat,
+cool, one notch per cycle) and thermo_07 Maxwell's Bob (sorting gate: Bob
+lets fast ones right and slow ones left, juice pays for every second).
 
 **Core mechanic.** Temperature is jiggle: crowds of tiny particles. Bob
 heats or cools an area (new verb) to open valves, stir mixtures, run a tiny
