@@ -48,6 +48,13 @@ signal nuclear_event(kind: String, value: float)
 const BOUNCY := 0.9
 
 var session: LevelSession
+## Short landscape phones: Bob's speech bubble rides inside the view, and
+## WorldFit picks where (under the world or beside it). Null elsewhere.
+var bubble: Control
+## The bubble's height for a width (its text wraps): Callable(float) -> float.
+var bubble_height := Callable()
+## Room the fit leaves at the bottom right (the ability button), px.
+var bubble_reserve := 0.0
 var show_vectors := true
 ## Bob's face; the level screen sets it for wins and losses.
 var mood := "normal"
@@ -260,6 +267,11 @@ func pop() -> void:
 
 # ── Layout ──────────────────────────────────────────────────────────────
 
+## Recompute the fit (the bubble moved in or out, or its text changed).
+func refit() -> void:
+	_fit()
+
+
 func _fit() -> void:
 	if session == null:
 		return
@@ -267,10 +279,13 @@ func _fit() -> void:
 	# The clock bar (levels with a par time) gets its own band at the top,
 	# otherwise it covers whatever sits at the top of a tall world.
 	var band := ClockBar.BAND if session.level.par_time > 0.0 else 0.0
-	var avail := size - Vector2(MARGIN, MARGIN) * 2.0 - Vector2(0.0, band)
-	_scale = maxf(1.0, minf(avail.x / b.size.x, avail.y / b.size.y))
-	var used := b.size * _scale
-	_origin = Vector2((size.x - used.x) * 0.5, band + (size.y - band - used.y) * 0.5)
+	var fit := WorldFit.fit(size, b.size, band, MARGIN, bubble_height if bubble != null else Callable(), bubble_reserve)
+	_scale = fit.scale
+	_origin = fit.origin
+	if bubble != null:
+		bubble.custom_minimum_size.x = (fit.bubble as Rect2).size.x
+		bubble.position = (fit.bubble as Rect2).position
+		bubble.size = (fit.bubble as Rect2).size
 
 
 ## The world rectangle on screen, in this control's coordinates.
