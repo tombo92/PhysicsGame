@@ -1,8 +1,8 @@
 class_name MainMenu
 extends Control
 ## Title screen and level select, grouped by story chapter. Levels unlock
-## one at a time; from the index's coming_soon_from on (level 25, the 3D
-## chapter, Tom 2026-12-18) they are "coming soon". Portrait phones get one scrolling
+## one at a time; from the index's coming_soon_from on (level 26, Tom
+## 2026-12-18) they are "coming soon". Portrait phones get one scrolling
 ## column; wide screens put Bob on the left and the levels on the right.
 
 signal level_chosen(index: int)

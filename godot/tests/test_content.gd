@@ -423,14 +423,15 @@ static func _strings(v: Variant) -> bool:
 	return v is Array and (v as Array).all(func(s: Variant) -> bool: return s is String)
 
 
-## Tom (2026-12-18): levels 1 to 24 can be played (one at a time), from
-## level 25 on (the 3D chapter) they are "coming soon".
-func test_coming_soon_starts_after_level_24() -> void:
+## Tom (2026-12-18): levels 1 to 25 can be played (one at a time; 25 is
+## the first 3D level), from level 26 on they are "coming soon".
+func test_coming_soon_starts_after_level_25() -> void:
 	var first: String = str(LevelCatalog._index().get("coming_soon_from", ""))
 	var levels := LevelCatalog.load_all()
-	check(first == "deep_01", "coming soon from deep_01, not '%s'" % first)
-	check(LevelCatalog.playable_count(levels, false) == 24, "players get levels 1-24")
+	check(first == "deep_02", "coming soon from deep_02, not '%s'" % first)
+	check(LevelCatalog.playable_count(levels, false) == 25, "players get levels 1-25")
+	check(levels[24].dimensions == 3, "level 25 is the first 3D level")
 	check(LevelCatalog.playable_count(levels, true) == levels.size(), "dev mode opens every level")
 	check(LevelCatalog.playable_before(levels, "") == levels.size(), "no key opens every level")
-	# While the 3D chapter is coming soon nobody needs its engine: prefetch only from there.
-	check(str(LevelCatalog._index().get("prefetch_3d_from", "")) == first, "no 3D prefetch while 3D is coming soon")
+	# Level 25 runs on the 3D engine: warm the cache from the magnetism chapter on.
+	check(str(LevelCatalog._index().get("prefetch_3d_from", "")) == "mag_01", "3D prefetch from mag_01")
