@@ -51,14 +51,19 @@ godot --headless --path godot -s tests/run_tests.gd -- test_layout   # one suite
 
 ### Checks before a pull request
 
-CI runs all of these; each one exists because a bug once got past us.
+Each one exists because a bug once got past us. CI runs lint, CSP and the
+Godot tests on every pull request; the web export and the browser check run
+only after the merge, on main (the repository is private and its CI minutes
+are billed). For changes that reach the web page (export, engine, HTML/JS,
+new levels), run the web build and the browser checks locally before the
+pull request.
 
 | Check | Command | Catches |
 |---|---|---|
 | Godot tests | see above | logic, levels winnable and forgiving, data typos (`test_content.gd`), screens that do not fit a phone (`test_layout.gd`) |
 | Lint | `cd godot && gdlint $(git ls-files '*.gd')` | style, unused variables (config: `godot/.gdlintrc`, `pip install gdtoolkit`) |
 | CSP | `python3 tests/web/check_csp.py` | `JavaScriptBridge.eval`, `eval()`, foreign hosts: anything the live page's CSP blocks |
-| Web build | `godot/tools/export_web.sh` | the export fails or the slim engine misses something (CI exports on every run; the result is what the browser checks play) |
+| Web build | `godot/tools/export_web.sh` | the export fails or the slim engine misses something (CI exports on main; the result is what the browser checks play) |
 | Browser | `python3 tests/web/smoke.py` | the real build under the homeserver's CSP on an upright and a sideways phone: engine starts, no CSP violation or console error, music only after a tap |
 | Levels in the browser | `python3 tests/web/play_levels.py --chapter ch6_waves` (or level ids) | a level that breaks only in the slim web engine (e.g. a deprecated call like `Image.create`): seeds the save, plays the chapter intro and the level's solution plan, reports console errors, screenshots in /tmp/bob-levels. Run it for every new or changed level. |
 

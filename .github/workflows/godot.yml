@@ -93,9 +93,17 @@ jobs:
 
   web-build:
     # The homeserver serves the committed web/ build; it never runs Godot.
-    # Every run exports the game from source (deterministic) and keeps the
-    # result as an artifact: the browser check plays exactly this build, and
-    # on main publish-web commits it.
+    # Every run on main exports the game from source (deterministic) and
+    # keeps the result as an artifact: the browser check plays exactly this
+    # build, and publish-web commits it.
+    #
+    # Only on main (Homeserver ADR-042): the repository is private, so every
+    # job is billed in whole minutes, and export plus browser check are the
+    # two most expensive ones. A pull request gets lint and tests; run the
+    # export and tests/web/smoke.py locally for changes to the web page.
+    # If the check fails on main, publish-web does not run, so nothing new
+    # is pinned or deployed.
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -139,6 +147,7 @@ jobs:
     # music only after the first tap. Same script checks the live site
     # after a deploy: python3 tests/web/smoke.py --url https://tombra.ddns.net
     needs: web-build
+    if: github.event_name == 'push'  # main only, see web-build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
